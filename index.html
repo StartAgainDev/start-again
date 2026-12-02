@@ -30257,7 +30257,9 @@ var SA_TUT_AVATARS = {
   /* inline amber highlight — for KEY words inside an otherwise-dim memo line. */
   #saTerm .saTerm-amberi{ color:#e0a53a; text-shadow:0 0 8px rgba(224,165,58,.6); font-weight:700; }
   #saTerm .saTerm-menukey{ color:#8fd6ff; text-shadow:0 0 8px rgba(143,214,255,.6); font-weight:700; }
-  /* flashing PRIORITY email lines (the 3 handlers). Pulse to demand attention. */
+  /* CALM_ALERTS_V1: "something is waiting here" (unread mail, READY tags, new channels). Steady, never blinks. */
+  #saTerm .saTerm-attn{ color:#ffd24a; text-shadow:0 0 8px rgba(255,210,74,.5); font-weight:700; }
+  /* The ONLY blinking line class: the guard trail (intruders inside the bunker, defences down). */
   #saTerm .saTerm-flash{ color:#ff884a; text-shadow:0 0 10px rgba(255,136,74,.7); font-weight:700; animation:saTermFlash 1.05s steps(1) infinite; }
   @keyframes saTermFlash{ 0%,54%{opacity:1} 55%,100%{opacity:.28} }
   #saTerm .saTerm-god-line{ color:#fff; text-shadow:0 0 12px rgba(255,255,255,.7); font-weight:700; letter-spacing:1px; }
@@ -30940,7 +30942,7 @@ var SA_TUT_AVATARS = {
       busy=true;
       try{ if(screen) screen.classList.add("saTerm-compact"); }catch(e){} // v8.87: this one dense combined view fits one screen
       var report=[
-        {t:"\u26a0 ASSAULT REPORT \u2014 LIFE SUPPORT COMPROMISED", cls:"saTerm-flash", speed:9},
+        {t:"\u26a0 ASSAULT REPORT \u2014 LIFE SUPPORT COMPROMISED", cls:"saTerm-attn", speed:9},
         {t:"The assassins overloaded the air-filter circuits on exit.", cls:"saTerm-red", speed:5},
         {t:"  ALL AIR fuses BLEW \u2014 the bunker is on RESERVE AIR (~3 min).", cls:"saTerm-red", speed:6},
         {t:"  Perimeter fuse box cracked \u2014 1 DEFENSE fuse lost (now 3/4).", cls:"saTerm-warn", speed:5}
@@ -33481,8 +33483,8 @@ var SA_TUT_AVATARS = {
       {t:"-------------------------------------------------", cls:"saTerm-dim", instant:true}
     ].concat(foreignReserveLines()).concat([
       {t:"", instant:true},
-      {t:"  [V] NATIONAL VAULTS", cls:"saTerm-flash", speed:5},
-      {t:"  [M] NEW MARKETS \u2014 fuse economy", cls:"saTerm-flash", speed:5},
+      {t:"  [V] NATIONAL VAULTS", cls:"saTerm-attn", speed:5},
+      {t:"  [M] NEW MARKETS \u2014 fuse economy", cls:"saTerm-attn", speed:5},
       {t:"  [B] BACK", cls:"saTerm-menukey", speed:5}
     ]);
   }
@@ -33493,8 +33495,8 @@ var SA_TUT_AVATARS = {
       {t:"", instant:true},
       {t:"// BANK \u2014 PRIVATE HOLDINGS //", cls:"saTerm-amber", instant:true},
       {t:"-------------------------------------------------", cls:"saTerm-dim", instant:true},
-      {t:"  [V] NATIONAL VAULTS", cls:"saTerm-flash", instant:true},
-      {t:"  [M] NEW MARKETS \u2014 fuse economy", cls:"saTerm-flash", instant:true},
+      {t:"  [V] NATIONAL VAULTS", cls:"saTerm-attn", instant:true},
+      {t:"  [M] NEW MARKETS \u2014 fuse economy", cls:"saTerm-attn", instant:true},
       {t:"  [B] BACK", cls:"saTerm-menukey", instant:true}
     ];
   }
@@ -33559,8 +33561,10 @@ var SA_TUT_AVATARS = {
       //  save-management command reads wrong on an in-fiction terminal. A persisted run
       //  ends the way the bunker ends it \u2014 you die, and death clears the save.)
       return lines.reduce(function(ch,l){
-        var isAegisUnread = (l.indexOf("AEGIS")>=0 && l.indexOf("UNREAD")>=0) || l.indexOf("INTRUDER ALERT")>=0 || l.indexOf("\u271a")>=0; // FRICTION_FIX_V1 + IDLE_DAILY_V1
-        return ch.then(function(){ return typeLine(l,{cls:isAegisUnread?"saTerm-flash":"saTerm-menukey",speed:5}); });
+        // CALM_ALERTS_V1: only the guard line (you can die) flashes. Mail and "READY" tags are a steady highlight.
+        var isGuard = l.indexOf("INTRUDER ALERT")>=0;
+        var isWaiting = (l.indexOf("AEGIS")>=0 && l.indexOf("UNREAD")>=0) || l.indexOf("\u271a")>=0; // FRICTION_FIX_V1 + IDLE_DAILY_V1
+        return ch.then(function(){ return typeLine(l,{cls:isGuard?"saTerm-flash":(isWaiting?"saTerm-attn":"saTerm-menukey"),speed:5}); });
       }, Promise.resolve());
     });
   }
@@ -33609,7 +33613,7 @@ var SA_TUT_AVATARS = {
       if(d.memo){
         var readMemo = !!d._memoRead;
         return typeLine("", {instant:true})
-          .then(function(){ return typeLine(readMemo?"  \u2709 EXECUTIVE MEMO \u2014 (read)":"  \u2709 1 EXECUTIVE MEMO \u2014 unread", {cls:readMemo?"saTerm-amber":"saTerm-flash", speed:5}); })
+          .then(function(){ return typeLine(readMemo?"  \u2709 EXECUTIVE MEMO \u2014 (read)":"  \u2709 1 EXECUTIVE MEMO \u2014 unread", {cls:readMemo?"saTerm-amber":"saTerm-attn", speed:5}); })
           .then(function(){ return typeLine("  [E] EXECUTIVE MEMO    [B] BACK", {cls:"saTerm-menukey", speed:4}); })
           .then(function(){ busy=false; askInput("CHANNEL [E / B] >", {mode:"deptview", maxlength:2}); });
       }
@@ -33991,7 +33995,7 @@ var SA_TUT_AVATARS = {
       {t:"", instant:true},
       {t:"// AEGIS \u2014 SECURE MAIL // operator: APEX ECHO", cls:"saTerm-amber", speed:8, instant:inst},
       {t:"=================================================", cls:"saTerm-dim", instant:true},
-      {t:(anyUnread?"\u26a0 ":"")+"PRIORITY \u2014 DEMANDS FROM ABOVE  (open = self-destruct 60s)", cls:(anyUnread?"saTerm-flash":"saTerm-amber"), speed:6, instant:inst}
+      {t:(anyUnread?"\u26a0 ":"")+"PRIORITY \u2014 DEMANDS FROM ABOVE  (open = self-destruct 60s)", cls:(anyUnread?"saTerm-attn":"saTerm-amber"), speed:6, instant:inst}
     ]; // FRICTION_FIX_V1: the two divider rules were dropped so [P1]-[P3] stay on screen above the long inbox
     // leaving the list detaches any email-view line refs; list will re-register its own.
     pLineEls={};
@@ -34008,7 +34012,7 @@ var SA_TUT_AVATARS = {
             .then(function(){ pLineEls[i]=screen.lastChild; ensurePriorityTimer(i); });
         }
         var opened=!!readP[i];
-        var cls=opened?"saTerm-amber":"saTerm-flash";
+        var cls=opened?"saTerm-amber":"saTerm-attn";
         var label="  [P"+(i+1)+"] "+m.from+"  \u2014  "+m.subj+(opened?"   (read)":"");
         return ch.then(function(){ return typeLine(label, {cls:cls, speed:3, instant:inst}); });
       }, Promise.resolve());
@@ -34193,7 +34197,7 @@ var SA_TUT_AVATARS = {
       var hasDiv = econHasDividend();
       return runSeq([
         {t:"-------------------------------------------------", cls:"saTerm-dim", instant:true},
-        {t:"  [C] COLLECT ALL DIVIDENDS"+(hasDiv?"   \u271a READY":""), cls:hasDiv?"saTerm-flash":"saTerm-menukey", speed:0},
+        {t:"  [C] COLLECT ALL DIVIDENDS"+(hasDiv?"   \u271a READY":""), cls:hasDiv?"saTerm-attn":"saTerm-menukey", speed:0},
         {t:"  [V] CLAIM OLD-WORLD VAULT SEED (optional bonus, password-gated)", cls:"saTerm-menukey", speed:0},
         {t:"  [B] BACK", cls:"saTerm-menukey", speed:0}
       ]);
@@ -34273,7 +34277,7 @@ var SA_TUT_AVATARS = {
       {t:"-------------------------------------------------", cls:"saTerm-dim", instant:true},
       {t:"  [R] INVEST (move wallet money into this market to raise its daily dividend)", cls:"saTerm-menukey", speed:0},
       {t:"  [P] WITHDRAW (returns position plus anything waiting)", cls:"saTerm-menukey", speed:0},
-      {t:"  [C] COLLECT DIVIDEND", cls:(waiting>0?"saTerm-flash":"saTerm-menukey"), speed:0},
+      {t:"  [C] COLLECT DIVIDEND", cls:(waiting>0?"saTerm-attn":"saTerm-menukey"), speed:0},
       {t:"  [Y] BUY ONE FUSE", cls:"saTerm-menukey", speed:0},
       {t:"  [I] INSTALL A HELD FUSE", cls:"saTerm-menukey", speed:0},
       {t:"  [B] BACK", cls:"saTerm-menukey", speed:0}
@@ -34843,7 +34847,7 @@ var SA_TUT_AVATARS = {
     // If the player is sitting at the hub, refresh so the new mail + unread state show immediately.
     try{ if(termActive && mode==="hub" && !busy){ hideInput(); busy=true;
       typeLine("", {instant:true})
-        .then(function(){ return typeLine("\u2709 INCOMING \u2014 AEGIS: Bunker Forensics have identified the assassins.", {cls:"saTerm-flash", speed:6}); })
+        .then(function(){ return typeLine("\u2709 INCOMING \u2014 AEGIS: Bunker Forensics have identified the assassins.", {cls:"saTerm-attn", speed:6}); })
         .then(function(){ return wait(600); })
         .then(backToMenu);
     } }catch(e){}
@@ -35724,7 +35728,7 @@ var SA_TUT_AVATARS = {
     }
     var mktAlert = econHasDividend(); // the wire is claimed at the Bank vaults, so only a waiting dividend lights this line
     var mktLine = mktAlert
-      ? {t:"  [M] MARKETS .. buy fuses \u00b7 daily dividend   \u271a READY", cls:"saTerm-flash", speed:0}
+      ? {t:"  [M] MARKETS .. buy fuses \u00b7 daily dividend   \u271a READY", cls:"saTerm-attn", speed:0}
       : {t:"  [M] MARKETS .. buy fuses \u00b7 daily dividend", cls:"saTerm-menukey", speed:16};
     return [
       {t:"", instant:true},
@@ -35736,7 +35740,7 @@ var SA_TUT_AVATARS = {
         ? {t:"  [1] LOCAL .... NODE 7 \u00b7 \u26a0 INTRUDERS DETECTED \u00b7 defence + life support", cls:"saTerm-flash", speed:0}
         : {t:"  [1] LOCAL .... NODE 7 \u00b7 ONLINE \u00b7 life support grid", cls:"saTerm-menukey", speed:16}),
       {t:homeLine, cls:(HOME.isAsleep()?"saTerm-bright":"saTerm-menukey"), speed:16},
-      {t:"  [3] DEPOT .... NO CARRIER \u00b7 workers + security", cls:"saTerm-red", speed:16},
+      {t:"  [3] DEPOT .... NO CARRIER \u00b7 workers + security", cls:"saTerm-dim", speed:16},
       {t:"  [4] COMMS .... "+comms+"/4 \u00b7 outside link \u00b7 sensor layer", cls:(comms>0?"saTerm-menukey":"saTerm-red"), speed:16},
       {t:"", instant:true},
       mktLine,
