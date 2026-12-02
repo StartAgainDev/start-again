@@ -29848,7 +29848,7 @@ var SA_TUT_AVATARS = {
       <span class="saTerm-caret" aria-hidden="true">&#9608;</span>
     </form>
     <!-- FRICTION_FIX_V1: unobtrusive persistent skip hint, bottom-left of terminal frame -->
-    <div class="saTerm-hint" id="saTermHint" aria-hidden="true">SPACE = skip text</div>
+    <div class="saTerm-hint" id="saTermHint" aria-hidden="true"><span class="saTerm-hint-key">SPACE</span><span class="saTerm-hint-tap">TAP</span> = skip text</div>
     <button type="button" class="saTerm-disconnect" id="saTermDisconnect">&#9664; DISCONNECT</button>
   </div>
   <!-- GOD cold-open: full-screen judgement shown on every FRESH run (not on resume), ~5s, then fades into boot.
@@ -30454,7 +30454,10 @@ var SA_TUT_AVATARS = {
     text-shadow:0 0 6px rgba(60,255,150,.4);
   }
   #saTerm .saTerm-touch-hint{ display:none; }
+  #saTerm .saTerm-hint-tap{ display:none; }
   @media (hover:none) and (pointer:coarse){
+    #saTerm .saTerm-hint-key{ display:none; }
+    #saTerm .saTerm-hint-tap{ display:inline; }
     #saTerm .saTerm-touch-hint{
       display:inline-block; flex:0 0 auto; align-self:center; font-size:12px;
       letter-spacing:.8px; color:#2fd47a; opacity:.82; white-space:nowrap;
