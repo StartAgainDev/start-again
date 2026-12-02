@@ -30397,6 +30397,9 @@ var SA_TUT_AVATARS = {
     text-shadow:0 0 8px rgba(160,255,210,.7);
   }
   #saTerm .saTerm-caret{ flex:0 0 auto; color:#b9ffd6; animation:saTermBlink 1s steps(2) infinite; }
+  #saTerm .saTerm-input.saTerm-masked{ -webkit-text-security:disc; text-security:disc; }
+  /* FRICTION_FIX_V1: the "press ESC again" notice sits just above the prompt row. */
+  #saTerm #saTermDiscNote{ flex:0 0 auto; padding:4px 4px 2px; font-size:15px; letter-spacing:.4px; }
   /* FRICTION_FIX_V1 (v8.94): the field shrinks to its text so the block cursor follows what is typed
      (it used to sit at the far right edge). Browsers without field-sizing keep the old layout. */
   @media (min-width:641px){
@@ -32192,7 +32195,7 @@ var SA_TUT_AVATARS = {
     opts=opts||{};
     skipTyping=false;   // TERMINAL_PACING_V1: a skip lasts until the next prompt
     promptEl.textContent = promptSym||">";
-    input.value=""; input.type = opts.password?"password":"text"; // FRICTION_FIX_V1: mask the PASSWORD field
+    input.value=""; input.type = "text"; try{ input.classList.toggle("saTerm-masked", !!opts.password); }catch(e){} // FRICTION_FIX_V1: mask the PASSWORD field with CSS (type=password makes browsers offer to save it)
     form.style.display="flex";
     // MOBILE_PROMPT_SCROLL_V1 (2026-10-03): showing the prompt shrinks the screen, which hid
     // the last menu lines (e.g. [5] and [6] on the hub) on phones. Re-scroll once it is shown.
