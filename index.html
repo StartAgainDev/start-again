@@ -3174,7 +3174,7 @@
       <button id="saIntroRules" class="sa-intro-htp-link" type="button">New here? How to Play</button>
     </div>
   </div>
-  <div class="sa-intro-foot">The Civilisation Rebuild Board · v8.92 · Solo &amp; hot-seat playtest</div>
+  <div class="sa-intro-foot">The Civilisation Rebuild Board · v8.93 · Solo &amp; hot-seat playtest</div>
 </div>
 
 <div class="wrap">
@@ -3186,7 +3186,7 @@
        chess.com). The live faction/status #banner is MOVED into the left Players column as a slim
        bar (see #leftCol) so it no longer dominates the top. The DEV button moved down by the Log. -->
   <div class="titlebar">
-    <span class="buildtag" style="opacity:.3;font-size:9px;letter-spacing:.3px">v8.92</span>
+    <span class="buildtag" style="opacity:.3;font-size:9px;letter-spacing:.3px">v8.93</span>
     <!-- HELP_BUTTON_MERGE_V1 (v7.74l): the standalone "? How to Play" header button was removed
          because it duplicated the "How to Play" item already inside the docked Guide menu. The
          single Guide button in the header now owns all help entry points (tour, Phase 2 guide,
@@ -4461,12 +4461,12 @@ function factionTileFill(hex, K){
 // Leader portrait art (gives each leader a face). Faction Leaders use a faction
 // portrait; Pathway Leaders use a Military or Science archetype portrait.
 const FACTION_PORTRAIT = {
-  "Commonwealth":"leaders/faction_commonwealth.png",
-  "NCC":"leaders/faction_ncc.png",
-  "The Old Republic":"leaders/faction_oldrepublic.png",
-  "UFA":"leaders/faction_ufa.png",
-  "The Bloom":"leaders/faction_bloom.png",
-  "Ironworks Union":"leaders/faction_ironworks.png",
+  "Commonwealth":"leaders/leader_commonwealth_primary.webp",
+  "NCC":"leaders/leader_ncc_primary.webp",
+  "The Old Republic":"leaders/leader_oldrepublic_primary.webp",
+  "UFA":"leaders/leader_ufa_primary.webp",
+  "The Bloom":"leaders/leader_bloom_primary.webp",
+  "Ironworks Union":"leaders/leader_ironworks_primary.webp",
 };
 // Faction key -> filename stem for faction-specific pathway portraits.
 const FACTION_KEY = {
@@ -4477,7 +4477,7 @@ const FACTION_KEY = {
   "The Bloom":"bloom",
   "Ironworks Union":"ironworks",
 };
-// FACTION_LEADER_PORTRAITS_V1 (v8.92): each of the 12 Faction Leaders has their own painted portrait
+// FACTION_LEADER_PORTRAITS_V1 (v8.93): each of the 12 Faction Leaders has their own painted portrait
 // (Primary = Phase-2 leader, Secondary = Wasteland / Phase-1 leader). Keyed by faction NAME so the
 // Nations / Domestic themes alias to the same faces (applyFactionTheme adds this map to its alias list).
 const FACTION_LEADER_PORTRAIT = {};
@@ -4491,12 +4491,25 @@ function factionLeaderPortrait(faction, slot){
   var m = FACTION_LEADER_PORTRAIT[faction];
   return (m && m[slot]) || FACTION_PORTRAIT[faction] || "";
 }
+// PATHWAY_LEADER_PORTRAITS_V1 (v8.93): all 24 Pathway Leaders (6 factions x Military/Science x primary/reserve)
+// have their own portrait. Keyed through FACTION_KEY so Nations / Domestic themes alias to the same faces.
+function pathwayLeaderPortrait(faction, path, slot){
+  var k = FACTION_KEY[faction];
+  if(!k) return "";
+  var pre = path==="Military" ? "mil_" : (path==="Science" ? "sci_" : "");
+  if(!pre) return "";
+  return "leaders/"+pre+k+"_"+(slot==="reserve"?"reserve":"primary")+".webp";
+}
+// Slot ('primary'|'reserve') of a named pathway leader, looked up from the leader set.
+function pathwayLeaderSlotByTitle(p, title){
+  var set = (p.pathway==="Military"?MILITARY_LEADERS:SCIENCE_LEADERS)[p.faction] || {};
+  for(var k in set){ if(set[k] && set[k].title===title) return k; }
+  return "primary";
+}
 function leaderPortrait(p, isFaction){
   if(isFaction) return factionLeaderPortrait(p.faction, p.factionLeaderSlot);
-  const k = FACTION_KEY[p.faction];
-  if(p.pathway==="Military") return k ? ("leaders/mil_"+k+".png") : "leaders/path_military.png";
-  if(p.pathway==="Science")  return k ? ("leaders/sci_"+k+".png") : "leaders/path_science.png";
-  return FACTION_PORTRAIT[p.faction] || ""; // generalist fallback
+  if(p.pathway==="Military" || p.pathway==="Science") return pathwayLeaderPortrait(p.faction, p.pathway, p.leaderSlot) || factionLeaderPortrait(p.faction,"primary");
+  return factionLeaderPortrait(p.faction,"primary"); // generalist fallback (Generalist pathway card itself uses the crest)
 }
 
 // ---------- Collapse Types (9-card mini-deck) ----------
@@ -15459,7 +15472,7 @@ function renderHand(){
     ${techPanel(p)}
     ${claimsPanel(p)}
     ${""/* PHASE2_BLOCK_CLEANUP_V1 (v7.26c): the leader footer line ("👑 <name> · ⚔ <name> — see Leadership") was removed as redundant clutter — the 👑 Leadership button (now in the left column) opens the full leader panel with names, powers and flip state. */}
-    ${p.hasBook?`<div class="heldcards"><div class="heldcard withart"><img class="relicart" src="leaders/relic_book.png" alt="Start Again Book" loading="lazy" onerror="this.style.display='none'"><div class="relictext"><span class="hc-name">📖 Start Again Book</span><small>Relic</small><span class="hc-desc">+1 hand limit (one Book Slot holding any card, even off-pathway). Lost if stolen; slot persists until you play that card.</span>${(typeof canSellBook==="function"&&canSellBook(p))?`<button class="sellbtn" onclick="sellBookRelic()">💰 Sell for +${BOOK_SELL_PRICE}⚙</button>`:((p.hasBook&&p.phase2&&p.isArchitect&&p.curseActive!==false)?`<span class="card-desc" style="color:#f0b98a">Break the Curse before selling the Book.</span>`:"")}</div></div></div>`:""}
+    ${p.hasBook?`<div class="heldcards"><div class="heldcard withart"><img class="relicart" src="leaders/relic_book.webp" alt="Start Again Book" loading="lazy" onerror="this.style.display='none'"><div class="relictext"><span class="hc-name">📖 Start Again Book</span><small>Relic</small><span class="hc-desc">+1 hand limit (one Book Slot holding any card, even off-pathway). Lost if stolen; slot persists until you play that card.</span>${(typeof canSellBook==="function"&&canSellBook(p))?`<button class="sellbtn" onclick="sellBookRelic()">💰 Sell for +${BOOK_SELL_PRICE}⚙</button>`:((p.hasBook&&p.phase2&&p.isArchitect&&p.curseActive!==false)?`<span class="card-desc" style="color:#f0b98a">Break the Curse before selling the Book.</span>`:"")}</div></div></div>`:""}
     ${p.hasCache?`<div class="heldcards"><div class="heldcard"><span class="hc-name">✨ Resurrection Cache: ${p.cacheCard||""}</span><small>One-time relic</small><span class="hc-desc">Revive 1 dead Leader from your discard. One cache per player.</span>${(typeof canSellCache==="function"&&canSellCache(p))?`<button class="sellbtn" onclick="sellCacheRelic()">💰 Sell for +${CACHE_SELL_PRICE}♥</button>`:""}</div></div>`:""}
     <div class="badges">${p.isArchitect?"☢ Architect of the Apocalypse":""}</div>
     ${cursePanel(p)}
@@ -15788,6 +15801,11 @@ function renderLeadership(p){
     rnote.textContent = canActPath
       ? "Pathway Reserve \u2014 your Pathway leader has fallen. Ready to activate; enters FACE-DOWN, flip up on a later turn."
       : "Pathway Reserve \u2014 enters only if your Pathway leader falls.";
+    var rpimg=document.createElement("img"); rpimg.className="ldportrait facedown";   // PATHWAY_LEADER_PORTRAITS_V1
+    rpimg.style.cssText="width:44px;height:44px;float:left;margin:0 10px 4px 0";
+    rpimg.src=pathwayLeaderPortrait(p.faction,p.pathway,pathwayLeaderSlotByTitle(p,p.reserveLeader)); rpimg.alt=p.reserveLeader; rpimg.loading="lazy";
+    rpimg.onerror=function(){ this.style.display="none"; };
+    rcard.appendChild(rpimg);
     rcard.appendChild(rnm); rcard.appendChild(rnote);
     if(canActPath && G.started && !G.awaitingChoice && !aiCurrentIsBot()){
       var pbtn=document.createElement("button");
@@ -15804,6 +15822,8 @@ function renderLeadership(p){
     body.appendChild(g);
     p.deadLeaders.forEach(d=>{
       const card=document.createElement("div"); card.className="ldcard dead";
+      const dsrc = d.isFaction ? factionLeaderPortrait(d.faction||p.faction, d.slot) : pathwayLeaderPortrait(p.faction, d.pathway, d.slot);
+      if(dsrc){ const dimg=document.createElement("img"); dimg.className="ldportrait facedown"; dimg.style.cssText="width:44px;height:44px;float:left;margin:0 10px 4px 0;filter:grayscale(1) brightness(.7)"; dimg.src=dsrc; dimg.alt=d.title; dimg.loading="lazy"; dimg.onerror=function(){ this.style.display="none"; }; card.appendChild(dimg); }
       const nm=document.createElement("div"); nm.className="ldname dim"; nm.textContent="\u2620 "+d.title;
       const note=document.createElement("div"); note.className="ldmeta";
       note.textContent=(d.pathway?d.pathway+" path \u00b7 ":"")+(d.slot?d.slot+" slot \u00b7 ":"")+"P1/P2 permanently lost (revive via Resurrection Cache).";
@@ -16816,7 +16836,7 @@ function openPathwayModal(p){
   const paths = [
     {
       key:"Science", cls:"path-science", tier:"Research Path", title:"Science Officer",
-      img: fkey ? `leaders/sci_${fkey}.png` : "leaders/path_science.png",
+      img: pathwayLeaderPortrait(p.faction,"Science","primary") || factionLeaderPortrait(p.faction,"primary"),
       perks:[
         ["\uD83D\uDD2C","Tech Economy","Power your turns through research and a steady Tech income."],
         ["\uD83C\uDCCF","Tech Hand","Unlocks the Tech Hand — draw and bank technology cards."],
@@ -16824,7 +16844,7 @@ function openPathwayModal(p){
     },
     {
       key:"Military", cls:"path-military", tier:"Warfare Path", title:"Wasteland Commander",
-      img: fkey ? `leaders/mil_${fkey}.png` : "leaders/path_military.png",
+      img: pathwayLeaderPortrait(p.faction,"Military","primary") || factionLeaderPortrait(p.faction,"primary"),
       perks:[
         ["\u2694\uFE0F","Military Stack","Scavenge the wastes and build a stack of combat units."],
         ["\u26A1","Faster, Rarer Units","Field units that move quicker and hit harder than baseline."],
@@ -16884,9 +16904,6 @@ function openLeaderModal(p, path){
   const isMil = path==="Military";
   const label = isMil ? "Commander" : "Officer";
   const accent = isMil ? "path-military" : "path-science";
-  const portrait = isMil
-    ? (fkey ? `leaders/mil_${fkey}.png` : "leaders/path_military.png")
-    : (fkey ? `leaders/sci_${fkey}.png` : "leaders/path_science.png");
   const abilIcon = isMil ? "\u2694\uFE0F" : "\uD83D\uDD2C";
 
   modalTitle.textContent = `${p.name} — Choose Your ${label}`;
@@ -16911,7 +16928,7 @@ function openLeaderModal(p, path){
     el.className=`lead-card ${accent}${slot==="reserve"?" is-reserve":""}`;
     el.innerHTML =
       `<div class="lead-hero">`+
-        `<img src="${portrait}" alt="${L.title}" loading="eager" onerror="window.saPortraitFallback(this)">`+
+        `<img src="${pathwayLeaderPortrait(p.faction,path,slot)||factionLeaderPortrait(p.faction,"primary")}" alt="${L.title}" loading="eager" onerror="window.saPortraitFallback(this)">`+
         `<span class="lead-tier">${tag}</span>`+
         `<span class="lead-role" title="${tag}">${role}</span>`+
         `<div class="lead-name">${L.title}<span class="lead-sub">${p.faction} · ${path}</span></div>`+
@@ -34478,7 +34495,7 @@ var SA_TUT_AVATARS = {
 
 <script>
 /* ============================================================
-   SA_FACTION_TOKENS_V1 (v8.92) — every faction gets its own token SILHOUETTE on the board and in
+   SA_FACTION_TOKENS_V1 (v8.93) — every faction gets its own token SILHOUETTE on the board and in
    the player list, so you can read who is where at a glance (not just by colour).
      slot 1 star  · slot 2 gear · slot 3 shield · slot 4 arrowhead · slot 5 flower · slot 6 bolt-nut
    Keyed on faction SLOT id (1-6), so it follows every theme (Classic / Nations / Domestic).

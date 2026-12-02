@@ -21,3 +21,22 @@ no lettering anywhere in the art, faction accent colour dominant, calm three-qua
 Primary / Secondary gender split follows the leadership-card notes: Primary is a woman for Old Republic, NCC and
 Bloom, and a man for Ironworks, Commonwealth and UFA.
 All faces are fictional.
+
+## Pathway Leader portraits (v8.93)
+
+All 24 Pathway Leaders now have their own portrait: `leaders/<mil|sci>_<faction>_<primary|reserve>.webp`
+(480x640). 6 factions x Military / Science x primary / reserve.
+
+| Path | Primary (starts face-up) | Reserve |
+| --- | --- | --- |
+| Military | Wasteland Commander (field kit) | Supreme Commander (high command, map table) |
+| Science | Science Officer (lab) | Field Scientist (field kit and sample case) |
+
+Where they show: the Pathway picker (primary face), the Officer / Commander picker (one face per card), the
+Leadership panel (active leader, reserve card, and dead-leader pile thumbnails). Helper:
+`pathwayLeaderPortrait(faction, path, slot)`. Generalist keeps its scales crest on purpose (no leader to portray).
+`leaders/relic_book.webp` is the Start Again Book art in the hand. The old `faction_*.png` fallbacks now point at
+the faction primary leader webp, so no portrait slot references a missing file.
+
+Slot audit (Playwright, all 3 themes x 6 factions x 2 paths x primary/reserve, 2,433 image checks, run twice):
+36 distinct portrait files used, 36 exist on disk, zero failed loads, zero broken images.
