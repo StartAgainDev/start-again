@@ -2602,8 +2602,8 @@
   .lead-card.primary:hover{box-shadow:0 12px 30px rgba(0,0,0,.6),0 0 22px rgba(96,150,230,.35)}
   .lead-card.secondary:hover{box-shadow:0 12px 30px rgba(0,0,0,.6),0 0 22px rgba(170,110,210,.35)}
   /* Portrait header */
-  .lead-hero{position:relative;height:148px;overflow:hidden}
-  .lead-hero img{width:100%;height:100%;object-fit:cover;object-position:center 22%;
+  .lead-hero{position:relative;height:196px;overflow:hidden}
+  .lead-hero img{width:100%;height:100%;object-fit:cover;object-position:center 16%;
     display:block;transition:transform .4s ease}
   .lead-card:hover .lead-hero img{transform:scale(1.06)}
   .lead-hero::after{content:"";position:absolute;inset:0;
@@ -2847,7 +2847,7 @@
   .ldempty{color:var(--muted);font-size:12px;font-style:italic;padding:18px 0;text-align:center}
   /* status pill + flip control + reserve/dead cards */
   .ldcardhead{display:flex;align-items:center;gap:10px;flex-wrap:nowrap}
-  .ldportrait{width:64px;height:64px;border-radius:8px;object-fit:cover;flex:0 0 auto;border:2px solid var(--gold);box-shadow:0 2px 6px #000}
+  .ldportrait{width:64px;height:64px;border-radius:8px;object-fit:cover;object-position:center 16%;flex:0 0 auto;border:2px solid var(--gold);box-shadow:0 2px 6px #000}
   .ldcard.science .ldportrait{border-color:#2f6a6a}
   .ldcard.faction .ldportrait{border-color:#a8842e}
   .ldportrait.facedown{filter:grayscale(1) brightness(.5);opacity:.7}
@@ -3103,8 +3103,11 @@
            intrigue). Placeholder for now: clicking shows a gentle "coming soon" note via
            saIntroSinglePlayer(); the real destination (and Vance's return) is wired later. The art
            is inlined as a WebP data-URI on the .sa-intro-sp-btn background (single-file build). -->
-      <button id="saIntroSingleBtn" class="sa-intro-sp-btn" type="button" aria-label="Enter the world">
+      <!-- FRICTION_FIX_V1 (v8.94): playtesters could not tell this picture was the single-player entry.
+           The art stays the hero; one quiet caption strip along the bottom edge names it. -->
+      <button id="saIntroSingleBtn" class="sa-intro-sp-btn" type="button" aria-label="Single player: enter the world">
         <span class="sa-intro-sp-sheen" aria-hidden="true"></span>
+        <span class="sa-intro-sp-cap" aria-hidden="true">Single Player &middot; Enter the Terminal &#9656;</span>
       </button>
 
       <div class="sa-intro-or"><span>or set up a local game</span></div>
@@ -3174,7 +3177,7 @@
       <button id="saIntroRules" class="sa-intro-htp-link" type="button">New here? How to Play</button>
     </div>
   </div>
-  <div class="sa-intro-foot">The Civilisation Rebuild Board · v8.89 · Solo &amp; hot-seat playtest</div>
+  <div class="sa-intro-foot">The Civilisation Rebuild Board · v8.94 · Solo &amp; hot-seat playtest</div>
 </div>
 
 <div class="wrap">
@@ -3186,7 +3189,7 @@
        chess.com). The live faction/status #banner is MOVED into the left Players column as a slim
        bar (see #leftCol) so it no longer dominates the top. The DEV button moved down by the Log. -->
   <div class="titlebar">
-    <span class="buildtag" style="opacity:.3;font-size:9px;letter-spacing:.3px">v8.89</span>
+    <span class="buildtag" style="opacity:.3;font-size:9px;letter-spacing:.3px">v8.94</span>
     <!-- HELP_BUTTON_MERGE_V1 (v7.74l): the standalone "? How to Play" header button was removed
          because it duplicated the "How to Play" item already inside the docked Guide menu. The
          single Guide button in the header now owns all help entry points (tour, Phase 2 guide,
@@ -4377,6 +4380,7 @@ function applyFactionTheme(theme){
   try{
     var MAPS=[];
     if(typeof FACTION_PORTRAIT!=="undefined") MAPS.push(FACTION_PORTRAIT);
+    if(typeof FACTION_LEADER_PORTRAIT!=="undefined") MAPS.push(FACTION_LEADER_PORTRAIT);
     if(typeof FACTION_KEY!=="undefined") MAPS.push(FACTION_KEY);
     if(typeof FACTION_LEADER_NAMES!=="undefined") MAPS.push(FACTION_LEADER_NAMES);
     if(typeof FACTION_LEADER_ABILITIES!=="undefined") MAPS.push(FACTION_LEADER_ABILITIES);
@@ -4460,12 +4464,12 @@ function factionTileFill(hex, K){
 // Leader portrait art (gives each leader a face). Faction Leaders use a faction
 // portrait; Pathway Leaders use a Military or Science archetype portrait.
 const FACTION_PORTRAIT = {
-  "Commonwealth":"leaders/faction_commonwealth.png",
-  "NCC":"leaders/faction_ncc.png",
-  "The Old Republic":"leaders/faction_oldrepublic.png",
-  "UFA":"leaders/faction_ufa.png",
-  "The Bloom":"leaders/faction_bloom.png",
-  "Ironworks Union":"leaders/faction_ironworks.png",
+  "Commonwealth":"leaders/leader_commonwealth_primary.webp",
+  "NCC":"leaders/leader_ncc_primary.webp",
+  "The Old Republic":"leaders/leader_oldrepublic_primary.webp",
+  "UFA":"leaders/leader_ufa_primary.webp",
+  "The Bloom":"leaders/leader_bloom_primary.webp",
+  "Ironworks Union":"leaders/leader_ironworks_primary.webp",
 };
 // Faction key -> filename stem for faction-specific pathway portraits.
 const FACTION_KEY = {
@@ -4476,12 +4480,39 @@ const FACTION_KEY = {
   "The Bloom":"bloom",
   "Ironworks Union":"ironworks",
 };
+// FACTION_LEADER_PORTRAITS_V1 (v8.93): each of the 12 Faction Leaders has their own painted portrait
+// (Primary = Phase-2 leader, Secondary = Wasteland / Phase-1 leader). Keyed by faction NAME so the
+// Nations / Domestic themes alias to the same faces (applyFactionTheme adds this map to its alias list).
+const FACTION_LEADER_PORTRAIT = {};
+Object.keys(FACTION_KEY).forEach(function(f){
+  FACTION_LEADER_PORTRAIT[f] = {
+    primary:   "leaders/leader_"+FACTION_KEY[f]+"_primary.webp",
+    secondary: "leaders/leader_"+FACTION_KEY[f]+"_secondary.webp"
+  };
+});
+function factionLeaderPortrait(faction, slot){
+  var m = FACTION_LEADER_PORTRAIT[faction];
+  return (m && m[slot]) || FACTION_PORTRAIT[faction] || "";
+}
+// PATHWAY_LEADER_PORTRAITS_V1 (v8.93): all 24 Pathway Leaders (6 factions x Military/Science x primary/reserve)
+// have their own portrait. Keyed through FACTION_KEY so Nations / Domestic themes alias to the same faces.
+function pathwayLeaderPortrait(faction, path, slot){
+  var k = FACTION_KEY[faction];
+  if(!k) return "";
+  var pre = path==="Military" ? "mil_" : (path==="Science" ? "sci_" : "");
+  if(!pre) return "";
+  return "leaders/"+pre+k+"_"+(slot==="reserve"?"reserve":"primary")+".webp";
+}
+// Slot ('primary'|'reserve') of a named pathway leader, looked up from the leader set.
+function pathwayLeaderSlotByTitle(p, title){
+  var set = (p.pathway==="Military"?MILITARY_LEADERS:SCIENCE_LEADERS)[p.faction] || {};
+  for(var k in set){ if(set[k] && set[k].title===title) return k; }
+  return "primary";
+}
 function leaderPortrait(p, isFaction){
-  if(isFaction) return FACTION_PORTRAIT[p.faction] || "";
-  const k = FACTION_KEY[p.faction];
-  if(p.pathway==="Military") return k ? ("leaders/mil_"+k+".png") : "leaders/path_military.png";
-  if(p.pathway==="Science")  return k ? ("leaders/sci_"+k+".png") : "leaders/path_science.png";
-  return FACTION_PORTRAIT[p.faction] || ""; // generalist fallback
+  if(isFaction) return factionLeaderPortrait(p.faction, p.factionLeaderSlot);
+  if(p.pathway==="Military" || p.pathway==="Science") return pathwayLeaderPortrait(p.faction, p.pathway, p.leaderSlot) || factionLeaderPortrait(p.faction,"primary");
+  return factionLeaderPortrait(p.faction,"primary"); // generalist fallback (Generalist pathway card itself uses the crest)
 }
 
 // ---------- Collapse Types (9-card mini-deck) ----------
@@ -14156,14 +14187,19 @@ function drawTokens(){
     const arr=bySquare[pos];
     arr.forEach((p,i)=>{
       const n=arr.length;
-      const ox = (i%2)*16 - 8 + (n===1?8:0);
-      const oy = Math.floor(i/2)*16 - 6 + (n<=2?6:0);
-      const cx=x+CELL/2+ox, cy=y+CELL/2+oy, r=8;
-      ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2);
-      ctx.fillStyle=p.color; ctx.fill();
-      ctx.lineWidth=2; ctx.strokeStyle = (G.players[G.cur]===p)?"#ffe8b8":"#000"; ctx.stroke();
-      ctx.fillStyle="#000"; ctx.font="bold 9px Verdana"; ctx.textAlign="center"; ctx.textBaseline="middle";
-      ctx.fillText(p.id.replace("P",""), cx, cy+0.5);
+      const ox = (i%2)*20 - 10 + (n===1?10:0);
+      const oy = Math.floor(i/2)*20 - 8 + (n<=2?8:0);
+      const cx=x+CELL/2+ox, cy=y+CELL/2+oy;
+      if(typeof saDrawToken==="function"){
+        saDrawToken(ctx,cx,cy,10,p,G.players[G.cur]===p);   // SA_FACTION_TOKENS_V1: faction silhouette
+      } else {
+        const r=8;
+        ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2);
+        ctx.fillStyle=p.color; ctx.fill();
+        ctx.lineWidth=2; ctx.strokeStyle = (G.players[G.cur]===p)?"#ffe8b8":"#000"; ctx.stroke();
+        ctx.fillStyle="#000"; ctx.font="bold 9px Verdana"; ctx.textAlign="center"; ctx.textBaseline="middle";
+        ctx.fillText(p.id.replace("P",""), cx, cy+0.5);
+      }
       if(p.isArchitect){ ctx.fillStyle="#ffe8b8"; ctx.font="9px Verdana"; ctx.fillText("☢", cx, cy-13); }
     });
   });
@@ -14406,6 +14442,7 @@ function addPlayer(){
 // (v7.92 revert) Player marker is the plain faction-colour dot for every theme. The v7.90/7.90b nation
 // flag markers were removed — at 14px neither emoji nor CSS gradients read as real flags.
 function playerMarkerHTML(p){
+  if(typeof saTokenSVG==="function") return saTokenSVG(p,18);   // SA_FACTION_TOKENS_V1
   return `<span class="dot" style="background:${p.color}"></span>`;
 }
 function renderPills(){
@@ -15438,7 +15475,7 @@ function renderHand(){
     ${techPanel(p)}
     ${claimsPanel(p)}
     ${""/* PHASE2_BLOCK_CLEANUP_V1 (v7.26c): the leader footer line ("👑 <name> · ⚔ <name> — see Leadership") was removed as redundant clutter — the 👑 Leadership button (now in the left column) opens the full leader panel with names, powers and flip state. */}
-    ${p.hasBook?`<div class="heldcards"><div class="heldcard withart"><img class="relicart" src="leaders/relic_book.png" alt="Start Again Book" loading="lazy" onerror="this.style.display='none'"><div class="relictext"><span class="hc-name">📖 Start Again Book</span><small>Relic</small><span class="hc-desc">+1 hand limit (one Book Slot holding any card, even off-pathway). Lost if stolen; slot persists until you play that card.</span>${(typeof canSellBook==="function"&&canSellBook(p))?`<button class="sellbtn" onclick="sellBookRelic()">💰 Sell for +${BOOK_SELL_PRICE}⚙</button>`:((p.hasBook&&p.phase2&&p.isArchitect&&p.curseActive!==false)?`<span class="card-desc" style="color:#f0b98a">Break the Curse before selling the Book.</span>`:"")}</div></div></div>`:""}
+    ${p.hasBook?`<div class="heldcards"><div class="heldcard withart"><img class="relicart" src="leaders/relic_book.webp" alt="Start Again Book" loading="lazy" onerror="this.style.display='none'"><div class="relictext"><span class="hc-name">📖 Start Again Book</span><small>Relic</small><span class="hc-desc">+1 hand limit (one Book Slot holding any card, even off-pathway). Lost if stolen; slot persists until you play that card.</span>${(typeof canSellBook==="function"&&canSellBook(p))?`<button class="sellbtn" onclick="sellBookRelic()">💰 Sell for +${BOOK_SELL_PRICE}⚙</button>`:((p.hasBook&&p.phase2&&p.isArchitect&&p.curseActive!==false)?`<span class="card-desc" style="color:#f0b98a">Break the Curse before selling the Book.</span>`:"")}</div></div></div>`:""}
     ${p.hasCache?`<div class="heldcards"><div class="heldcard"><span class="hc-name">✨ Resurrection Cache: ${p.cacheCard||""}</span><small>One-time relic</small><span class="hc-desc">Revive 1 dead Leader from your discard. One cache per player.</span>${(typeof canSellCache==="function"&&canSellCache(p))?`<button class="sellbtn" onclick="sellCacheRelic()">💰 Sell for +${CACHE_SELL_PRICE}♥</button>`:""}</div></div>`:""}
     <div class="badges">${p.isArchitect?"☢ Architect of the Apocalypse":""}</div>
     ${cursePanel(p)}
@@ -15736,6 +15773,11 @@ function renderLeadership(p){
       var canActivate = !p.factionLeader; // only activatable if no active faction leader
       ensureReserveGroup();
       var card=document.createElement("div"); card.className="ldcard reserve";
+      var rimg=document.createElement("img"); rimg.className="ldportrait facedown";   // FACTION_LEADER_PORTRAITS_V1
+      rimg.style.cssText="width:44px;height:44px;float:left;margin:0 10px 4px 0";
+      rimg.src=factionLeaderPortrait(p.faction, rslot); rimg.alt=rname; rimg.loading="lazy";
+      rimg.onerror=function(){ this.style.display="none"; };
+      card.appendChild(rimg);
       var nm=document.createElement("div"); nm.className="ldname dim"; nm.textContent="\ud83d\udc51 "+rname;
       var note=document.createElement("div"); note.className="ldmeta";
       note.textContent = canActivate
@@ -15762,6 +15804,11 @@ function renderLeadership(p){
     rnote.textContent = canActPath
       ? "Pathway Reserve \u2014 your Pathway leader has fallen. Ready to activate; enters FACE-DOWN, flip up on a later turn."
       : "Pathway Reserve \u2014 enters only if your Pathway leader falls.";
+    var rpimg=document.createElement("img"); rpimg.className="ldportrait facedown";   // PATHWAY_LEADER_PORTRAITS_V1
+    rpimg.style.cssText="width:44px;height:44px;float:left;margin:0 10px 4px 0";
+    rpimg.src=pathwayLeaderPortrait(p.faction,p.pathway,pathwayLeaderSlotByTitle(p,p.reserveLeader)); rpimg.alt=p.reserveLeader; rpimg.loading="lazy";
+    rpimg.onerror=function(){ this.style.display="none"; };
+    rcard.appendChild(rpimg);
     rcard.appendChild(rnm); rcard.appendChild(rnote);
     if(canActPath && G.started && !G.awaitingChoice && !aiCurrentIsBot()){
       var pbtn=document.createElement("button");
@@ -15778,6 +15825,8 @@ function renderLeadership(p){
     body.appendChild(g);
     p.deadLeaders.forEach(d=>{
       const card=document.createElement("div"); card.className="ldcard dead";
+      const dsrc = d.isFaction ? factionLeaderPortrait(d.faction||p.faction, d.slot) : pathwayLeaderPortrait(p.faction, d.pathway, d.slot);
+      if(dsrc){ const dimg=document.createElement("img"); dimg.className="ldportrait facedown"; dimg.style.cssText="width:44px;height:44px;float:left;margin:0 10px 4px 0;filter:grayscale(1) brightness(.7)"; dimg.src=dsrc; dimg.alt=d.title; dimg.loading="lazy"; dimg.onerror=function(){ this.style.display="none"; }; card.appendChild(dimg); }
       const nm=document.createElement("div"); nm.className="ldname dim"; nm.textContent="\u2620 "+d.title;
       const note=document.createElement("div"); note.className="ldmeta";
       note.textContent=(d.pathway?d.pathway+" path \u00b7 ":"")+(d.slot?d.slot+" slot \u00b7 ":"")+"P1/P2 permanently lost (revive via Resurrection Cache).";
@@ -16688,7 +16737,6 @@ const LEADER_ABILITY_ICON = {
 function openFactionLeaderModal(p){
   const names = FACTION_LEADER_NAMES[p.faction];
   const A = FACTION_LEADER_ABILITIES[p.faction] || FACTION_LEADER_ABILITIES["The Old Republic"]; // v7.34: per-faction
-  const portrait = FACTION_PORTRAIT[p.faction] || "leaders/faction_ironworks.png";
   modalTitle.textContent = `${p.name} — Faction Leaders`;
   modalSub.innerHTML = `Pick ONE leader of <b style="color:var(--ink)">${p.faction}</b> as your active Layer-1 leader. ` +
     `The other becomes your Reserve (activatable mid-game if your active leader falls or you decline now).`;
@@ -16709,6 +16757,7 @@ function openFactionLeaderModal(p){
   const mk = (slotClass,tag,name,abil)=>{
     const el=document.createElement("div");
     el.className=`lead-card ${slotClass}`;
+    const portrait = factionLeaderPortrait(p.faction, slotClass);   // FACTION_LEADER_PORTRAITS_V1
     el.innerHTML =
       `<div class="lead-hero">`+
         `<img src="${portrait}" alt="${name}" loading="eager" onerror="window.saPortraitFallback(this)">`+
@@ -16790,7 +16839,7 @@ function openPathwayModal(p){
   const paths = [
     {
       key:"Science", cls:"path-science", tier:"Research Path", title:"Science Officer",
-      img: fkey ? `leaders/sci_${fkey}.png` : "leaders/path_science.png",
+      img: pathwayLeaderPortrait(p.faction,"Science","primary") || factionLeaderPortrait(p.faction,"primary"),
       perks:[
         ["\uD83D\uDD2C","Tech Economy","Power your turns through research and a steady Tech income."],
         ["\uD83C\uDCCF","Tech Hand","Unlocks the Tech Hand — draw and bank technology cards."],
@@ -16798,7 +16847,7 @@ function openPathwayModal(p){
     },
     {
       key:"Military", cls:"path-military", tier:"Warfare Path", title:"Wasteland Commander",
-      img: fkey ? `leaders/mil_${fkey}.png` : "leaders/path_military.png",
+      img: pathwayLeaderPortrait(p.faction,"Military","primary") || factionLeaderPortrait(p.faction,"primary"),
       perks:[
         ["\u2694\uFE0F","Military Stack","Scavenge the wastes and build a stack of combat units."],
         ["\u26A1","Faster, Rarer Units","Field units that move quicker and hit harder than baseline."],
@@ -16858,9 +16907,6 @@ function openLeaderModal(p, path){
   const isMil = path==="Military";
   const label = isMil ? "Commander" : "Officer";
   const accent = isMil ? "path-military" : "path-science";
-  const portrait = isMil
-    ? (fkey ? `leaders/mil_${fkey}.png` : "leaders/path_military.png")
-    : (fkey ? `leaders/sci_${fkey}.png` : "leaders/path_science.png");
   const abilIcon = isMil ? "\u2694\uFE0F" : "\uD83D\uDD2C";
 
   modalTitle.textContent = `${p.name} — Choose Your ${label}`;
@@ -16885,7 +16931,7 @@ function openLeaderModal(p, path){
     el.className=`lead-card ${accent}${slot==="reserve"?" is-reserve":""}`;
     el.innerHTML =
       `<div class="lead-hero">`+
-        `<img src="${portrait}" alt="${L.title}" loading="eager" onerror="window.saPortraitFallback(this)">`+
+        `<img src="${pathwayLeaderPortrait(p.faction,path,slot)||factionLeaderPortrait(p.faction,"primary")}" alt="${L.title}" loading="eager" onerror="window.saPortraitFallback(this)">`+
         `<span class="lead-tier">${tag}</span>`+
         `<span class="lead-role" title="${tag}">${role}</span>`+
         `<div class="lead-name">${L.title}<span class="lead-sub">${p.faction} · ${path}</span></div>`+
@@ -26991,6 +27037,15 @@ var SA_TUT_AVATARS = {
     filter:brightness(1.06) saturate(1.05);
   }
   #saIntro .sa-intro-sp-btn:active{ transform:translateY(0); }
+  /* FRICTION_FIX_V1 (v8.94): caption strip naming the single-player entry. */
+  #saIntro .sa-intro-sp-cap{
+    position:absolute; left:0; right:0; bottom:0; z-index:1; pointer-events:none;
+    padding:34px 12px 12px; text-align:center; border-radius:0 0 10px 10px;
+    background:linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(4,7,10,.82) 70%);
+    color:var(--gold2); font-weight:700; font-size:13px; letter-spacing:3px; text-transform:uppercase;
+    text-shadow:0 1px 6px rgba(0,0,0,.9);
+  }
+  @media (max-width:640px){ #saIntro .sa-intro-sp-cap{ font-size:11px; letter-spacing:2px; padding:26px 8px 9px; } }
 
   /* "or set up a local game" divider between the SP button and the guide/setup block. */
   #saIntro .sa-intro-or{
@@ -29789,11 +29844,15 @@ var SA_TUT_AVATARS = {
       <span class="saTerm-prompt" id="saTermPrompt">&gt;</span>
       <input class="saTerm-input" id="saTermInput" type="text" spellcheck="false"
              autocomplete="off" autocapitalize="characters" aria-label="Terminal input" />
+      <span class="saTerm-touch-hint" id="saTermTouchHint" aria-hidden="true">tap to type</span>
       <span class="saTerm-caret" aria-hidden="true">&#9608;</span>
     </form>
+    <!-- FRICTION_FIX_V1: unobtrusive persistent skip hint, bottom-left of terminal frame -->
+    <div class="saTerm-hint" id="saTermHint" aria-hidden="true"><span class="saTerm-hint-key">SPACE</span><span class="saTerm-hint-tap">TAP</span> = skip text</div>
     <button type="button" class="saTerm-disconnect" id="saTermDisconnect">&#9664; DISCONNECT</button>
   </div>
-  <!-- GOD cold-open: full-screen judgement shown once on first open, ~5s, then fades into boot. -->
+  <!-- GOD cold-open: full-screen judgement shown on every FRESH run (not on resume), ~5s, then fades into boot.
+       FRICTION_FIX_V1: skippable by any key / click / tap once it has been up ~1s. -->
   <div class="saTerm-god" id="saTermGod" aria-hidden="true">
     <div class="saTerm-god-stack">
       <span class="saTerm-god-text">YOU FUCKED UP</span>
@@ -29841,8 +29900,8 @@ var SA_TUT_AVATARS = {
      severs terminal access. It has no win condition of its own beyond continued
      survival. Conquest and overthrow belong to the district and World Ring
      tiers and are resolved there, never here.
-     Neither game exists yet \u2014 each door shows a themed "being
-     prepared" note for now and returns here so both stay explorable.
+     FRICTION_FIX_V1: both doors are wired now \u2014 SINGLE PLAYER opens the
+     national vault select, IDLE opens the bunker mesh (no placeholder notes).
      ============================================================ -->
 <div id="saDoors" class="sa-doors-hidden" role="dialog" aria-modal="true" aria-label="Choose your game">
   <div class="sa-doors-bg" id="saDoorsBg" aria-hidden="true"></div>
@@ -30169,18 +30228,20 @@ var SA_TUT_AVATARS = {
     box-shadow:inset 0 0 140px rgba(0,40,20,.6);
   }
   #saTerm .saTerm-wrap{
+    /* FRICTION_FIX_V1 (v8.94): 30px header band (clock + DISCONNECT on one row) so scrolled text can
+       no longer run underneath the controls; max-height raised 640 -> 672 to give that space back. */
     position:relative; z-index:4; width:100%; max-width:820px; height:100%;
-    max-height:640px; display:flex; flex-direction:column;
+    max-height:672px; display:flex; flex-direction:column; padding-top:30px; box-sizing:border-box;
     text-shadow:0 0 6px rgba(60,255,150,.55); filter:brightness(1.02);
   }
   #saTerm .saTerm-screen{
     flex:1 1 auto; min-height:0; overflow-y:auto; white-space:pre-wrap; word-break:break-word;
-    font-size:18px; line-height:1.6; letter-spacing:.4px; padding:26px 4px 2px;
+    font-size:18px; line-height:1.6; letter-spacing:.4px; padding:4px 4px 2px;
   }
   /* v8.87: compact mode for the one dense screen \u2014 the combined opening-assault + grid
      view (report kept above the grid). Tightens line-height + top padding just for that
      view so it fits one screen (was ~34px over). Cleared on the next genuine panel entry. */
-  #saTerm .saTerm-screen.saTerm-compact{ line-height:1.42; padding-top:14px; }
+  #saTerm .saTerm-screen.saTerm-compact{ line-height:1.42; padding-top:0; }
   #saTerm .saTerm-screen::-webkit-scrollbar{ width:8px; }
   #saTerm .saTerm-screen::-webkit-scrollbar-thumb{ background:rgba(60,255,150,.3); border-radius:4px; }
   #saTerm .saTerm-line{ margin:0; }
@@ -30215,13 +30276,14 @@ var SA_TUT_AVATARS = {
   @keyframes saTermGodGlitch{ 0%{transform:translate(0,0)} 25%{transform:translate(-2px,1px)} 50%{transform:translate(2px,-1px)} 75%{transform:translate(-1px,-1px)} 100%{transform:translate(1px,1px)} }
   /* signature — cold, quiet, no glitch; fades in a beat after the shout. */
   #saTerm .saTerm-god-sig{
-    color:#cfd6d2; font-family:"Courier New",Courier,monospace; font-weight:400;
-    font-size:clamp(15px,2.4vw,24px); letter-spacing:2px; line-height:1.5; text-align:center;
-    text-transform:none; text-shadow:0 0 8px rgba(200,210,205,.4);
+    /* FRICTION_FIX_V1 (v8.94): brighter + heavier so the signature reads on a dim screen. */
+    color:#eef2ef; font-family:"Courier New",Courier,monospace; font-weight:700;
+    font-size:clamp(16px,2.4vw,24px); letter-spacing:2px; line-height:1.5; text-align:center;
+    text-transform:none; text-shadow:0 0 10px rgba(225,235,230,.55);
     opacity:0; animation:saTermSig .8s ease forwards; animation-delay:1.2s;
   }
   #saTerm .saTerm-god-sig br{ line-height:1.7; }
-  @keyframes saTermSig{ from{opacity:0} to{opacity:.9} }
+  @keyframes saTermSig{ from{opacity:0} to{opacity:1} }
 
   /* DEATH screen — YOU DIED (matches the GOD glitch treatment) + Matriarch termination email. */
   /* SITE_FILE_V1 — archive plate viewer. Sits inside the CRT frame so the player is still
@@ -30337,12 +30399,24 @@ var SA_TUT_AVATARS = {
     text-shadow:0 0 8px rgba(160,255,210,.7);
   }
   #saTerm .saTerm-caret{ flex:0 0 auto; color:#b9ffd6; animation:saTermBlink 1s steps(2) infinite; }
+  #saTerm .saTerm-input.saTerm-masked{ -webkit-text-security:disc; text-security:disc; }
+  /* FRICTION_FIX_V1: the "press ESC again" notice sits just above the prompt row. */
+  #saTerm #saTermDiscNote{ flex:0 0 auto; padding:4px 4px 2px; font-size:15px; letter-spacing:.4px; }
+  /* FRICTION_FIX_V1 (v8.94): the field shrinks to its text so the block cursor follows what is typed
+     (it used to sit at the far right edge). Browsers without field-sizing keep the old layout. */
+  @media (min-width:641px){
+    @supports (field-sizing:content){
+      #saTerm .saTerm-input{ field-sizing:content; flex:0 1 auto; min-width:1px; max-width:100%; }
+      #saTerm .saTerm-inputline{ cursor:text; }
+    }
+  }
   @keyframes saTermBlink{ 0%,49%{opacity:1} 50%,100%{opacity:0} }
   /* Persistent real-time clock \u2014 fixed in the terminal chrome, ticks live, independent of the
      page content (so it survives screen clears). Top-left, mirroring the DISCONNECT button. */
   #saTerm .saTerm-clock{
     /* v8.88: moved from top-left corner down into the header box, right-aligned under DISCONNECT */
-    position:absolute; top:34px; right:0; z-index:5; font-family:inherit;
+    /* FRICTION_FIX_V1 (v8.94): same row as DISCONNECT, to its left (room for the confirm label). */
+    position:absolute; top:-1px; right:176px; z-index:5; font-family:inherit;
     color:#2fd47a; font-size:11px; letter-spacing:1px; padding:5px 10px;
     text-shadow:0 0 6px rgba(60,255,150,.45); pointer-events:none; white-space:nowrap;
     opacity:.85;
@@ -30371,7 +30445,27 @@ var SA_TUT_AVATARS = {
     #saTerm .saTerm-input:focus{ outline:1px solid #33ff88; outline-offset:1px; }
     #saTerm .saTerm-caret{ display:none; }
     #saTerm .saTerm-disconnect{ top:0; min-height:44px; font-size:12px; }
-    #saTerm .saTerm-clock{ top:44px; font-size:12px; padding:4px 0; }
+    #saTerm .saTerm-clock{ top:44px; right:0; font-size:12px; padding:4px 0; }
+  }
+  /* FRICTION_FIX_V1: unobtrusive bottom-left skip hint & touch-only prompt hint */
+  /* Sits top-left in the header band (not its own row) so it costs no screen lines. */
+  #saTerm .saTerm-hint{
+    position:absolute; top:5px; left:4px; z-index:5; font-size:11px; letter-spacing:1px; color:#2fd47a; opacity:.62;
+    padding:0; text-align:left; pointer-events:none; user-select:none; white-space:nowrap;
+    text-shadow:0 0 6px rgba(60,255,150,.4);
+  }
+  @media (max-width:640px){ #saTerm .saTerm-hint{ top:16px; left:0; } }
+  #saTerm .saTerm-touch-hint{ display:none; }
+  #saTerm .saTerm-hint-tap{ display:none; }
+  @media (hover:none) and (pointer:coarse){
+    #saTerm .saTerm-hint-key{ display:none; }
+    #saTerm .saTerm-hint-tap{ display:inline; }
+    #saTerm .saTerm-touch-hint{
+      display:inline-block; flex:0 0 auto; align-self:center; font-size:12px;
+      letter-spacing:.8px; color:#2fd47a; opacity:.82; white-space:nowrap;
+      pointer-events:none; user-select:none;
+    }
+    #saTerm .saTerm-inputline.saTerm-hold-mode .saTerm-input{ display:none; }
   }
 </style>
 
@@ -30536,10 +30630,11 @@ var SA_TUT_AVATARS = {
 
   /* ============================================================
      BUNKER DEFENSE \u2014 THE SILENT OPENING (v8.49). The instant the HUB appears
-     the player is (unknowingly) already being hunted: a silent 60s clock runs.
-     They must find [6] BUNKER CONTROLS -> BUNKER DEFENSE on their own \u2014 no cue.
+     the player is already being hunted: a 90s clock (SA_HUNT_SECS) runs.
+     FRICTION_FIX_V1: no longer silent \u2014 the hub, mesh and controls menus flag the
+     threat (no numeric countdown) so the player can follow [6] -> [1] -> [D].
      Opening it reveals an INTRUDER ALERT. What they can still do about it, and
-     what it costs them, depends on how much of the 60s remains:
+     what it costs them, depends on how much of the 90s remains:
        GUARDS  \u2014 only bites early: kills + CAPTURES one alive (a CLUE). If too
                  late: "INEFFECTIVE", clock keeps running.
        AUTO    \u2014 mid window: kills + disposes, NO clue. If too late: "INEFFECTIVE".
@@ -30555,6 +30650,13 @@ var SA_TUT_AVATARS = {
   var huntTimeout = null;      // the setTimeout that fires the assassination
   var bunkerCleared = false;   // true once BUNKER DEFENSE has been resolved (any way)
   var termActive = false;      // true only while the terminal is open (gates arming vs. a late close race)
+  // FRICTION_FIX_V1: the hunt PAUSES while the CHOOSE YOUR DOOR screen is up (it can no
+  // longer kill the player there) and resumes on re-entry; a one-time escalation line is
+  // appended at the half-way mark if the player is sitting at a prompt.
+  var huntPaused = false, huntPausedAt = 0;
+  var huntWarned = false, huntWarnTimeout = null;
+  var HUNT_WARN_AT_MS = 45000; // half of SA_HUNT_SECS
+  function huntThreat(){ return huntArmed && !huntResolved; }
   // Bunker Control password gate: a rotating 4-char code, REGENERATED every session and
   // printed on the HUB (so telling the player is harmless). Unlimited attempts; the key is
   // always recallable at the prompt (KEY_RECALL_V1), so the gate can never dead-end a run.
@@ -30571,7 +30673,8 @@ var SA_TUT_AVATARS = {
     return {t:"KEY ON FILE .... AZTEC-"+bunkerPass, cls:"saTerm-dim", speed:6};
   }
   function askBunkerPass(){
-    busy=false; askInput("BUNKER PASSWORD ([K] = recall key) >", {mode:"bunkerpass", maxlength:24});
+    // FRICTION_FIX_V1: allow [B] to return to the mesh menu without penalty.
+    busy=false; askInput("BUNKER PASSWORD ([K] = recall key / [B] = back) >", {mode:"bunkerpass", maxlength:24});
   }
   var bunkerUnlocked = false;  // true once the correct code is entered -> no re-prompt for the rest of the RUN (reset on death/new game in open())
   function genBunkerPass(){
@@ -30594,17 +30697,18 @@ var SA_TUT_AVATARS = {
     }
   }
   function huntElapsedMs(){
-    var now=Date.now();
+    var now=huntPaused ? huntPausedAt : Date.now(); // FRICTION_FIX_V1: frozen while paused
     var printing=(typingDepth>0) ? Math.max(0, now-Math.max(typingSince, huntStart)) : 0;
     return Math.max(0, now-huntStart-huntCreditMs-printing);
   }
   function huntRemain(){ return Math.max(0, SA_HUNT_SECS - Math.floor(huntElapsedMs()/1000)); }
   function scheduleHunt(){
     if(huntTimeout){ clearTimeout(huntTimeout); huntTimeout=null; }
-    if(!huntArmed || huntResolved) return;
+    if(!huntArmed || huntResolved || huntPaused) return; // FRICTION_FIX_V1: paused on the doors
+    scheduleHuntWarn();
     huntTimeout=setTimeout(function(){
       huntTimeout=null;
-      if(!huntArmed || huntResolved) return;
+      if(!huntArmed || huntResolved || huntPaused) return;
       // Printing time may have been credited since this was scheduled: re-check first.
       if(SA_HUNT_SECS*1000-huntElapsedMs()>25){ scheduleHunt(); return; }
       assassinationDeath();
@@ -30614,10 +30718,43 @@ var SA_TUT_AVATARS = {
     // Never arm if the terminal has since closed, or if already armed/resolved.
     if(!termActive || huntArmed || huntResolved) return;
     huntArmed=true; huntStart=Date.now(); huntCreditMs=0;
+    huntPaused=false; huntWarned=false; // FRICTION_FIX_V1
     scheduleHunt();
   }
   function disarmHunt(){
     huntArmed=false; if(huntTimeout){ clearTimeout(huntTimeout); huntTimeout=null; }
+    huntPaused=false; if(huntWarnTimeout){ clearTimeout(huntWarnTimeout); huntWarnTimeout=null; } // FRICTION_FIX_V1
+  }
+  /* FRICTION_FIX_V1: pause/resume the hunt around the CHOOSE YOUR DOOR screen. Paused
+     time is credited back exactly like printing time, so the budget resumes where it left. */
+  function pauseHunt(){
+    if(!huntThreat() || huntPaused) return;
+    huntPausedAt=Date.now(); huntPaused=true;
+    if(huntTimeout){ clearTimeout(huntTimeout); huntTimeout=null; }
+    if(huntWarnTimeout){ clearTimeout(huntWarnTimeout); huntWarnTimeout=null; }
+  }
+  function resumeHunt(){
+    if(!huntPaused) return;
+    huntCreditMs += Math.max(0, Date.now()-huntPausedAt);
+    huntPaused=false;
+    if(huntThreat()) scheduleHunt();
+  }
+  /* FRICTION_FIX_V1: one escalation line at the half-way mark. Only appended while the
+     player is parked at a prompt (form visible, not printing), so it never splices into a
+     line being typed and never touches the input/mode state; otherwise it retries. */
+  var HUNT_WARN_LINE = "\u26a0 MOVEMENT ON YOUR LEVEL \u2014 hostiles closing on this room. [6] BUNKER NETWORK > [1] LOCAL > [D] DEFENSE.";
+  function scheduleHuntWarn(){
+    if(huntWarned || huntWarnTimeout) return;
+    huntWarnTimeout=setTimeout(function(){
+      huntWarnTimeout=null;
+      if(huntWarned || !huntThreat() || huntPaused || !termActive) return;
+      if(huntElapsedMs() < HUNT_WARN_AT_MS){ scheduleHuntWarn(); return; }
+      var atPrompt = !busy && form && form.style.display!=="none" && !platePending;
+      if(!atPrompt){ huntWarnTimeout=setTimeout(function(){ huntWarnTimeout=null; scheduleHuntWarn(); }, 1000); return; }
+      huntWarned=true;
+      try{ var l=addLine("saTerm-red"); l.textContent=HUNT_WARN_LINE; scrollEnd(); }catch(e){}
+      try{ if(window.saTermSfx) window.saTermSfx.blow(); }catch(e){}
+    }, Math.max(25, HUNT_WARN_AT_MS-huntElapsedMs()));
   }
 
   /* ==== BUNKER FUSE MINI-GAME (Spec v1) =============================
@@ -31995,7 +32132,7 @@ var SA_TUT_AVATARS = {
   }
   function myBal(cur){ if(cur==="BTC"||cur==="GEARS"||cur==="USD") return ME[cur]||0; return (ME.FX&&ME.FX[cur])||0; }
 
-  var term, screen, form, input, promptEl, disc;
+  var term, screen, form, input, promptEl, disc, touchHint;
   // ---- persistent real-time clock (terminal chrome, ticks live, independent of page content) ----
   var saClockEl=null, saClockTimer=null;
   function renderClock(){
@@ -32044,6 +32181,17 @@ var SA_TUT_AVATARS = {
   var TYPE_SCALE = 0.5;
   var TYPE_FLOOR = 8;
   var skipTyping = false;
+  // FRICTION_FIX_V1: flush active typeLine/wait immediately on Space/Enter/tap skip, and prevent key leak.
+  var skipFlushes = [];
+  var skipKeyHeld = false;
+  function isSkipKey(e){ return e && (e.key==="Enter" || e.key===" " || e.key==="Spacebar" || e.code==="Space"); }
+  function triggerSkip(){
+    skipTyping = true;
+    while(skipFlushes.length){
+      var fn = skipFlushes.shift();
+      try{ fn(); }catch(err){}
+    }
+  }
   var emergencyRender = false; // when true, every typeLine renders instantly (see URGENT_SCREEN_INSTANT_V1)
   /* URGENT_SCREEN_INSTANT_V1 (2026-09-07): the global 16ms/char floor applied to EVERY line
      was slowing timed decisions (Bunker Defense) and the emergency-resume fuse panel enough
@@ -32056,24 +32204,49 @@ var SA_TUT_AVATARS = {
     return new Promise(function(res){
       var p=addLine(cls); var i=0; var raw=String(text);
       if(opts.instant || speed===0){ p.innerHTML = allowFmt?fmt(raw):esc(raw); scrollEnd(); return res(); }
-      var done=false;
-      function finish(){ if(done) return; done=true; typingEnd(); res(); }
+      var done=false, timer=null;
+      function finish(){
+        if(done) return;
+        done=true;
+        if(timer){ clearTimeout(timer); timer=null; }
+        var idx=skipFlushes.indexOf(flush); if(idx>=0) skipFlushes.splice(idx,1);
+        typingEnd(); res();
+      }
+      function flush(){
+        if(done) return;
+        p.innerHTML = allowFmt?fmt(raw):esc(raw); scrollEnd(); finish();
+      }
+      skipFlushes.push(flush);
       typingBegin();   // FAIR_HUNT_CLOCK_V1: printing time is not the player's time
       (function tick(){
         try{
-          if(skipTyping){ p.innerHTML = allowFmt?fmt(raw):esc(raw); scrollEnd(); return finish(); }
+          if(skipTyping){ return flush(); }
           i++;
           var chunk=raw.slice(0,i);
           p.innerHTML = allowFmt?fmt(chunk):esc(chunk);
           scrollEnd();
           try{ if(window.saTermSfx && raw.charAt(i-1)!==" ") window.saTermSfx.type(); }catch(e){} // subtle typewriter tick
-          if(i<raw.length) setTimeout(tick, speed);
+          if(i<raw.length) timer = setTimeout(tick, speed);
           else finish();
         }catch(err){ finish(); }
       })();
     });
   }
-  function wait(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+  function wait(ms){
+    // FRICTION_FIX_V1: respect active skipTyping so pauses finish immediately on skip.
+    if(skipTyping) return Promise.resolve();
+    return new Promise(function(r){
+      var done=false, t=null;
+      function finish(){
+        if(done) return; done=true;
+        if(t){ clearTimeout(t); t=null; }
+        var idx=skipFlushes.indexOf(finish); if(idx>=0) skipFlushes.splice(idx,1);
+        r();
+      }
+      skipFlushes.push(finish);
+      t=setTimeout(finish, ms);
+    });
+  }
   function blank(n){ n=n||1; for(var i=0;i<n;i++) addLine().innerHTML="&nbsp;"; scrollEnd(); }
 
   // ---- input line ---------------------------------------------------------
@@ -32081,7 +32254,12 @@ var SA_TUT_AVATARS = {
     opts=opts||{};
     skipTyping=false;   // TERMINAL_PACING_V1: a skip lasts until the next prompt
     promptEl.textContent = promptSym||">";
-    input.value=""; input.type = opts.password?"text":"text";
+    input.disabled=false; input.value=""; input.type = "text";
+    try{ input.classList.toggle("saTerm-masked", !!opts.password); }catch(e){} // FRICTION_FIX_V1: mask the PASSWORD field with CSS (type=password makes browsers offer to save it)
+    // FRICTION_FIX_V1: touch-only prompt hint (hidden on desktop via CSS media query)
+    var isHold = (opts.mode==="hold");
+    if(form && form.classList) form.classList.toggle("saTerm-hold-mode", isHold);
+    if(touchHint) touchHint.textContent = isHold ? "tap to continue" : "tap to type";
     form.style.display="flex";
     // MOBILE_PROMPT_SCROLL_V1 (2026-10-03): showing the prompt shrinks the screen, which hid
     // the last menu lines (e.g. [5] and [6] on the hub) on phones. Re-scroll once it is shown.
@@ -32090,7 +32268,11 @@ var SA_TUT_AVATARS = {
     mode = opts.mode||"input";
     input.setAttribute("maxlength", opts.maxlength||40);
   }
-  function hideInput(){ form.style.display="none"; }
+  function hideInput(){
+    form.style.display="none";
+    // FRICTION_FIX_V1: blur & disable input while hidden so skip keys cannot leak into it.
+    if(input){ if(input.blur) input.blur(); input.disabled=true; }
+  }
 
   // ---- sequences ----------------------------------------------------------
   var BOOT = [
@@ -32126,7 +32308,7 @@ var SA_TUT_AVATARS = {
       {t:"Choose a nation. Wear it like a glove. Take the rest.", cls:"saTerm-bright", speed:12},
       {t:"", instant:true},
       {t:"The others rebuild what was. You will build what comes", speed:9},
-      {t:"next. There is only one word for what people like us do", speed:9},
+      {t:"next. There are only two words for what people like us do", speed:9},
       {t:"when the world burns down. We [[START AGAIN]].", speed:14, fmt:true},
       {t:"", instant:true},
       {t:"\u2014 The Principals", cls:"saTerm-amber", speed:12},
@@ -32149,9 +32331,16 @@ var SA_TUT_AVATARS = {
     var cb=holdCb; holdCb=null;
     if(cb) cb();
   }
+  /* FRICTION_FIX_V1: RUN TOKEN. open() and close() bump runToken; a sequence started
+     under an older token halts (never resolves) at its next line, so a stale chain can
+     never print into, or prompt on, a closed or newer terminal session. */
+  var runToken = 0;
+  function halt(){ return new Promise(function(){}); }
   function runSeq(lines){
+    var tok = runToken; // FRICTION_FIX_V1
     return lines.reduce(function(chain, ln){
       return chain.then(function(){
+        if(tok!==runToken) return halt(); // FRICTION_FIX_V1: stale chain stops here
         return typeLine(ln.t, {cls:ln.cls, speed:ln.speed, instant:ln.instant, fmt:ln.fmt}).then(function(){
           // Capture the just-printed system row so the live tick can rewrite it in place.
           if(ln.sysKey && screen && screen.lastChild){ panelLineEls.push({key:ln.sysKey, el:screen.lastChild}); }
@@ -32162,8 +32351,11 @@ var SA_TUT_AVATARS = {
 
   // ---- flow ---------------------------------------------------------------
   function start(){
+    var tok = runToken; // FRICTION_FIX_V1: bail out of every step if the session changed
+    function stale(){ return tok!==runToken; }
     screen.innerHTML=""; hideInput(); busy=true; mode="boot";
     runSeq(BOOT).then(function(){
+      if(stale()) return halt();
       // Site identity + rotating LOCAL DEFENSE KEY, hidden in the boot log \u2014 the player must
       // catch it here to unlock BUNKER CONTROLS later. Themed: jungle bunker "AZTEC", Brazil.
       return runSeq([
@@ -32173,11 +32365,14 @@ var SA_TUT_AVATARS = {
     }).then(function(){
       return wait(350);
     }).then(function(){
+      if(stale()) return halt();
       blank(1);
       return typeLine("IDENTIFY OPERATOR.", {cls:"saTerm-bright", speed:14});
     }).then(function(){
+      if(stale()) return halt();
       return typeLine("(Enter your name, or leave blank to remain anonymous.)", {cls:"saTerm-dim", speed:6});
     }).then(function(){
+      if(stale()) return;
       busy=false;
       askInput("OPERATOR NAME >", {mode:"name", maxlength:24});
     });
@@ -32309,6 +32504,18 @@ var SA_TUT_AVATARS = {
     ]);
   }
 
+  // FRICTION_FIX_V1: short instant Bank menu when returning from National Vaults or New Markets.
+  function bankReturnLines(){
+    return [
+      {t:"", instant:true},
+      {t:"// BANK \u2014 PRIVATE HOLDINGS //", cls:"saTerm-amber", instant:true},
+      {t:"-------------------------------------------------", cls:"saTerm-dim", instant:true},
+      {t:"  [V] NATIONAL VAULTS", cls:"saTerm-flash", instant:true},
+      {t:"  [M] NEW MARKETS \u2014 fuse economy", cls:"saTerm-flash", instant:true},
+      {t:"  [B] BACK", cls:"saTerm-menukey", instant:true}
+    ];
+  }
+
   // FOREIGN RESERVES \u2014 only shown once you've looted at least one foreign fiat.
   function foreignReserveLines(){
     var order=["CNY","RUB","GBP","JPY","EUR"];
@@ -32329,14 +32536,21 @@ var SA_TUT_AVATARS = {
       {t:"Select a channel. Everything here is yours.", cls:"saTerm-dim", speed:8},
       {t:"", instant:true}
     ];
+    // FRICTION_FIX_V1: visible threat cue above the menu while the hunt is live (no countdown).
+    if(huntThreat()){
+      out.push({t:(huntWarned ? HUNT_WARN_LINE : HUNT_CUE_LINE), cls:"saTerm-red", speed:0});
+      out.push({t:"", instant:true});
+    }
     return out;
   }
 
+  var HUB_PROMPT = "SELECT [1-6 / S] >"; // FRICTION_FIX_V1: [S] SOUND is a valid key too
+  var HUNT_CUE_LINE = "\u26a0 PERIMETER SENSORS TRIPPED \u2014 movement inside the bunker. Check [6] BUNKER NETWORK."; // FRICTION_FIX_V1
   function printMenu(){
     return runSeq(hubMenuLines()).then(function(){
       var unread = MAIL_PRIORITY.filter(function(m,i){ return !readP[i]; }).length;
       var aegisLabel = unread>0 ? ("  [4] AEGIS \u2014 secure mail  (\u26a0 "+unread+" PRIORITY UNREAD)") : "  [4] AEGIS \u2014 secure mail";
-      var bunkerLine = "  [6] BUNKER NETWORK \u2014 local mesh";
+      var bunkerLine = "  [6] BUNKER NETWORK \u2014 local mesh"+(huntThreat()?"   \u26a0 INTRUDER ALERT":""); // FRICTION_FIX_V1
       var lines=[
         "  [1] HIERARCHY \u2014 the order of things",
         "  [2] BANK \u2014 private holdings & ledger",
@@ -32353,7 +32567,7 @@ var SA_TUT_AVATARS = {
       //  save-management command reads wrong on an in-fiction terminal. A persisted run
       //  ends the way the bunker ends it \u2014 you die, and death clears the save.)
       return lines.reduce(function(ch,l){
-        var isAegisUnread = l.indexOf("AEGIS")>=0 && l.indexOf("UNREAD")>=0;
+        var isAegisUnread = (l.indexOf("AEGIS")>=0 && l.indexOf("UNREAD")>=0) || l.indexOf("INTRUDER ALERT")>=0; // FRICTION_FIX_V1: flag [6] too
         return ch.then(function(){ return typeLine(l,{cls:isAegisUnread?"saTerm-flash":"saTerm-menukey",speed:5}); });
       }, Promise.resolve());
     });
@@ -32363,8 +32577,10 @@ var SA_TUT_AVATARS = {
     return typeLine("AUTHENTICATING PRINCIPAL....... [OK]", {cls:"saTerm-dim", speed:6})
       .then(function(){ return typeLine("LOADING PRIVATE PROFILE........ [OK]", {cls:"saTerm-dim", speed:6}); })
       .then(function(){ return wait(300); })
-      .then(function(){ return printMenu(); })
-      .then(function(){ busy=false; armHunt(); askInput("SELECT [1-6] >", {mode:"hub", maxlength:2}); });
+      // FRICTION_FIX_V1: arm BEFORE the first print so the threat cue shows on the very first
+      // hub (printing time is credited back, so this costs the player nothing).
+      .then(function(){ armHunt(); return printMenu(); })
+      .then(function(){ busy=false; armHunt(); askInput(HUB_PROMPT, {mode:"hub", maxlength:2}); });
   }
 
   function departmentsList(){
@@ -32405,7 +32621,8 @@ var SA_TUT_AVATARS = {
           .then(function(){ return typeLine("  [E] EXECUTIVE MEMO    [B] BACK", {cls:"saTerm-menukey", speed:4}); })
           .then(function(){ busy=false; askInput("CHANNEL [E / B] >", {mode:"deptview", maxlength:2}); });
       }
-      return wait(200).then(function(){ return departmentsList(); });
+      // FRICTION_FIX_V1: pause after department stats so they aren't pushed off screen by the menu.
+      return hold().then(function(){ return departmentsList(); });
     });
   }
 
@@ -32446,7 +32663,7 @@ var SA_TUT_AVATARS = {
           var el=screen.lastChild; if(el){ el.innerHTML = memoHighlight(l); }
         });
       }, Promise.resolve());
-    }).then(function(){ return wait(200); }).then(function(){ return openDepartment(d); });
+    }).then(function(){ return hold(); }).then(function(){ return openDepartment(d); }); // FRICTION_FIX_V1: pause after UN executive memo
   }
 
   function onDeptView(val){
@@ -32737,7 +32954,12 @@ var SA_TUT_AVATARS = {
     Object.keys(pIntervals).forEach(function(k){ clearInterval(pIntervals[k]); });
     pIntervals={}; pRemain={}; pLineEls={};
   }
-  function fmtCd(s){ return "0:"+(s<10?"0":"")+s; }
+  // FRICTION_FIX_V1: format 60s as "1:00" instead of "0:60".
+  function fmtCd(s){
+    s = Math.max(0, Math.floor(s||0));
+    var m = Math.floor(s/60), r = s%60;
+    return m+":"+(r<10?"0":"")+r;
+  }
   // Start (or restart) the independent ticking timer for a priority email once it's been opened.
   function ensurePriorityTimer(pi){
     if(purgedP[pi]) return;
@@ -32753,7 +32975,7 @@ var SA_TUT_AVATARS = {
         if(viewingP===pi){
           viewingP=-1; hideInput(); busy=true;
           typeLine("This message has self-destructed.", {cls:"saTerm-warn", speed:10})
-            .then(function(){ return wait(500); }).then(function(){ return aegisList(); });
+            .then(function(){ return wait(500); }).then(function(){ return aegisList(true); }); // FRICTION_FIX_V1: instant list on return
         }
       } else {
         var el=pLineEls[pi];
@@ -32769,64 +32991,76 @@ var SA_TUT_AVATARS = {
     }, 1000);
   }
 
-  function aegisList(){
+  function aegisList(instant){
+    var inst = !!instant; // FRICTION_FIX_V1: print inbox instantly when returning from a message
     var anyUnread = MAIL_PRIORITY.some(function(m,i){ return !readP[i] && !purgedP[i]; });
+    var anyActiveP = MAIL_PRIORITY.some(function(m,i){ return !purgedP[i]; });
     var head=[
       {t:"", instant:true},
-      {t:"// AEGIS \u2014 SECURE MAIL // operator: APEX ECHO", cls:"saTerm-amber", speed:8},
+      {t:"// AEGIS \u2014 SECURE MAIL // operator: APEX ECHO", cls:"saTerm-amber", speed:8, instant:inst},
       {t:"=================================================", cls:"saTerm-dim", instant:true},
-      {t:(anyUnread?"\u26a0 ":"")+"PRIORITY \u2014 DEMANDS FROM ABOVE  (open = self-destruct 60s)", cls:(anyUnread?"saTerm-flash":"saTerm-amber"), speed:6},
-      {t:"-------------------------------------------------", cls:"saTerm-dim", instant:true}
-    ];
+      {t:(anyUnread?"\u26a0 ":"")+"PRIORITY \u2014 DEMANDS FROM ABOVE  (open = self-destruct 60s)", cls:(anyUnread?"saTerm-flash":"saTerm-amber"), speed:6, instant:inst}
+    ]; // FRICTION_FIX_V1: the two divider rules were dropped so [P1]-[P3] stay on screen above the long inbox
     // leaving the list detaches any email-view line refs; list will re-register its own.
     pLineEls={};
     return runSeq(head).then(function(){
       return MAIL_PRIORITY.reduce(function(ch,m,i){
         if(purgedP[i]){
-          return ch.then(function(){ return typeLine("  [P"+(i+1)+"] \u2014\u2014 MESSAGE PURGED \u2014\u2014", {cls:"saTerm-red", speed:2}); });
+          return ch.then(function(){ return typeLine("  [P"+(i+1)+"] \u2014\u2014 MESSAGE PURGED \u2014\u2014", {cls:"saTerm-red", speed:2, instant:inst}); });
         }
         var ticking = (pRemain[i]!==undefined && !purgedP[i]); // opened & counting down
         if(ticking){
           // live countdown line in the list; register the element so the timer updates it in place.
           var lbl="  [P"+(i+1)+"] "+m.from+"  \u2014  self-destruct "+fmtCd(pRemain[i]);
-          return ch.then(function(){ return typeLine(lbl, {cls:"saTerm-red", speed:2}); })
+          return ch.then(function(){ return typeLine(lbl, {cls:"saTerm-red", speed:2, instant:inst}); })
             .then(function(){ pLineEls[i]=screen.lastChild; ensurePriorityTimer(i); });
         }
         var opened=!!readP[i];
         var cls=opened?"saTerm-amber":"saTerm-flash";
         var label="  [P"+(i+1)+"] "+m.from+"  \u2014  "+m.subj+(opened?"   (read)":"");
-        return ch.then(function(){ return typeLine(label, {cls:cls, speed:3}); });
+        return ch.then(function(){ return typeLine(label, {cls:cls, speed:3, instant:inst}); });
       }, Promise.resolve());
     }).then(function(){
       return runSeq([
         {t:"", instant:true},
-        {t:"INBOX", cls:"saTerm-bright", speed:6},
-        {t:"-------------------------------------------------", cls:"saTerm-dim", instant:true}
+        {t:"INBOX", cls:"saTerm-bright", speed:6, instant:inst}
       ]);
     }).then(function(){
       return MAIL_INBOX.reduce(function(ch,m,i){
         if(delInbox[i]) return ch; // deleted -> hidden
-        return ch.then(function(){ return typeLine("  ["+(i+1)+"] "+m.from+"  \u2014  "+m.subj, {cls:"saTerm-menukey", speed:2}); });
+        return ch.then(function(){ return typeLine("  ["+(i+1)+"] "+m.from+"  \u2014  "+m.subj, {cls:"saTerm-menukey", speed:2, instant:inst}); });
       }, Promise.resolve());
     }).then(function(){
-      return typeLine("  [B] BACK", {cls:"saTerm-menukey", speed:4});
+      return typeLine("  [B] BACK", {cls:"saTerm-menukey", speed:4, instant:inst});
+    }).then(function(){
+      // FRICTION_FIX_V1: repeat self-destruct warning directly above the prompt so it doesn't scroll off.
+      if(anyActiveP){
+        return typeLine("  \u26a0 PRIORITY [P1-P3] self-destruct 60s after opening.", {cls:"saTerm-warn", speed:4, instant:inst});
+      }
     }).then(function(){
       busy=false; askInput("OPEN MAIL [P1-P3 / 1-"+MAIL_INBOX.length+" / B] >", {mode:"aegis", maxlength:3});
     });
   }
 
   function openEmail(m, isPriority, pi){
+    // FRICTION_FIX_V1: if re-opening an already-ticking priority mail, print instantly so re-typing never burns countdown time.
+    var alreadyOpen = !!(isPriority && pRemain[pi]!==undefined);
     var head=[
       {t:"", instant:true},
-      {t:"FROM: "+m.from, cls:"saTerm-amber", speed:6},
-      {t:"SUBJ: "+m.subj, cls:"saTerm-amber", speed:6},
+      {t:"FROM: "+m.from, cls:"saTerm-amber", speed:6, instant:alreadyOpen},
+      {t:"SUBJ: "+m.subj, cls:"saTerm-amber", speed:6, instant:alreadyOpen},
       {t:"-------------------------------------------------", cls:"saTerm-dim", instant:true}
     ];
     return runSeq(head).then(function(){
-      return m.body.reduce(function(ch,l){ return ch.then(function(){ return typeLine(l, {speed:8}); }); }, Promise.resolve());
-    }).then(function(){ return wait(150); }).then(function(){
+      return m.body.reduce(function(ch,l){ return ch.then(function(){ return typeLine(l, {speed:8, instant:alreadyOpen}); }); }, Promise.resolve());
+    }).then(function(){ return alreadyOpen ? Promise.resolve() : wait(150); }).then(function(){
       if(isPriority){
+        if(purgedP[pi]){
+          return typeLine("This message has self-destructed.", {cls:"saTerm-warn", speed:10})
+            .then(function(){ return wait(500); }).then(function(){ return aegisList(true); });
+        }
         viewingP=pi;
+        // FRICTION_FIX_V1: 60s self-destruct countdown starts only after the mail has finished printing.
         if(pRemain[pi]===undefined) pRemain[pi]=60;
         // in-email countdown line, registered so the (single, persistent) timer updates it live.
         var line=addLine("saTerm-red");
@@ -32847,15 +33081,15 @@ var SA_TUT_AVATARS = {
     // Priority email open: only BACK. Timer keeps ticking in the background (visible in the list).
     if(viewingP>=0){
       viewingP=-1;
-      typeLine("> BACK", {cls:"saTerm-dim", instant:true}).then(function(){ return wait(120); }).then(aegisList);
+      typeLine("> BACK", {cls:"saTerm-dim", instant:true}).then(function(){ return wait(120); }).then(function(){ return aegisList(true); }); // FRICTION_FIX_V1: instant return
       return;
     }
     // Inbox email open:
     if(v==="D"){
       if(lastInboxIdx>=0) delInbox[lastInboxIdx]=true;
-      typeLine("> DELETE \u2014 message removed.", {cls:"saTerm-dim", instant:true}).then(function(){ return wait(150); }).then(aegisList);
+      typeLine("> DELETE \u2014 message removed.", {cls:"saTerm-dim", instant:true}).then(function(){ return wait(150); }).then(function(){ return aegisList(true); }); // FRICTION_FIX_V1: instant return
     } else {
-      typeLine("> BACK", {cls:"saTerm-dim", instant:true}).then(function(){ return wait(120); }).then(aegisList);
+      typeLine("> BACK", {cls:"saTerm-dim", instant:true}).then(function(){ return wait(120); }).then(function(){ return aegisList(true); }); // FRICTION_FIX_V1: instant return
     }
   }
 
@@ -32954,7 +33188,8 @@ var SA_TUT_AVATARS = {
       typeLine("> BACK", {cls:"saTerm-dim", instant:true})
         .then(function(){ return wait(120); })
         .then(function(){
-          return runSeq(bankLines()).then(function(){
+          // FRICTION_FIX_V1: show short Bank menu on return instead of replaying the 20-line ledger.
+          return runSeq(bankReturnLines()).then(function(){
             busy=false; askInput("BANK [V / M / B] >", {mode:"bank", maxlength:2});
           });
         });
@@ -33201,14 +33436,14 @@ var SA_TUT_AVATARS = {
         else if(/^[A-Z][A-Z '\-]+$/.test(l) && l.length>6){ cls="saTerm-bright"; } // header-ish lines
         return ch.then(function(){ return typeLine(l===""?" ":l, {cls:cls, speed: l.length>40?3:5}); });
       }, Promise.resolve());
-    }).then(function(){ return wait(200); }).then(function(){ return openVault(d); });
+    }).then(function(){ return hold(); }).then(function(){ return openVault(d); }); // FRICTION_FIX_V1: pause after vault ABOUT text
   }
 
   function onVaults(val){
     var v=(val||"").trim().toUpperCase();
     hideInput(); busy=true;
     if(v==="B"){ typeLine("> BACK", {cls:"saTerm-dim", instant:true}).then(function(){ return wait(120); })
-        .then(function(){ return runSeq(bankLines()); }).then(function(){ busy=false; askInput("BANK [V / B] >", {mode:"bank", maxlength:2}); }); return; }
+        .then(function(){ return runSeq(bankReturnLines()); }).then(function(){ busy=false; askInput("BANK [V / M / B] >", {mode:"bank", maxlength:2}); }); return; } // FRICTION_FIX_V1: short Bank menu & full [V / M / B] prompt
     var n=parseInt(v,10);
     if(n>=1 && n<=VAULTS.length){ openVault(VAULTS[n-1]); }
     else { typeLine("No such vault.", {cls:"saTerm-warn", speed:8}).then(function(){ busy=false; askInput("OPEN VAULT [1-"+VAULTS.length+" / B] >", {mode:"vaults", maxlength:2}); }); }
@@ -33224,8 +33459,10 @@ var SA_TUT_AVATARS = {
       vCur=map[v];
       var bal=vSel[vCur];
       typeLine("Selected: "+vCur+"   available: "+CUR_SYM[vCur]+fmtN(bal), {cls:"saTerm-dim", speed:5})
-        .then(function(){ return typeLine("Amounts up to 10% clear automatically. More needs authorisation.", {cls:"saTerm-dim", speed:4}); })
-        .then(function(){ busy=false; askInput("AMOUNT ("+vCur+") >", {mode:"vaultAmt", maxlength:20}); });
+        // FRICTION_FIX_V1: state exact reroute thresholds (<=10% auto, 10-15% auth, 15% hard cap).
+        .then(function(){ return typeLine("Up to 10% clears automatically; 10\u201315% needs authorisation.", {cls:"saTerm-dim", speed:4}); })
+        .then(function(){ return typeLine("Hard cap: 15% per action.", {cls:"saTerm-dim", speed:4}); })
+        .then(function(){ busy=false; askInput("AMOUNT ("+vCur+") ([B] = back) >", {mode:"vaultAmt", maxlength:20}); });
     } else {
       typeLine("Enter 1, 2, 3, A or B.", {cls:"saTerm-warn", speed:8}).then(function(){ busy=false; askInput("REROUTE FROM [1-3 / A / B] >", {mode:"vaultCur", maxlength:2}); });
     }
@@ -33259,8 +33496,11 @@ var SA_TUT_AVATARS = {
   var pendingAmt=0;
   function onVaultAmt(val){
     hideInput(); busy=true;
+    // FRICTION_FIX_V1: the amount prompt had no way out \u2014 B, BACK or an empty line returns to the vault.
+    var vb=(val||"").trim().toUpperCase();
+    if(vb==="" || vb==="B" || vb==="BACK"){ openVault(vSel); return; }
     var amt=parseAmt(val);
-    if(amt===null){ typeLine("Unreadable amount. Try e.g. 5000, 2.5m, 10b.", {cls:"saTerm-warn", speed:6}).then(function(){ busy=false; askInput("AMOUNT ("+vCur+") >", {mode:"vaultAmt", maxlength:20}); }); return; }
+    if(amt===null){ typeLine("Unreadable amount. Try e.g. 5000, 2.5m, 10b.", {cls:"saTerm-warn", speed:6}).then(function(){ busy=false; askInput("AMOUNT ("+vCur+") ([B] = back) >", {mode:"vaultAmt", maxlength:20}); }); return; }
     var bal=vSel[vCur];
     var pct=amt/bal;
     if(pct<=vCeil+1e-9){
@@ -33274,7 +33514,7 @@ var SA_TUT_AVATARS = {
     } else {
       // beyond 15% even authorised
       typeLine("DENIED. "+vSel.key+" reroute is hard-capped at 15% per action. Lower the amount.", {cls:"saTerm-red", speed:7})
-        .then(function(){ busy=false; askInput("AMOUNT ("+vCur+") >", {mode:"vaultAmt", maxlength:20}); });
+        .then(function(){ busy=false; askInput("AMOUNT ("+vCur+") ([B] = back) >", {mode:"vaultAmt", maxlength:20}); });
     }
   }
 
@@ -33287,7 +33527,7 @@ var SA_TUT_AVATARS = {
         .then(function(){ busy=false; askInput("OVERRIDE CODE >", {mode:"vaultAuthCode", maxlength:24}); });
     } else {
       typeLine("Authorisation not requested. Enter an amount within threshold.", {cls:"saTerm-dim", speed:6})
-        .then(function(){ busy=false; askInput("AMOUNT ("+vCur+") >", {mode:"vaultAmt", maxlength:20}); });
+        .then(function(){ busy=false; askInput("AMOUNT ("+vCur+") ([B] = back) >", {mode:"vaultAmt", maxlength:20}); });
     }
   }
 
@@ -33301,7 +33541,7 @@ var SA_TUT_AVATARS = {
         .then(function(){ return doExtract(pendingAmt); });
     } else {
       typeLine("AUTHORISATION DENIED. Ceiling remains 10%.", {cls:"saTerm-red", speed:8})
-        .then(function(){ busy=false; askInput("AMOUNT ("+vCur+") >", {mode:"vaultAmt", maxlength:20}); });
+        .then(function(){ busy=false; askInput("AMOUNT ("+vCur+") ([B] = back) >", {mode:"vaultAmt", maxlength:20}); });
     }
   }
 
@@ -33315,6 +33555,11 @@ var SA_TUT_AVATARS = {
     // Accept the 4-char key with OR without the themed "AZTEC-" prefix (case/space-insensitive).
     var guess=(val||"").trim().toUpperCase().replace(/\s+/g,"").replace(/^AZTEC-?/,"");
     hideInput(); busy=true;
+    // FRICTION_FIX_V1: [B] returns to the mesh menu without penalty.
+    if(guess==="B"){
+      typeLine("> BACK", {cls:"saTerm-dim", instant:true}).then(function(){ return wait(120); }).then(function(){ return bunkerBackTo(); });
+      return;
+    }
     // KEY_RECALL_V1: [K] reprints the key instead of counting as an attempt.
     if(guess==="K"){
       runSeq([keyRecallLine()]).then(function(){ askBunkerPass(); });
@@ -33352,7 +33597,9 @@ var SA_TUT_AVATARS = {
     return runSeq(head).then(function(){
       // The defense action line: shows the live threat status / RESOLVED once handled.
       var lbl = bunkerCleared ? "  [D] BUNKER DEFENSE ........ RESOLVED" : "  [D] BUNKER DEFENSE ........ respond to threat";
-      return typeLine(lbl, {cls: bunkerCleared?"saTerm-dim":"saTerm-warn", speed:3});
+      // FRICTION_FIX_V1: the end of the threat trail \u2014 flag [D] while the hunt is live.
+      if(!bunkerCleared && huntThreat()){ lbl = "  [D] BUNKER DEFENSE ........ \u26a0 HOSTILES INSIDE \u2014 respond now"; }
+      return typeLine(lbl, {cls: bunkerCleared?"saTerm-dim":(huntThreat()?"saTerm-flash":"saTerm-warn"), speed:3});
     }).then(function(){
       return typeLine("  [F] FUSE PANEL ............ manage the grid", {cls:"saTerm-menukey", speed:3});
     }).then(function(){
@@ -33408,7 +33655,7 @@ var SA_TUT_AVATARS = {
     ];
     return runSeq(seq).then(function(){
       // Prompt defaults to the recommendation (Y/N); 1-3 also accepted here to pick a layer directly.
-      busy=false; askInput("ACTIVATE ALL LAYERS? [Y/N] >", {mode:"defenseAll", maxlength:3});
+      busy=false; askInput("ACTIVATE ALL LAYERS? [Y/N / 1-3] >", {mode:"defenseAll", maxlength:3});
     });
   }
 
@@ -33426,7 +33673,7 @@ var SA_TUT_AVATARS = {
     // Allow picking a specific layer straight from this prompt (skip the N step).
     if(v==="1"||v==="2"||v==="3"){ onDefense(v); return; }
     typeLine("Enter Y, N, or 1-3.", {cls:"saTerm-warn", speed:8})
-      .then(function(){ busy=false; askInput("ACTIVATE ALL LAYERS? [Y/N] >", {mode:"defenseAll", maxlength:3}); });
+      .then(function(){ busy=false; askInput("ACTIVATE ALL LAYERS? [Y/N / 1-3] >", {mode:"defenseAll", maxlength:3}); });
   }
 
   // ALL LAYERS (Y / obey): always works (doors seal), but guards are locked behind the bulkheads
@@ -33566,7 +33813,7 @@ var SA_TUT_AVATARS = {
   // Ran out the clock (or never found it): ASSASSINATED. Reuses the death overlay + CRT power-off.
   function assassinationDeath(){
     // The hunt can strike in the terminal OR on the game-doors screen (both are inside the bunker).
-    if(huntResolved || !huntArmed || (!termActive && !bunkerLive)) return; // safety: never fire after resolution/close
+    if(huntResolved || !huntArmed || huntPaused || (!termActive && !bunkerLive)) return; // safety: never fire after resolution/close, or while paused on the doors (FRICTION_FIX_V1)
     disarmFuseTrigger(); disarmClocks(); bunkerLive=false;
     clearBunkerSave(); // death is final even when life support had already started
     // Bring the terminal frame back so the death overlay renders, and close the doors if open.
@@ -33600,7 +33847,7 @@ var SA_TUT_AVATARS = {
     flashMatriarch(showDeathOverlay);
   }
 
-  function backToMenu(){ return printMenu().then(function(){ busy=false; askInput("SELECT [1-6] >", {mode:"hub", maxlength:2}); }); }
+  function backToMenu(){ return printMenu().then(function(){ busy=false; askInput(HUB_PROMPT, {mode:"hub", maxlength:2}); }); }
 
   // Sound helpers: reflect the shared saTermSfx mute on the HUB and let [S] toggle it.
   function soundIsOn(){ try{ return !window.saTermSfx || window.saTermSfx.isOn(); }catch(e){ return true; } }
@@ -33621,26 +33868,26 @@ var SA_TUT_AVATARS = {
     if(v==="1"){
       typeLine("> HIERARCHY", {cls:"saTerm-dim", instant:true})
         .then(function(){ return runSeq(pyramidLines()); })
-        .then(function(){ return wait(200); })
+        .then(function(){ return hold(); }) // FRICTION_FIX_V1: pause after hierarchy chart
         .then(backToMenu);
     } else if(v==="2"){
       typeLine("> BANK", {cls:"saTerm-dim", instant:true})
         .then(function(){ return runSeq(bankLines()); })
         .then(function(){ return wait(150); })
-        .then(function(){ busy=false; askInput("BANK [V / B] >", {mode:"bank", maxlength:2}); });
+        .then(function(){ busy=false; askInput("BANK [V / M / B] >", {mode:"bank", maxlength:2}); }); // FRICTION_FIX_V1: list [M] in prompt
     } else if(v==="3"){
       typeLine("> DEPARTMENTS", {cls:"saTerm-dim", instant:true}).then(departmentsList);
     } else if(v==="4"){
       typeLine("> AEGIS", {cls:"saTerm-dim", instant:true}).then(aegisList);
     } else if(v==="5" && doorChosen()){
       typeLine("That decision is already made.", {cls:"saTerm-warn", speed:8})
-        .then(function(){ busy=false; askInput("SELECT [1-6] >", {mode:"hub", maxlength:2}); });
+        .then(function(){ busy=false; askInput(HUB_PROMPT, {mode:"hub", maxlength:2}); });
     } else if(v==="5"){
       typeLine("> PROCEED", {cls:"saTerm-dim", instant:true})
         .then(function(){ return wait(300); })
         .then(function(){ return runSeq(letterLines(opName)); })
         .then(function(){ return wait(300); })
-        .then(function(){ busy=false; askInput("PASSWORD >", {mode:"password", maxlength:32}); });
+        .then(askPassword); // FRICTION_FIX_V1
     } else if(v==="6"){
       if(bunkerLocked){
         typeLine("> BUNKER CONTROLS", {cls:"saTerm-dim", instant:true})
@@ -33654,8 +33901,8 @@ var SA_TUT_AVATARS = {
         .then(function(){ return wait(120); })
         .then(bunkerNetwork);
     } else {
-      typeLine("Unknown selection. Enter 1\u20136.", {cls:"saTerm-warn", speed:8})
-        .then(function(){ busy=false; askInput("SELECT [1-6] >", {mode:"hub", maxlength:2}); });
+      typeLine("Unknown selection. Enter 1\u20136 or S.", {cls:"saTerm-warn", speed:8}) // FRICTION_FIX_V1
+        .then(function(){ busy=false; askInput(HUB_PROMPT, {mode:"hub", maxlength:2}); });
     }
   }
 
@@ -33666,7 +33913,7 @@ var SA_TUT_AVATARS = {
       typeLine("> BACK", {cls:"saTerm-dim", instant:true})
         .then(function(){ return wait(150); })
         .then(function(){ return printMenu(); })
-        .then(function(){ busy=false; askInput("SELECT [1-6] >", {mode:"hub", maxlength:2}); });
+        .then(function(){ busy=false; askInput(HUB_PROMPT, {mode:"hub", maxlength:2}); });
       return;
     }
     var n=parseInt(v,10);
@@ -33679,11 +33926,24 @@ var SA_TUT_AVATARS = {
   }
 
   var fails=0;
+  /* FRICTION_FIX_V1: the PASSWORD prompt has a way back ([B]/BACK -> hub, no strike), an
+     empty Enter is ignored (no strike), and the answer is compared on LETTERS ONLY, so
+     STARTAGAIN / "START AGAIN." / start-again all match. */
+  var PASSWORD_PROMPT = "PASSWORD ([B] = back) >";
+  function askPassword(){ busy=false; askInput(PASSWORD_PROMPT, {mode:"password", maxlength:32, password:true}); }
+  function pwLetters(v){ return String(v||"").toUpperCase().replace(/[^A-Z]/g,""); }
   function onPassword(val){
-    var guess=(val||"").trim().toUpperCase().replace(/\s+/g," ");
+    var raw=(val||"").trim();
+    if(!raw){ input.value=""; try{ input.focus(); }catch(e){} return; } // FRICTION_FIX_V1: empty Enter = no-op
+    var guess=pwLetters(raw);
     hideInput(); busy=true;
+    if(guess==="B" || guess==="BACK"){
+      typeLine("> BACK", {cls:"saTerm-dim", instant:true})
+        .then(function(){ return wait(120); }).then(backToMenu);
+      return;
+    }
     typeLine("PASSWORD > "+"*".repeat(Math.max(1,(val||"").length)), {cls:"saTerm-dim", instant:true}).then(function(){
-      if(guess===PASSWORD){
+      if(guess===pwLetters(PASSWORD)){
         return granted();
       } else {
         fails++;
@@ -33697,16 +33957,17 @@ var SA_TUT_AVATARS = {
     // THREE STRIKES: 1st/2nd = ACCESS DENIED (escalating), 3rd = TERMINAL LOCKED -> death -> shutdown.
     if(fails>=3){ return terminalDeath(); }
     return typeLine("ACCESS DENIED.", {cls:"saTerm-red", speed:14}).then(function(){
+      // FRICTION_FIX_V1: one-line nudge on the first miss.
+      if(fails===1){
+        return typeLine("HINT: the memorandum names the password \u2014 the words in [BRACKETS].", {cls:"saTerm-dim", speed:8});
+      }
       if(fails===2){
         return typeLine("SECOND FAILURE LOGGED. ONE ATTEMPT REMAINS.", {cls:"saTerm-warn", speed:8});
       }
       return Promise.resolve();
     }).then(function(){
       return wait(250);
-    }).then(function(){
-      busy=false;
-      askInput("PASSWORD >", {mode:"password", maxlength:32});
-    });
+    }).then(askPassword); // FRICTION_FIX_V1
   }
 
   // 3rd failure: lock, kill, and shut the terminal down (CRT power-off back to the main page).
@@ -33756,19 +34017,40 @@ var SA_TUT_AVATARS = {
     setTimeout(function(){ mat.classList.remove("on","fade"); }, 1950);
   }
   // Show the death overlay (title + mail already set by the caller) and wire acknowledgement.
+  /* FRICTION_FIX_V1: the death letter can no longer be dismissed by a stray keystroke meant
+     for another prompt. The input is cleared and hidden, ALL acknowledge input is ignored for
+     DEATH_ACK_DELAY_MS, the acknowledge button only appears after that, and then only Y or a
+     click/tap on the button acknowledges (Enter no longer does; the button is not focused). */
+  var DEATH_ACK_DELAY_MS = 2000;
+  var deathShowing = false, deathArmAt = 0, deathAckTimer = null;
+  function deathAckReady(){ return deathShowing && Date.now()>=deathArmAt; }
   function showDeathOverlay(){
-    var death=$("saTermDeath"); if(death){ death.classList.add("on"); }
-    var ack=$("saTermDeathAck"); if(ack){ ack.style.display="block"; ack.onclick=confirmDeath; ack.focus(); }
+    try{ if(input){ input.value=""; input.blur(); } }catch(e){}
+    hideInput();
+    deathShowing=true; deathArmAt=Date.now()+DEATH_ACK_DELAY_MS;
+    var death=$("saTermDeath"); if(death){ death.classList.add("on"); try{ death.setAttribute("aria-hidden","false"); }catch(e){} }
+    var ack=$("saTermDeathAck");
+    if(ack){
+      ack.style.display="none";
+      ack.onclick=function(ev){ try{ if(ev && ev.preventDefault) ev.preventDefault(); }catch(e){} if(deathAckReady()) confirmDeath(); };
+    }
+    if(deathAckTimer){ clearTimeout(deathAckTimer); }
+    deathAckTimer=setTimeout(function(){ deathAckTimer=null; if(deathShowing && ack) ack.style.display="block"; }, DEATH_ACK_DELAY_MS);
     busy=false;
     document.addEventListener("keydown", deathKey, true);
   }
   function deathKey(e){
     var k=(e.key||"").toLowerCase();
-    if(k==="y"||k==="enter"){ e.preventDefault(); confirmDeath(); }
+    if(k==="y"||k==="enter"||k===" "||k==="spacebar"){ e.preventDefault(); e.stopPropagation(); }
+    if(k==="y" && deathAckReady()){ confirmDeath(); }
   }
   function confirmDeath(){
+    if(!deathShowing) return; // FRICTION_FIX_V1: acknowledge once
+    deathShowing=false; if(deathAckTimer){ clearTimeout(deathAckTimer); deathAckTimer=null; }
+    try{ window.saDoorChosen=null; }catch(e){} // FRICTION_FIX_V1: a new run after death always offers [5] PROCEED
     document.removeEventListener("keydown", deathKey, true);
     var ack=$("saTermDeathAck"); if(ack){ ack.onclick=null; ack.style.display="none"; }
+    try{ var dEl=$("saTermDeath"); if(dEl) dEl.setAttribute("aria-hidden","true"); }catch(e){}
     var mat=$("saTermMatriarch"); if(mat) mat.classList.remove("on","fade");
     // DEATH ALWAYS EXITS TO THE MAIN PAGE. Clear bunkerLive first so close() takes the full-exit
     // path (not the "return to the game-doors" path) \u2014 you can die on the doors, but death is death.
@@ -33814,10 +34096,11 @@ var SA_TUT_AVATARS = {
         if(po) po.classList.remove("on");
         termActive=false;        // the CRT is no longer the active screen...
         bunkerLive=true;         // ...but the bunker is still running (clocks tick on the doors).
+        pauseHunt();             // FRICTION_FIX_V1: the assassins wait while CHOOSE YOUR DOOR is up
         fusePanelOpen=false;
-        // Do NOT disarm the hunt OR the fuse clocks \u2014 the game-doors screen is still INSIDE the
-        // bunker. If the player skipped BUNKER DEFENSE, the assassins are still coming; if the fuse
-        // clocks are running, they still drain. Both can kill on the doors. (Nothing changes in the story.)
+        // Do NOT disarm the fuse clocks \u2014 the game-doors screen is still INSIDE the bunker.
+        // FRICTION_FIX_V1: the HUNT is paused (not disarmed) here and resumes on re-entry
+        // (TERMINAL button or IDLE); SINGLE PLAYER disarms it via saFreezeBunker.
         busy=false;
       }, 650);
     });
@@ -33900,10 +34183,63 @@ var SA_TUT_AVATARS = {
   }
 
   // ---- open / close -------------------------------------------------------
+  /* FRICTION_FIX_V1: GOD cold-open state. The timeout handle is kept so close() can cancel
+     it (the old anonymous timer fired start() after an Esc and doubled the boot log), and
+     the overlay can be skipped by any key / click / tap once it has been up GOD_SKIP_AFTER_MS. */
+  var GOD_SHOW_MS = 5000, GOD_FADE_MS = 650, GOD_SKIP_AFTER_MS = 1000;
+  var godTimer = null, godActive = false, godShownAt = 0;
+  function clearGod(){
+    if(godTimer){ clearTimeout(godTimer); godTimer=null; }
+    godActive=false;
+  }
+  function endGod(tok){
+    if(!godActive || tok!==runToken) return;
+    clearGod();
+    var god=$("saTermGod"); if(god) god.classList.add("fade");
+    godTimer=setTimeout(function(){
+      godTimer=null;
+      if(tok!==runToken) return;          // closed or reopened meanwhile: never start a stale boot
+      if(god) god.classList.remove("on","fade");
+      start();
+    }, GOD_FADE_MS);
+  }
+  function skipGod(){
+    if(!godActive || Date.now()-godShownAt < GOD_SKIP_AFTER_MS) return false;
+    endGod(runToken); return true;
+  }
+  /* FRICTION_FIX_V1: DISCONNECT / Esc confirmation. When closing would DISCARD the run (no
+     save yet and not heading back to the doors) the first press only arms a 3s confirm
+     window; a second press inside it closes. Paths that already preserve the run close at once. */
+  var DISC_CONFIRM_MS = 3000;
+  var discArmedUntil = 0, discTimer = null, discNote = null;
+  var DISC_LABEL = "\u25c0 DISCONNECT", DISC_CONFIRM_LABEL = "CONFIRM DISCONNECT?";
+  var DISC_NOTE_TEXT = "PRESS ESC AGAIN (or click CONFIRM) TO DISCONNECT \u2014 this run will be lost";
+  function closeWouldDiscard(){ return !(bunkerLive && !doorChosen()) && !runIsPersistable(); }
+  function resetDiscConfirm(){
+    discArmedUntil=0;
+    if(discTimer){ clearTimeout(discTimer); discTimer=null; }
+    try{ if(disc) disc.textContent=DISC_LABEL; }catch(e){}
+    try{ if(discNote) discNote.style.display="none"; }catch(e){}
+  }
+  function requestClose(){
+    if(deathShowing) return;                       // the death letter owns the screen
+    if(!closeWouldDiscard()){ resetDiscConfirm(); close(); return; }
+    // FRICTION_FIX_V1: during the GOD cold open there is no run to lose yet, and the confirm
+    // notice would be hidden behind the overlay \u2014 so leave straight away.
+    if(godActive){ resetDiscConfirm(); close(); return; }
+    if(discArmedUntil && Date.now()<discArmedUntil){ resetDiscConfirm(); close(); return; }
+    discArmedUntil=Date.now()+DISC_CONFIRM_MS;
+    try{ if(disc) disc.textContent=DISC_CONFIRM_LABEL; }catch(e){}
+    try{ if(discNote){ discNote.textContent=DISC_NOTE_TEXT; discNote.style.display="block"; } }catch(e){}
+    if(discTimer) clearTimeout(discTimer);
+    discTimer=setTimeout(resetDiscConfirm, DISC_CONFIRM_MS);
+  }
   function open(){
     if(!term) return;
+    runToken++; clearGod(); resetDiscConfirm(); // FRICTION_FIX_V1: new session token
     // OFFLINE_DRAIN_V1: an unfinished run outranks a new one.
     if(hasResumableSave()){ resumeRun(); return; }
+    try{ window.saDoorChosen=null; }catch(e){} // FRICTION_FIX_V1: a fresh run always offers [5] PROCEED again
     resetVaultState(); readP={}; fails=0; // fresh holdings/vaults + unread priority mail + strike count
     purgedP={}; delInbox={}; viewingP=-1; clearAllPriorityTimers(); // fresh mail state each open
     // Remove any injected opening alerts (air-loss + perimeter) from a prior run so they don't stack.
@@ -33936,16 +34272,18 @@ var SA_TUT_AVATARS = {
     if(god){
       screen.innerHTML=""; hideInput(); busy=true;
       god.classList.remove("fade"); god.classList.add("on");
-      setTimeout(function(){
-        god.classList.add("fade");
-        setTimeout(function(){ god.classList.remove("on","fade"); start(); }, 650);
-      }, 5000);
+      // FRICTION_FIX_V1: tracked handle + run token (see endGod / skipGod / close).
+      var tok=runToken;
+      godActive=true; godShownAt=Date.now();
+      godTimer=setTimeout(function(){ godTimer=null; endGod(tok); }, GOD_SHOW_MS);
     } else {
       start();
     }
   }
   function close(){
     if(!term) return;
+    runToken++; clearGod(); resetDiscConfirm(); // FRICTION_FIX_V1: kill pending GOD timer + stale chains
+    deathShowing=false; if(deathAckTimer){ clearTimeout(deathAckTimer); deathAckTimer=null; }
     // If the bunker is still live (player came from the GAME DOORS), DISCONNECT/BACK returns them
     // to the doors with the bunker still running \u2014 not out to the main page. They're still inside.
     // DOORS_ARE_ONE_TIME_V1: but only until a door is CHOSEN. After that the doors are spent;
@@ -33955,6 +34293,7 @@ var SA_TUT_AVATARS = {
       term.classList.add("sa-term-hidden");
       hideInput(); screen.innerHTML=""; busy=false; mode="boot"; stopClock();
       termActive=false; fusePanelOpen=false; // clocks keep running (bunkerLive stays true)
+      pauseHunt(); // FRICTION_FIX_V1: the doors are a safe screen; the hunt resumes on re-entry
       document.removeEventListener("keydown", onKey, true);
       try{ if(window.saOpenGameDoors) window.saOpenGameDoors(); }catch(e){}
       return;
@@ -33992,6 +34331,14 @@ var SA_TUT_AVATARS = {
     return true;
   }
   function onKey(e){
+    // FRICTION_FIX_V1: the death letter owns the keyboard (see deathKey).
+    if(deathShowing) return;
+    // FRICTION_FIX_V1: GOD cold-open \u2014 Esc asks to disconnect, any other key skips it
+    // once it has been up ~1s (earlier keys are swallowed, so they can't pre-skip the boot).
+    if(godActive){
+      if(e.key==="Escape"){ e.preventDefault(); requestClose(); return; }
+      e.preventDefault(); e.stopPropagation(); skipGod(); return;
+    }
     if(platePending){
       var k=e.key;
       if(k==="Enter" || k==="Escape" || k===" " || k==="Spacebar"){
@@ -33999,11 +34346,26 @@ var SA_TUT_AVATARS = {
       }
       return;
     }
-    // TERMINAL_PACING_V1: Enter or Space while the terminal is printing finishes the text.
-    if(busy && form && form.style.display==="none" && (e.key==="Enter" || e.key===" " || e.key==="Spacebar")){
-      e.preventDefault(); skipTyping=true; return;
+    // TERMINAL_PACING_V1 + FRICTION_FIX_V1: Enter or Space while printing finishes the text
+    // immediately without ever leaking into the next prompt's input.
+    if(skipKeyHeld && isSkipKey(e) && e.repeat){
+      e.preventDefault(); e.stopPropagation(); return;
     }
-    if(e.key==="Escape"){ e.preventDefault(); close(); }
+    if(busy && isSkipKey(e)){
+      var godEl=$("saTermGod"), deathEl=$("saTermDeath");
+      if(!(godEl && godEl.classList.contains("on")) && !(deathEl && deathEl.classList.contains("on"))){
+        e.preventDefault(); e.stopPropagation();
+        skipKeyHeld=true;
+        triggerSkip();
+        return;
+      }
+    }
+    // FRICTION_FIX_V1: a second tap of Space (mashing to skip) lands just as the prompt opens.
+    // No prompt takes a leading space, so drop Space while the field is still empty.
+    if(!busy && (e.key===" " || e.key==="Spacebar" || e.code==="Space") && input && input.value===""){
+      e.preventDefault(); return;
+    }
+    if(e.key==="Escape"){ e.preventDefault(); requestClose(); } // FRICTION_FIX_V1: confirm when the run would be lost
   }
 
   // STABLE RE-ENTRY from the GAME DOORS: the player is already inside the computer, so there is
@@ -34058,7 +34420,10 @@ var SA_TUT_AVATARS = {
       {t:"// BUNKER NETWORK \u00b7 LOCAL MESH //", cls:"saTerm-amber", speed:22},
       {t:"Three sites on the mesh. Depot is still dark.", cls:"saTerm-dim", speed:18},
       {t:"-------------------------------------------------", cls:"saTerm-dim", instant:true},
-      {t:"  [1] LOCAL .... NODE 7 \u00b7 ONLINE \u00b7 life support grid", cls:"saTerm-menukey", speed:16},
+      // FRICTION_FIX_V1: carry the threat trail from the hub into the mesh.
+      (huntThreat()
+        ? {t:"  [1] LOCAL .... NODE 7 \u00b7 \u26a0 INTRUDERS DETECTED \u00b7 defence + life support", cls:"saTerm-flash", speed:0}
+        : {t:"  [1] LOCAL .... NODE 7 \u00b7 ONLINE \u00b7 life support grid", cls:"saTerm-menukey", speed:16}),
       {t:homeLine, cls:(HOME.isAsleep()?"saTerm-bright":"saTerm-menukey"), speed:16},
       {t:"  [3] DEPOT .... NO CARRIER \u00b7 workers + security", cls:"saTerm-red", speed:16},
       {t:"  [4] COMMS .... "+comms+"/4 \u00b7 outside link \u00b7 sensor layer", cls:(comms>0?"saTerm-menukey":"saTerm-red"), speed:16},
@@ -34255,6 +34620,7 @@ var SA_TUT_AVATARS = {
     term.classList.remove("sa-term-hidden");
     startClock(); // resume the live clock on re-entry
     termActive=true; bunkerLive=true;   // active screen again; bunker keeps running (no reset)
+    resumeHunt(); // FRICTION_FIX_V1: the hunt was paused while the doors were up
     var _po=$("saTermPowerOff"); if(_po) _po.classList.remove("on");
     var _d=$("saTermDeath"); if(_d) _d.classList.remove("on");
     document.addEventListener("keydown", onKey, true);
@@ -34284,7 +34650,7 @@ var SA_TUT_AVATARS = {
       if(dest==="network") return bunkerNetwork();
       if(dest==="bunker") return gotoBunkerControls();
       return printMenu().then(function(){
-        busy=false; askInput("SELECT [1-6] >", {mode:"hub", maxlength:2});
+        busy=false; askInput(HUB_PROMPT, {mode:"hub", maxlength:2});
       });
     });
   }
@@ -34298,12 +34664,35 @@ var SA_TUT_AVATARS = {
   function boot(){
     term=$("saTerm"); screen=$("saTermScreen"); form=$("saTermForm");
     input=$("saTermInput"); promptEl=$("saTermPrompt"); disc=$("saTermDisconnect");
+    touchHint=$("saTermTouchHint");
     // SITE_FILE_V1: clicking/tapping an open plate closes it (touch has no Enter key).
     var plateEl=$("saTermPlate");
     if(plateEl) plateEl.addEventListener("click", function(ev){ ev.preventDefault(); dismissPlate(); }, false);
     if(!term) return;
-    // TERMINAL_PACING_V1: tapping the screen while text is printing finishes it (touch has no Enter).
-    if(screen) screen.addEventListener("pointerdown", function(){ if(busy && form && form.style.display==="none") skipTyping=true; }, false);
+    // FRICTION_FIX_V1: clear skip-key repeat guard when Space/Enter is released.
+    document.addEventListener("keyup", function(e){ if(isSkipKey(e)) skipKeyHeld=false; }, true);
+    // TERMINAL_PACING_V1 + FRICTION_FIX_V1: tap while printing finishes text; track touch vs scroll for hold() & keyboard focus.
+    var lastPointerType="", touchStartX=0, touchStartY=0, touchMoved=false;
+    if(screen){
+      screen.addEventListener("pointerdown", function(e){
+        lastPointerType = (e && e.pointerType) || "";
+        touchMoved = false;
+        if(e && lastPointerType==="touch"){ touchStartX=e.clientX; touchStartY=e.clientY; }
+        if(busy && form && form.style.display==="none") triggerSkip();
+      }, false);
+      screen.addEventListener("pointermove", function(e){
+        if(e && e.pointerType==="touch" && (Math.abs(e.clientX-touchStartX)>10 || Math.abs(e.clientY-touchStartY)>10)){
+          touchMoved = true;
+        }
+      }, false);
+    }
+    if(form){
+      form.addEventListener("pointerdown", function(e){
+        lastPointerType = (e && e.pointerType) || "";
+        touchMoved = false;
+        if(e && lastPointerType==="touch"){ touchStartX=e.clientX; touchStartY=e.clientY; }
+      }, false);
+    }
     // Keystroke click + audio unlock (first key resumes the AudioContext under a user gesture).
     input.addEventListener("keydown", function(e){
       try{ if(window.saTermSfx){ window.saTermSfx.unlock(); if(e.key && e.key.length===1) window.saTermSfx.key(); } }catch(err){}
@@ -34345,9 +34734,37 @@ var SA_TUT_AVATARS = {
       else if(mode==="vaultAuthCode") onVaultAuthCode(v);
       else if(mode==="password") onPassword(v);
     });
-    // keep focus in the field while the terminal is up
-    screen.addEventListener("click", function(){ if(form.style.display!=="none") input.focus(); });
-    disc.addEventListener("click", close);
+    // keep focus in the field while the terminal is up; on touch, tap continues hold() or opens keyboard in-gesture.
+    function onScreenTap(e){
+      if(busy || !form || form.style.display==="none") return;
+      // FRICTION_FIX_V1: touch tap continues hold() (ignoring scroll drags) or focuses input in user gesture.
+      if(lastPointerType==="touch"){
+        if(touchMoved) return;
+        if(mode==="hold"){
+          if(e) e.preventDefault();
+          try{ if(window.saTermSfx) window.saTermSfx.enter(); }catch(err){}
+          onHold();
+          return;
+        }
+      }
+      input.disabled=false;
+      input.focus();
+    }
+    screen.addEventListener("click", onScreenTap);
+    form.addEventListener("click", onScreenTap);
+    disc.addEventListener("click", requestClose); // FRICTION_FIX_V1: confirm before discarding a run
+    // FRICTION_FIX_V1: GOD cold-open skip by click/tap, and the disconnect-confirm notice line.
+    try{
+      var godEl=$("saTermGod");
+      if(godEl) godEl.addEventListener("pointerdown", function(ev){ if(skipGod() && ev && ev.preventDefault) ev.preventDefault(); }, false);
+    }catch(e){}
+    try{
+      discNote=document.createElement("div");
+      discNote.id="saTermDiscNote"; discNote.className="saTerm-line saTerm-red";
+      discNote.setAttribute("role","alert");
+      discNote.style.display="none";
+      if(form && form.parentNode && form.parentNode.insertBefore) form.parentNode.insertBefore(discNote, form);
+    }catch(e){}
     window.saOpenTerminal = open;
     window.saCloseTerminal = close;
   }
@@ -34447,6 +34864,548 @@ var SA_TUT_AVATARS = {
   }
   if(document.readyState==="loading"){ document.addEventListener("DOMContentLoaded", function(){ setTimeout(go,150); }); }
   else setTimeout(go,150);
+})();
+</script>
+
+<script>
+/* ============================================================
+   SA_FACTION_TOKENS_V1 (v8.93) — every faction gets its own token SILHOUETTE on the board and in
+   the player list, so you can read who is where at a glance (not just by colour).
+     slot 1 star  · slot 2 gear · slot 3 shield · slot 4 arrowhead · slot 5 flower · slot 6 bolt-nut
+   Keyed on faction SLOT id (1-6), so it follows every theme (Classic / Nations / Domestic).
+   Before a faction is chosen a player is the plain numbered disc. Cosmetic only: fill stays the
+   player's colour, the rim is the faction colour, the current player gets the warm halo.
+   Exposes window.saTokenKind(p), window.saDrawToken(ctx,cx,cy,r,p,isCur), window.saTokenSVG(p,px).
+   ============================================================ */
+(function(){
+  "use strict";
+  function poly(pts){ return "M"+pts.map(function(q){ return q[0].toFixed(2)+" "+q[1].toFixed(2); }).join(" L")+" Z"; }
+  function star(n,ro,ri,rot){ var pts=[]; for(var i=0;i<n*2;i++){ var a=rot+i*Math.PI/n, r=(i%2===0)?ro:ri; pts.push([Math.cos(a)*r,Math.sin(a)*r]); } return poly(pts); }
+  function gear(){ var pts=[]; for(var i=0;i<8;i++){ var a=i*Math.PI/4, d=function(deg){ return a+deg*Math.PI/180; };
+      pts.push([Math.cos(d(-13))*7.6,Math.sin(d(-13))*7.6],[Math.cos(d(-9))*10.4,Math.sin(d(-9))*10.4],[Math.cos(d(9))*10.4,Math.sin(d(9))*10.4],[Math.cos(d(13))*7.6,Math.sin(d(13))*7.6]); }
+    return poly(pts); }
+  function hex(){ var pts=[]; for(var i=0;i<6;i++){ var a=Math.PI/6+i*Math.PI/3; pts.push([Math.cos(a)*10.6,Math.sin(a)*10.6]); } return poly(pts); }
+  function flower(){ var d="", k; for(var i=0;i<5;i++){ var a=-Math.PI/2+i*2*Math.PI/5, cx=Math.cos(a)*6, cy=Math.sin(a)*6, r=4.7;
+      d+="M"+(cx-r).toFixed(2)+" "+cy.toFixed(2)+"a"+r+" "+r+" 0 1 0 "+(2*r)+" 0a"+r+" "+r+" 0 1 0 "+(-2*r)+" 0Z"; }
+    return d+"M-5 0a5 5 0 1 0 10 0a5 5 0 1 0 -10 0Z"; }
+  var KINDS=[null,"star","gear","shield","arrow","flower","nut"];
+  var D={
+    star:star(5,11.4,5.3,-Math.PI/2),
+    gear:gear(),
+    shield:"M-9.5 -8.5 L9.5 -8.5 L9.5 1 Q9.5 8 0 11.4 Q-9.5 8 -9.5 1 Z",
+    arrow:poly([[0,-11.4],[10.5,9.5],[0,4.2],[-10.5,9.5]]),
+    flower:flower(),
+    nut:hex()
+  };
+  var DY={arrow:3.2,star:1,shield:-0.5};          // where the player digit sits inside each shape
+  var PATH={}; try{ Object.keys(D).forEach(function(k){ PATH[k]=new Path2D(D[k]); }); }catch(e){}
+  function kindOf(p){
+    if(!p) return null;
+    var id=p.factionId;
+    if(!id && p.faction && typeof FACTIONS!=="undefined"){ for(var i=0;i<FACTIONS.length;i++) if(FACTIONS[i].name===p.faction){ id=FACTIONS[i].id; break; } }
+    return KINDS[id|0]||null;
+  }
+  window.saTokenKind=kindOf;
+  window.saDrawToken=function(c,cx,cy,r,p,isCur){
+    var kind=kindOf(p), digit=String(p.id||"").replace("P","");
+    c.save(); c.translate(cx,cy);
+    if(isCur){ c.shadowColor="#ffe8b8"; c.shadowBlur=9; }
+    if(!kind||!PATH[kind]){
+      c.beginPath(); c.arc(0,0,r,0,Math.PI*2); c.fillStyle=p.color; c.fill();
+      c.lineWidth=2; c.strokeStyle=isCur?"#ffe8b8":"#000"; c.stroke();
+    } else {
+      var s=r/10; c.scale(s,s); var pa=PATH[kind];
+      c.lineJoin="round"; c.fillStyle=p.color; c.fill(pa);
+      c.shadowBlur=0; c.lineWidth=3; c.strokeStyle=isCur?"#ffe8b8":"#000"; c.stroke(pa);
+      var rim=p.factionColour; if(rim&&rim!==p.color){ c.lineWidth=1.1; c.strokeStyle=rim; c.stroke(pa); }
+      c.restore(); c.save(); c.translate(cx,cy+(DY[kind]||0)*(r/10));
+    }
+    c.shadowBlur=0; c.font="bold 9px Verdana"; c.textAlign="center"; c.textBaseline="middle";
+    c.lineWidth=2.4; c.strokeStyle="rgba(255,255,255,.85)"; c.strokeText(digit,0,0.5); c.fillStyle="#000"; c.fillText(digit,0,0.5);
+    c.restore();
+  };
+  window.saTokenSVG=function(p,px){
+    var kind=kindOf(p), n=px||16;
+    if(!kind) return '<span class="dot" style="background:'+p.color+'"></span>';
+    return '<svg class="saTokSvg" width="'+n+'" height="'+n+'" viewBox="-12.5 -12.5 25 25" style="flex:none;vertical-align:middle;filter:drop-shadow(0 0 1px #000)">'+
+      '<path d="'+D[kind]+'" fill="'+p.color+'" stroke="'+(p.factionColour&&p.factionColour!==p.color?p.factionColour:"#000")+'" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+  };
+})();
+</script>
+<script>
+/* ============================================================
+   SA_JUICE_V1 (v8.90) — "juice" for the board: synthesized sound effects, token hops, floating
+   gain/loss numbers, landing rings, claim stamps, conquest bursts and confetti.
+   PRESENTATION ONLY. It never writes to game state. It observes the game (player fields, the
+   log, the dice element) and reacts, so engine, AI, rules and saves are untouched.
+   - Sound: 100% Web Audio synthesis (no files). Own switch + volume (SA_LS saJuice_v1).
+   - Visuals: painted on top of the #board canvas after every window.drawBoard, the same safe
+     pattern the Coach flash uses. Token hops temporarily swap p.pos while drawTokens runs and
+     restore it in a finally block.
+   - Respects prefers-reduced-motion (sound stays, motion effects switch off).
+   - AI turns are mixed quieter and never shake the board.
+   Exposes window.saJuice = { sfx(name), names(), setSound(b), setFx(b), setVolume(0..1),
+   isSound(), isFx(), demo() }.
+   ============================================================ */
+(function(){
+  "use strict";
+  if(window.saJuice) return;
+
+  /* ---------- settings ---------- */
+  var KEY="saJuice_v1";
+  var cfg={sound:true, fx:true, vol:0.6};
+  function LS(){ try{ return (typeof SA_LS!=="undefined")?SA_LS:window.localStorage; }catch(e){ return null; } }
+  try{
+    var raw=LS()&&LS().getItem(KEY);
+    if(raw){ var o=JSON.parse(raw);
+      if(o){ cfg.sound=o.sound!==false; cfg.fx=o.fx!==false;
+        if(typeof o.vol==="number") cfg.vol=Math.max(0,Math.min(1,o.vol)); } }
+  }catch(e){}
+  function save(){ try{ if(LS()) LS().setItem(KEY, JSON.stringify(cfg)); }catch(e){} }
+  var reduce=false;
+  try{ reduce=!!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); }catch(e){}
+  function motionOK(){ return cfg.fx && !reduce; }
+  function getG(){ try{ return (typeof G!=="undefined")?G:null; }catch(e){ return null; } }
+  function nowMs(){ return (typeof performance!=="undefined"&&performance.now)?performance.now():Date.now(); }
+
+  /* ---------- audio engine ---------- */
+  var ctx=null, master=null, comp=null, analyser=null, noiseBuf=null;
+  var scale=1;                       // per-sound loudness multiplier (AI turns are quieter)
+  var lastByName={}, recent=[];
+  function ac(){
+    if(ctx) return ctx;
+    try{
+      var AC=window.AudioContext||window.webkitAudioContext; if(!AC) return null;
+      ctx=new AC();
+      comp=ctx.createDynamicsCompressor();
+      comp.threshold.value=-16; comp.knee.value=18; comp.ratio.value=6; comp.attack.value=0.003; comp.release.value=0.18;
+      master=ctx.createGain(); master.gain.value=cfg.vol;
+      analyser=ctx.createAnalyser(); analyser.fftSize=1024;
+      master.connect(comp); comp.connect(ctx.destination); comp.connect(analyser);
+      var n=Math.floor(ctx.sampleRate*1.2); noiseBuf=ctx.createBuffer(1,n,ctx.sampleRate);
+      var d=noiseBuf.getChannelData(0); for(var i=0;i<n;i++) d[i]=Math.random()*2-1;
+    }catch(e){ ctx=null; }
+    return ctx;
+  }
+  function live(){
+    if(!cfg.sound) return null;
+    var c=ac(); if(!c) return null;
+    if(c.state==="suspended"){ try{ c.resume(); }catch(e){} }
+    return c.state==="running"?c:null;
+  }
+  function J(a){ return 1+(Math.random()*2-1)*(a==null?0.05:a); }   // pitch/volume jitter
+  // One oscillator voice with an exponential attack/decay envelope.
+  function tone(o){
+    var c=live(); if(!c) return;
+    var t=c.currentTime+(o.delay||0)+0.004, f=o.f*(o.jit===0?1:J(o.jit==null?0.04:o.jit));
+    var osc=c.createOscillator(), g=c.createGain();
+    osc.type=o.type||"sine"; osc.frequency.setValueAtTime(f,t);
+    if(o.to) osc.frequency.exponentialRampToValueAtTime(Math.max(20,o.to*(f/o.f)), t+o.dur*0.95);
+    if(o.detune) osc.detune.value=o.detune;
+    var v=Math.max(0.0003,(o.vol==null?0.2:o.vol)*scale), att=o.att||0.004;
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(v,t+att);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+o.dur);
+    osc.connect(g); g.connect(master); osc.start(t); osc.stop(t+o.dur+0.03);
+  }
+  // Filtered noise burst (clicks, thumps, whooshes, cymbals).
+  function noise(o){
+    var c=live(); if(!c||!noiseBuf) return;
+    var t=c.currentTime+(o.delay||0)+0.004;
+    var src=c.createBufferSource(); src.buffer=noiseBuf;
+    var f=c.createBiquadFilter(); f.type=o.type||"lowpass";
+    f.frequency.setValueAtTime(o.f||2000,t); if(o.q) f.Q.value=o.q;
+    if(o.to) f.frequency.exponentialRampToValueAtTime(Math.max(40,o.to),t+o.dur*0.95);
+    var g=c.createGain(), v=Math.max(0.0003,(o.vol==null?0.2:o.vol)*scale), att=o.att||0.003;
+    g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(v,t+att);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+o.dur);
+    src.connect(f); f.connect(g); g.connect(master);
+    src.start(t, Math.random()*0.5); src.stop(t+o.dur+0.03);
+  }
+  var PENT=[261.63,293.66,329.63,392.0,440.0];       // C major pentatonic: any run of notes sounds good
+  function note(i){ i=Math.max(0,i|0); return PENT[i%5]*Math.pow(2,Math.floor(i/5)); }
+
+  /* ---------- sound recipes ---------- */
+  var S={
+    click:function(){ tone({f:1500,type:"triangle",vol:0.06,dur:0.03}); noise({type:"bandpass",f:3200,q:2,vol:0.05,dur:0.02}); },
+    tick:function(){ tone({f:2200,type:"square",vol:0.018,dur:0.012}); },
+    nope:function(){ tone({f:190,type:"square",vol:0.07,dur:0.08,to:150}); tone({f:150,type:"square",vol:0.07,dur:0.1,delay:0.09,to:110}); },
+    // wooden "tok" that climbs a pentatonic scale as a token hops along its path
+    hop:function(o){ var i=(o&&o.i)||0;
+      tone({f:note(5+i),type:"triangle",vol:0.13,dur:0.09,att:0.002});
+      tone({f:note(5+i)*0.5,type:"sine",vol:0.10,dur:0.07,to:note(5+i)*0.3});
+      noise({type:"bandpass",f:1800,q:1.5,vol:0.04,dur:0.03}); },
+    land:function(){ tone({f:130,type:"sine",vol:0.34,dur:0.17,to:48});
+      noise({type:"lowpass",f:900,to:200,vol:0.18,dur:0.12}); tone({f:note(10),type:"triangle",vol:0.05,dur:0.12,delay:0.02}); },
+    warp:function(){ noise({type:"bandpass",f:400,to:4000,q:3,vol:0.12,dur:0.28});
+      tone({f:300,type:"sine",vol:0.1,dur:0.3,to:1200}); },
+    rattle:function(){ for(var i=0;i<9;i++){ var d=i*0.034+Math.random()*0.012;
+        noise({type:"bandpass",f:2200+Math.random()*2200,q:3,vol:0.09,dur:0.022,delay:d});
+        tone({f:300+Math.random()*250,type:"square",vol:0.025,dur:0.02,delay:d}); } },
+    diceEven:function(){ tone({f:note(8),type:"triangle",vol:0.17,dur:0.14}); tone({f:note(11),type:"triangle",vol:0.17,dur:0.2,delay:0.08});
+      tone({f:note(11)*2,type:"sine",vol:0.05,dur:0.25,delay:0.08}); },
+    diceOdd:function(){ tone({f:note(4),type:"triangle",vol:0.17,dur:0.16,to:note(4)*0.9}); tone({f:note(2),type:"sine",vol:0.12,dur:0.2,delay:0.07}); },
+    coin:function(o){ var n=Math.min(4,Math.max(1,(o&&o.n)||1));
+      for(var i=0;i<n;i++){ tone({f:1318.5*Math.pow(1.122,i),type:"triangle",vol:0.12,dur:0.07,delay:i*0.055});
+        tone({f:2637*Math.pow(1.122,i),type:"sine",vol:0.05,dur:0.12,delay:i*0.055+0.01}); } },
+    spend:function(){ tone({f:987,type:"triangle",vol:0.1,dur:0.06}); tone({f:659,type:"triangle",vol:0.1,dur:0.09,delay:0.06});
+      noise({type:"highpass",f:5000,vol:0.04,dur:0.05}); },
+    heal:function(){ tone({f:523,type:"sine",vol:0.14,dur:0.26,att:0.02}); tone({f:659,type:"sine",vol:0.12,dur:0.3,att:0.03,delay:0.05});
+      tone({f:784,type:"sine",vol:0.09,dur:0.34,att:0.04,delay:0.1}); },
+    hurt:function(){ tone({f:170,type:"sawtooth",vol:0.2,dur:0.24,to:60}); noise({type:"lowpass",f:700,vol:0.22,dur:0.18});
+      tone({f:90,type:"sine",vol:0.25,dur:0.28,to:40}); },
+    vp:function(o){ var big=o&&o.big; var n=big?7:4;
+      for(var i=0;i<n;i++){ tone({f:note(5+i*(big?1:2)),type:"triangle",vol:0.14,dur:0.14,delay:i*0.07});
+        tone({f:note(10+i*(big?1:2)),type:"sine",vol:0.06,dur:0.2,delay:i*0.07}); }
+      noise({type:"highpass",f:6000,vol:0.05,dur:0.4,delay:n*0.07-0.05}); },
+    claim:function(){ noise({type:"lowpass",f:1100,to:200,vol:0.3,dur:0.14}); tone({f:90,type:"sine",vol:0.35,dur:0.2,to:45});
+      tone({f:880,type:"triangle",vol:0.1,dur:0.5,delay:0.03}); tone({f:1320,type:"sine",vol:0.07,dur:0.55,delay:0.03,detune:6}); },
+    claimLost:function(){ noise({type:"lowpass",f:1800,to:150,vol:0.28,dur:0.45}); tone({f:110,type:"sawtooth",vol:0.12,dur:0.4,to:45}); },
+    camp:function(){ for(var i=0;i<3;i++){ noise({type:"bandpass",f:1500,q:2,vol:0.18,dur:0.05,delay:i*0.11});
+        tone({f:620+i*60,type:"square",vol:0.07,dur:0.12,delay:i*0.11,to:420}); } },
+    siege:function(){ tone({f:98,type:"sawtooth",vol:0.14,dur:0.28,to:70}); noise({type:"bandpass",f:900,q:1,vol:0.14,dur:0.1});
+      tone({f:880,type:"square",vol:0.04,dur:0.1,delay:0.02,to:440}); },
+    clash:function(){ noise({type:"highpass",f:2500,vol:0.2,dur:0.16}); tone({f:660,type:"square",vol:0.08,dur:0.2,to:330});
+      tone({f:990,type:"square",vol:0.05,dur:0.2,to:480,delay:0.02}); },
+    conquest:function(){ noise({type:"lowpass",f:200,vol:0.4,dur:0.5}); tone({f:65,type:"sine",vol:0.45,dur:0.6,to:38});
+      [130.8,196,261.6,392].forEach(function(f,i){ tone({f:f,type:"sawtooth",vol:0.09,dur:0.85,att:0.05,delay:0.04+i*0.05}); });
+      noise({type:"highpass",f:5000,vol:0.14,dur:0.9,delay:0.05});
+      [0,1,2,3,4].forEach(function(i){ tone({f:note(10+i),type:"triangle",vol:0.12,dur:0.22,delay:0.5+i*0.09}); }); },
+    trap:function(){ noise({type:"highpass",f:3000,vol:0.28,dur:0.07}); tone({f:900,type:"sawtooth",vol:0.14,dur:0.22,to:90}); },
+    danger:function(){ tone({f:110,type:"sawtooth",vol:0.14,dur:0.4,att:0.02}); tone({f:116.5,type:"sawtooth",vol:0.12,dur:0.4,att:0.02});
+      tone({f:55,type:"sine",vol:0.25,dur:0.5}); },
+    rumble:function(){ noise({type:"lowpass",f:160,to:60,vol:0.5,dur:1.1,att:0.08}); tone({f:44,type:"sine",vol:0.4,dur:1.1,att:0.1,to:32}); },
+    phase2:function(){ noise({type:"bandpass",f:200,to:5000,q:2,vol:0.2,dur:0.9,att:0.2});
+      [0,2,4,5,7,9].forEach(function(i){ tone({f:note(i),type:"sawtooth",vol:0.07,dur:0.7,att:0.04,delay:i*0.05}); });
+      tone({f:55,type:"sine",vol:0.4,dur:1.0,to:33,delay:0.3}); },
+    fanfare:function(){ [[0,0],[0.14,2],[0.28,4],[0.42,7]].forEach(function(p){
+        tone({f:note(5+p[1]),type:"sawtooth",vol:0.1,dur:0.3,att:0.01,delay:p[0]});
+        tone({f:note(5+p[1])*2,type:"square",vol:0.04,dur:0.3,delay:p[0]}); });
+      [0,2,4,7].forEach(function(i){ tone({f:note(5+i),type:"triangle",vol:0.1,dur:1.1,att:0.03,delay:0.6}); });
+      noise({type:"highpass",f:6000,vol:0.15,dur:1.2,delay:0.6}); },
+    death:function(){ [392,349,311,262].forEach(function(f,i){ tone({f:f,type:"triangle",vol:0.15,dur:0.35,delay:i*0.2,to:f*0.97}); });
+      tone({f:65,type:"sine",vol:0.35,dur:0.9,delay:0.6,to:40}); },
+    turn:function(){ tone({f:note(9),type:"sine",vol:0.07,dur:0.12}); tone({f:note(12),type:"sine",vol:0.07,dur:0.18,delay:0.09}); },
+    card:function(){ noise({type:"bandpass",f:600,to:3600,q:1.2,vol:0.1,dur:0.09}); },
+    gavel:function(){ for(var i=0;i<2;i++){ tone({f:200,type:"sine",vol:0.3,dur:0.1,to:90,delay:i*0.13}); noise({type:"bandpass",f:1200,q:2,vol:0.14,dur:0.04,delay:i*0.13}); } },
+    sparkle:function(){ for(var i=0;i<4;i++) tone({f:1800+Math.random()*2400,type:"sine",vol:0.06,dur:0.1,delay:i*0.045}); },
+    tech:function(){ [0,1,2].forEach(function(i){ tone({f:note(8+i*2),type:"square",vol:0.05,dur:0.07,delay:i*0.06}); }); },
+    sting:function(){ tone({f:note(6),type:"triangle",vol:0.12,dur:0.18}); tone({f:note(3),type:"triangle",vol:0.12,dur:0.3,delay:0.12}); }
+  };
+  // throttle per sound (a flood of identical sounds is noise, not juice)
+  var MIN_GAP={tick:20,hop:15,click:25,coin:70,spend:70,hurt:120,heal:120,siege:220,clash:200,card:90,danger:200,trap:150,sting:250,sparkle:200,turn:300};
+  function sfx(name,opts){
+    var fn=S[name]; if(!fn) return;
+    var t=nowMs(), gap=MIN_GAP[name]||40;
+    if(lastByName[name] && t-lastByName[name]<gap) return;
+    recent=recent.filter(function(x){ return t-x<120; });
+    if(recent.length>=7) return;                       // global voice cap
+    lastByName[name]=t; recent.push(t);
+    scale=(opts&&opts.quiet)?0.5:1;
+    try{ fn(opts||{}); }catch(e){}
+    scale=1;
+  }
+
+  /* ---------- visual effects (painted on top of #board after every drawBoard) ---------- */
+  var fx=[];      // {k, t0, dur, ...}
+  var boardEl=null;
+  function cv(){ return boardEl||(boardEl=document.getElementById("board")); }
+  function cellCenter(idx){
+    try{
+      var B=window.saGetBoard&&window.saGetBoard(), CL=window.saGetCell&&window.saGetCell();
+      if(!B||!B[idx]||!CL||!window.cellXY) return null;
+      var xy=window.cellXY(B[idx]); return {x:xy.x+CL/2, y:xy.y+CL/2, CL:CL};
+    }catch(e){ return null; }
+  }
+  function add(o){ if(!motionOK()) return; o.t0=nowMs(); fx.push(o); if(fx.length>260) fx.splice(0,fx.length-260); kick(); }
+  function ring(x,y,color,r1,dur,lw){ add({k:"ring",x:x,y:y,r0:6,r1:r1||44,color:color||"#ffe8b8",dur:dur||520,lw:lw||3}); }
+  function burst(x,y,color,n,speed,grav){
+    for(var i=0;i<n;i++){ var a=Math.random()*Math.PI*2, s=(0.4+Math.random())*(speed||1.6);
+      add({k:"p",x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-0.6,g:grav==null?0.045:grav,size:2+Math.random()*2.4,color:color||"#ffe8b8",dur:480+Math.random()*420}); } }
+  var fN=0,fT=0;
+  function floater(x,y,text,color,big){ var t=nowMs(); if(t-fT>320) fN=0; fT=t; x+=((fN%3)-1)*(fN?34:0); y-=Math.floor(fN/3)*16; fN++; add({k:"f",x:x,y:y,text:text,color:color||"#ffe8b8",big:!!big,dur:big?1250:950}); }
+  function flashSq(idx,color,dur){ var c=cellCenter(idx); if(!c) return; add({k:"sq",x:c.x,y:c.y,CL:c.CL,color:color||"#ffe8b8",dur:dur||380}); }
+  function screenFlash(color,dur){ add({k:"flash",color:color||"#ffffff",dur:dur||260}); }
+  function confetti(n){
+    var cols=["#ffd34d","#ff6b5a","#5ad1ff","#9bff7a","#ff8bd6","#ffe8b8"];
+    for(var i=0;i<(n||90);i++) add({k:"c",x:40+Math.random()*480,y:-10-Math.random()*60,vx:(Math.random()-0.5)*1.4,vy:1+Math.random()*1.6,
+      g:0.02,rot:Math.random()*6,vr:(Math.random()-0.5)*0.3,w:5+Math.random()*4,h:3+Math.random()*3,color:cols[i%cols.length],dur:1700+Math.random()*900}); }
+  function shake(px,ms){
+    if(!motionOK()) return; var el=cv(); if(!el||!el.animate) return;
+    var fr=[], n=7; for(var i=0;i<n;i++){ var d=(1-i/n)*px; fr.push({transform:"translate("+((Math.random()*2-1)*d).toFixed(1)+"px,"+((Math.random()*2-1)*d).toFixed(1)+"px)"}); }
+    fr.push({transform:"translate(0,0)"});
+    try{ el.animate(fr,{duration:ms||240,easing:"ease-out"}); }catch(e){}
+  }
+  function paintFx(){
+    if(!fx.length) return;
+    var el=cv(); if(!el||!el.getContext) return;
+    var c=el.getContext("2d"), t=nowMs(), keep=[];
+    c.save();
+    for(var i=0;i<fx.length;i++){
+      var e=fx[i], age=t-e.t0, u=age/e.dur; if(u>=1) continue; keep.push(e);
+      if(e.k==="ring"){
+        var r=e.r0+(e.r1-e.r0)*(1-Math.pow(1-u,3));
+        c.globalAlpha=1-u; c.strokeStyle=e.color; c.lineWidth=e.lw*(1-u*0.6);
+        c.beginPath(); c.arc(e.x,e.y,r,0,Math.PI*2); c.stroke();
+      } else if(e.k==="p"){
+        var k=age/16; var px=e.x+e.vx*k, py=e.y+e.vy*k+0.5*e.g*k*k;
+        c.globalAlpha=Math.max(0,1-u*u); c.fillStyle=e.color; c.beginPath(); c.arc(px,py,e.size*(1-u*0.5),0,Math.PI*2); c.fill();
+      } else if(e.k==="c"){
+        var k2=age/16; var cx=e.x+e.vx*k2*1.0, cy=e.y+e.vy*k2+0.5*e.g*k2*k2*8;
+        c.globalAlpha=Math.min(1,(1-u)*2); c.fillStyle=e.color; c.save(); c.translate(cx,cy); c.rotate(e.rot+e.vr*k2); c.fillRect(-e.w/2,-e.h/2,e.w,e.h); c.restore();
+      } else if(e.k==="f"){
+        var rise=(e.big?46:34)*(1-Math.pow(1-u,2)); var sc=e.big?(1+0.35*Math.max(0,1-u*5)):1;
+        c.globalAlpha=u<0.7?1:1-(u-0.7)/0.3; c.font=(e.big?"bold 17px":"bold 13px")+" Verdana"; c.textAlign="center"; c.textBaseline="middle";
+        c.save(); c.translate(Math.max(34,Math.min(526,e.x)),Math.max(18,e.y-rise-10)); c.scale(sc,sc);
+        c.lineWidth=3.5; c.strokeStyle="rgba(0,0,0,.85)"; c.strokeText(e.text,0,0); c.fillStyle=e.color; c.fillText(e.text,0,0); c.restore();
+      } else if(e.k==="sq"){
+        c.globalAlpha=0.55*(1-u); c.fillStyle=e.color; c.fillRect(e.x-e.CL/2+1,e.y-e.CL/2+1,e.CL-2,e.CL-2);
+      } else if(e.k==="flash"){
+        c.globalAlpha=0.35*(1-u); c.fillStyle=e.color; c.fillRect(0,0,560,560);
+      }
+    }
+    c.restore(); fx=keep;
+  }
+
+  /* ---------- token hops ---------- */
+  var hops={}, lastPos={}, lastPlayers=null, queue=[];
+  function hopsActive(){ for(var k in hops) if(hops.hasOwnProperty(k)) return true; return false; }
+  function playerById(id){ var g=getG(); if(!g||!g.players) return null; for(var i=0;i<g.players.length;i++) if(g.players[i].id===id) return g.players[i]; return null; }
+  function tokenXY(p){ var h=hops[p.id]; return cellCenter(h?h.disp:p.pos); }
+  function later(fn){ if(hopsActive()) queue.push({fn:fn,t:nowMs()}); else try{ fn(); }catch(e){} }
+  function flushQueue(){
+    if(hopsActive()||!queue.length) return;
+    var q=queue; queue=[]; q.forEach(function(x){ try{ x.fn(); }catch(e){} });
+  }
+  function startHop(p,from,to){
+    var d=to-from, steps=Math.abs(d);
+    var quiet=!!p.isAI;
+    if(!motionOK() || steps===0){ landing(p,to,quiet); return; }
+    if(steps>16 || (d<0 && steps>3)){                      // teleports / big jumps: whoosh, no walking
+      sfx("warp",{quiet:quiet}); var a=cellCenter(from); if(a) burst(a.x,a.y,p.color,8,1.4);
+      landing(p,to,quiet); return;
+    }
+    var prev=hops[p.id], start=prev?prev.disp:from;
+    steps=Math.abs(to-start);
+    hops[p.id]={from:start,to:to,dir:to>=start?1:-1,steps:steps,t0:nowMs(),stepDur:Math.max(48,Math.min(95,640/Math.max(1,steps))),k:0,disp:start,quiet:quiet,color:p.color};
+    kick();
+  }
+  function updateHops(){
+    var t=nowMs(), ended=false;
+    Object.keys(hops).forEach(function(id){
+      var h=hops[id]; var k=Math.min(h.steps,Math.floor((t-h.t0)/h.stepDur));
+      while(h.k<k){ h.k++; h.disp=h.from+h.dir*h.k;
+        sfx("hop",{i:h.k-1,quiet:h.quiet});
+        var c=cellCenter(h.disp); if(c && h.k<h.steps) burst(c.x,c.y,h.color,2,0.7,0.02);
+      }
+      if(h.k>=h.steps){ var p=playerById(id); delete hops[id]; ended=true; if(p) landing(p,h.to,h.quiet); }
+    });
+    if(ended) setTimeout(flushQueue,0);
+    // never hold queued sounds hostage
+    if(queue.length && t-queue[0].t>1600){ hops={}; flushQueue(); }
+  }
+  function landing(p,idx,quiet){
+    sfx("land",{quiet:quiet});
+    var c=cellCenter(idx); if(!c) return;
+    ring(c.x,c.y,p.color,30,420,3); burst(c.x,c.y,p.color,6,1.2); flashSq(idx,p.color,320);
+    if(!quiet) shake(2.5,150);
+  }
+
+  /* ---------- state diff -> events ---------- */
+  var snap={}, lastCur=-1, lastOver=false, snapPlayers=null;
+  function snapOf(p){
+    return {gear:p.gear|0, heart:p.heart|0, vp:p.vp|0, claims:(p.claims||[]).length, camps:(p.camps||[]).length,
+      terr:(p.territories||[]).length, alive:p.alive!==false, mil:(p.mil||[]).length, hand:(p.hand||[]).length,
+      phase2:!!p.phase2, crossed:!!p.crossedCollapse, tech:(p.tech||[]).length, faction:p.faction||""};
+  }
+  function detectState(){
+    var g=getG(); if(!g||!g.started||!g.players){ snap={}; snapPlayers=null; lastCur=-1; lastOver=false; return; }
+    if(g.players!==snapPlayers){ snapPlayers=g.players; snap={}; lastCur=g.cur; lastOver=!!g.gameOver; lastPos={}; hops={}; fx=[]; queue=[]; }
+    g.players.forEach(function(p){
+      var cur=snapOf(p), old=snap[p.id]; snap[p.id]=cur; if(!old) return;
+      var q=!!p.isAI;
+      var at=function(){ return tokenXY(p)||{x:280,y:280}; };
+      var dG=cur.gear-old.gear, dH=cur.heart-old.heart, dV=cur.vp-old.vp;
+      if(dG>0) later(function(){ sfx("coin",{n:dG,quiet:q}); var a=at(); floater(a.x,a.y,"+"+dG+"\u2699","#ffd34d"); });
+      else if(dG<0) later(function(){ sfx("spend",{quiet:q}); var a=at(); floater(a.x,a.y,dG+"\u2699","#b9c2cc"); });
+      if(dH>0) later(function(){ sfx("heal",{quiet:q}); var a=at(); floater(a.x,a.y,"+"+dH+"\u2665","#ff8bb0"); ring(a.x,a.y,"#ff8bb0",26,480,2); });
+      else if(dH<0) later(function(){ sfx("hurt",{quiet:q}); var a=at(); floater(a.x,a.y,dH+"\u2665","#ff5a5a"); screenFlash("#ff2a2a",220); if(!q) shake(4,220); burst(a.x,a.y,"#ff5a5a",8,1.8); });
+      if(dV>0) later(function(){ var big=dV>=2; sfx("vp",{big:big,quiet:q}); var a=at(); floater(a.x,a.y-8,"+"+dV+" VP","#ffe27a",true); ring(a.x,a.y,"#ffe27a",60,750,4); burst(a.x,a.y,"#ffe27a",big?22:12,2.2); });
+      if(cur.claims>old.claims) later(function(){ sfx("claim",{quiet:q}); var cl=(p.claims||[])[cur.claims-1]; var idx=cl&&typeof cl.pos==="number"?cl.pos:p.pos; var c=cellCenter(idx);
+        if(c){ ring(c.x,c.y,p.color,40,600,4); burst(c.x,c.y,p.color,14,2); flashSq(idx,p.color,520); floater(c.x,c.y,"CLAIMED",p.color); } if(!q) shake(3,170); });
+      else if(cur.claims<old.claims) later(function(){ sfx("claimLost",{quiet:q}); var a=at(); burst(a.x,a.y,"#8a8f96",16,1.7,0.09); if(!q) shake(4,220); });
+      if(cur.camps>old.camps) later(function(){ sfx("camp",{quiet:q}); var cp=(p.camps||[])[cur.camps-1]; var idx=cp&&typeof cp.pos==="number"?cp.pos:p.pos; var c=cellCenter(idx);
+        if(c){ ring(c.x,c.y,"#ffb347",36,520,3); burst(c.x,c.y,"#ffb347",10,1.8); flashSq(idx,"#ffb347",420); floater(c.x,c.y,"CAMP","#ffb347"); } });
+      else if(cur.camps<old.camps) later(function(){ sfx("claimLost",{quiet:q}); var a=at(); burst(a.x,a.y,"#8a8f96",14,1.6,0.09); });
+      if(cur.terr>old.terr) later(function(){ sfx("conquest",{quiet:q}); screenFlash("#ffe8b8",420); confetti(70); if(!q) shake(9,520);
+        var a=at(); floater(280,250,"TERRITORY CAPTURED",p.color,true); ring(a.x,a.y,p.color,90,900,5); });
+      if(!old.faction&&cur.faction) later(function(){ sfx("claim",{quiet:q}); sfx("sparkle",{quiet:q}); var a=at(); ring(a.x,a.y,p.color,48,700,4); burst(a.x,a.y,p.color,16,2); floater(a.x,a.y-6,cur.faction,p.color,true); });
+      if(old.alive&&!cur.alive) later(function(){ sfx("death",{quiet:q}); var a=at(); floater(a.x,a.y,"\u2620","#e8e8e8",true); burst(a.x,a.y,"#cccccc",14,1.6,0.08); });
+      if(!old.phase2&&cur.phase2) later(function(){ sfx("phase2",{quiet:q}); var a=at(); ring(a.x,a.y,p.color,140,1100,6); ring(a.x,a.y,"#ffe8b8",90,900,3); screenFlash("#ffffff",320); if(!q) shake(7,420); floater(280,250,"PHASE II","#ffe8b8",true); });
+      if(!old.crossed&&cur.crossed) later(function(){ sfx("rumble",{quiet:q}); if(!q) shake(8,700); });
+      if(cur.mil>old.mil||cur.hand>old.hand||cur.tech>old.tech) later(function(){ sfx(cur.tech>old.tech?"tech":"card",{quiet:q}); });
+    });
+    if(g.cur!==lastCur){ lastCur=g.cur; var np=g.players[g.cur];
+      if(np && !g.gameOver) later(function(){ sfx("turn",{quiet:!!np.isAI}); var c=tokenXY(np)||cellCenter(np.pos); if(c) ring(c.x,c.y,np.color,26,520,2); }); }
+    if(g.gameOver && !lastOver){ lastOver=true; later(function(){ sfx("fanfare"); confetti(140); screenFlash("#ffe8b8",500); shake(6,500); }); }
+  }
+  function detectMoves(){
+    var g=getG(); if(!g||!g.started||!g.players){ return; }
+    if(g.players!==lastPlayers){ lastPlayers=g.players; lastPos={}; hops={}; }
+    g.players.forEach(function(p){
+      if(p.alive===false) return;
+      var prev=lastPos[p.id]; lastPos[p.id]=p.pos;
+      if(prev===undefined||prev===p.pos) return;
+      try{ startHop(p,prev,p.pos); }catch(e){}
+    });
+  }
+
+  /* ---------- log -> sound ---------- */
+  function curIsAI(){ var g=getG(); var p=g&&g.players&&g.players[g.cur]; return !!(p&&p.isAI); }
+  function onLog(tag,msg){
+    if(!cfg.sound) return;
+    var q=curIsAI(), m=msg||"";
+    var run=function(name,extra){ later(function(){ var o=extra||{}; o.quiet=q; sfx(name,o); }); };
+    switch(tag){
+      case "SIEGE":
+        if(/captur|falls|fallen|conquer|seiz|takes the|taken/i.test(m)) run("clash");
+        else if(/repel|holds|held|stall|fail|odd|reroll|absorb/i.test(m)) run("siege");
+        else if(/declar|begin|march|advance|assault|push|dug in|camp/i.test(m)) run("siege");
+        break;
+      case "OF": case "MIL": if(/destroy|kill|eliminat|strike|raid|attack|bomb|nuke|missile|howitzer/i.test(m)) run("clash"); break;
+      case "TRAP": run("trap"); if(!q) later(function(){ shake(4,200); }); break;
+      case "DANGER": run("danger"); break;
+      case "COLLAPSE": if(/collapse/i.test(m)&&/crossed|resolv|strikes|begins|falls/i.test(m)) run("rumble"); break;
+      case "WIN": run("fanfare"); break;
+      case "BANK": if(/cannot|no room|not past/i.test(m)) run("nope"); else if(/seiz|buys|bought|dividend|invest|loan|borrow|repay/i.test(m)) run("coin",{n:2}); break;
+      case "CONFLICT": run("clash"); break;
+      case "SOTW": run("sting"); break;
+      case "MILESTONE": run("sparkle"); break;
+      case "COUNCIL": run("gavel"); break;
+      case "TECH": run("tech"); break;
+      case "BRIBE": run("coin",{n:3}); break;
+      case "CURSE": run("danger"); break;
+      case "SACRIFICE": run("hurt"); break;
+      case "SURVIVAL": if(/die|death|dead|lost|fail/i.test(m)) run("hurt"); break;
+    }
+  }
+
+  /* ---------- dice ---------- */
+  function wireDice(){
+    var die=document.getElementById("die"); if(!die||!window.MutationObserver) return;
+    var last=die.textContent;
+    new MutationObserver(function(){
+      var v=die.textContent; if(v===last) return; last=v;
+      var r=parseInt(v,10); if(!(r>=1&&r<=6)) return;
+      var q=curIsAI();
+      sfx("rattle",{quiet:q});
+      setTimeout(function(){ sfx(r%2===0?"diceEven":"diceOdd",{quiet:q}); },330);
+      if(motionOK()&&die.animate){
+        try{ die.animate([{transform:"rotate(0deg) scale(1)"},{transform:"rotate(200deg) scale(1.25)",offset:0.45},{transform:"rotate(380deg) scale(0.92)",offset:0.8},{transform:"rotate(360deg) scale(1)"}],{duration:420,easing:"ease-out"}); }catch(e){}
+      }
+    }).observe(die,{childList:true,characterData:true,subtree:true});
+    // siege push dice are re-rendered, so listen at the document
+    document.addEventListener("pointerdown",function(ev){
+      var t=ev.target&&ev.target.closest&&ev.target.closest(".sw-die[data-siegepush]");
+      if(t&&!t.classList.contains("disabled")){ sfx("rattle"); if(motionOK()&&t.animate){ try{ t.animate([{transform:"rotate(0)"},{transform:"rotate(360deg) scale(1.2)"},{transform:"rotate(720deg)"}],{duration:420,easing:"ease-out"}); }catch(e){} } }
+    },true);
+  }
+
+  /* ---------- UI: click feedback + controls ---------- */
+  function wireUI(){
+    var css=document.createElement("style");
+    css.textContent="button:not(:disabled):active{transform:scale(.96)}"+
+      "#sajBar{position:fixed;right:10px;bottom:10px;z-index:99999;display:flex;align-items:center;gap:6px;padding:4px 8px;background:rgba(22,28,36,.92);"+
+      "border:1px solid #3a4656;border-radius:999px;font:12px Verdana,sans-serif;color:#ffe8b8;box-shadow:0 2px 10px rgba(0,0,0,.4)}"+
+      "#sajBar button{background:transparent;border:0;color:inherit;font-size:15px;cursor:pointer;padding:2px 4px;line-height:1;opacity:.95}"+
+      "#sajBar button.off{opacity:.4}#sajBar input{width:64px;accent-color:#caa23a;cursor:pointer}";
+    document.head.appendChild(css);
+    var bar=document.createElement("div"); bar.id="sajBar"; bar.title="Game feel: sound, effects and volume";
+    bar.innerHTML='<button id="sajSnd" type="button" aria-label="Toggle sound">\uD83D\uDD0A</button>'+
+      '<input id="sajVol" type="range" min="0" max="100" step="5" aria-label="Volume">'+
+      '<button id="sajFx" type="button" aria-label="Toggle effects">\u2728</button>';
+    document.body.appendChild(bar);
+    var snd=bar.querySelector("#sajSnd"), vol=bar.querySelector("#sajVol"), fxb=bar.querySelector("#sajFx");
+    function paint(){ snd.textContent=cfg.sound?"\uD83D\uDD0A":"\uD83D\uDD07"; snd.classList.toggle("off",!cfg.sound); fxb.classList.toggle("off",!cfg.fx); vol.value=Math.round(cfg.vol*100);
+      fxb.title=cfg.fx?"Effects on":"Effects off"; snd.title=cfg.sound?"Sound on":"Sound off"; }
+    snd.addEventListener("click",function(){ api.setSound(!cfg.sound); if(cfg.sound) sfx("sparkle"); paint(); });
+    fxb.addEventListener("click",function(){ api.setFx(!cfg.fx); paint(); if(cfg.fx){ sfx("click"); } });
+    vol.addEventListener("input",function(){ api.setVolume(vol.value/100); sfx("coin",{n:1}); });
+    paint();
+    // generic click feedback for buttons and cards (first gesture also unlocks audio)
+    document.addEventListener("pointerdown",function(ev){
+      ac(); live();
+      var t=ev.target&&ev.target.closest&&ev.target.closest("button,.heldcard,.pill,.sw-die,[onclick]");
+      if(!t||t.closest("#sajBar")) return;
+      if(t.disabled||t.classList.contains("disabled")) return;
+      sfx("click");
+    },true);
+    document.addEventListener("keydown",function(){ ac(); live(); },{once:true,capture:true});
+  }
+
+  /* ---------- hooks ---------- */
+  function wrapAll(){
+    var origDraw=window.drawBoard;
+    if(typeof origDraw==="function"){
+      window.drawBoard=function(){
+        try{ detectMoves(); updateHops(); }catch(e){}
+        var r=origDraw.apply(this,arguments);
+        try{ paintFx(); }catch(e){}
+        return r;
+      };
+    }
+    var origTok=window.drawTokens;
+    if(typeof origTok==="function"){
+      window.drawTokens=function(){
+        var saved=[];
+        try{
+          var g=getG();
+          if(g&&g.players) g.players.forEach(function(p){ var h=hops[p.id]; if(h){ saved.push([p,p.pos]); p.pos=h.disp; } });
+        }catch(e){}
+        try{ return origTok.apply(this,arguments); }
+        finally{ for(var i=0;i<saved.length;i++) saved[i][0].pos=saved[i][1]; }
+      };
+    }
+    var origLog=window.log;
+    if(typeof origLog==="function"){
+      window.log=function(tag,msg){
+        var r=origLog.apply(this,arguments);
+        try{ onLog(tag,String(msg)); }catch(e){}
+        return r;
+      };
+    }
+  }
+
+  /* ---------- animation loop ---------- */
+  var raf=null;
+  function hasWork(){ return fx.length>0 || hopsActive(); }
+  function loop(){
+    raf=null;
+    try{ detectMoves(); }catch(e){}
+    if(!hasWork()){ flushQueue(); return; }
+    try{ if(typeof window.drawBoard==="function") window.drawBoard(); }catch(e){}
+    if(hasWork()) raf=requestAnimationFrame(loop); else { try{ window.drawBoard(); }catch(e){} flushQueue(); }
+  }
+  function kick(){ if(raf==null && typeof requestAnimationFrame==="function") raf=requestAnimationFrame(loop); }
+
+  /* ---------- public API ---------- */
+  var api={
+    sfx:function(n,o){ sfx(n,o); }, names:function(){ return Object.keys(S); },
+    setSound:function(b){ cfg.sound=!!b; save(); },
+    setFx:function(b){ cfg.fx=!!b; if(!cfg.fx){ fx=[]; hops={}; flushQueue(); } save(); },
+    setVolume:function(v){ cfg.vol=Math.max(0,Math.min(1,+v||0)); if(master) master.gain.value=cfg.vol; save(); },
+    isSound:function(){ return cfg.sound; }, isFx:function(){ return cfg.fx; },
+    demo:function(){ var n=Object.keys(S); n.forEach(function(k,i){ setTimeout(function(){ sfx(k,{n:2,i:i,big:true}); },i*650); }); return n; },
+    _level:function(){ if(!analyser) return 0; var b=new Uint8Array(analyser.fftSize); analyser.getByteTimeDomainData(b); var m=0; for(var i=0;i<b.length;i++) m=Math.max(m,Math.abs(b[i]-128)); return m/128; },
+    _state:function(){ return {ctx:ctx&&ctx.state,fx:fx.length,hops:Object.keys(hops).length,queue:queue.length}; }
+  };
+  window.saJuice=api;
+
+  function init(){
+    try{ wrapAll(); wireDice(); wireUI(); }catch(e){}
+    setInterval(function(){ try{ detectState(); detectMoves(); }catch(e){} },110);
+  }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",init); else init();
 })();
 </script>
 
