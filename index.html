@@ -3177,7 +3177,7 @@
       <button id="saIntroRules" class="sa-intro-htp-link" type="button">New here? How to Play</button>
     </div>
   </div>
-  <div class="sa-intro-foot">The Civilisation Rebuild Board · v8.94 · Solo &amp; hot-seat playtest</div>
+  <div class="sa-intro-foot">The Civilisation Rebuild Board · v8.95 · Solo &amp; hot-seat playtest</div>
 </div>
 
 <div class="wrap">
@@ -3189,7 +3189,7 @@
        chess.com). The live faction/status #banner is MOVED into the left Players column as a slim
        bar (see #leftCol) so it no longer dominates the top. The DEV button moved down by the Log. -->
   <div class="titlebar">
-    <span class="buildtag" style="opacity:.3;font-size:9px;letter-spacing:.3px">v8.94</span>
+    <span class="buildtag" style="opacity:.3;font-size:9px;letter-spacing:.3px">v8.95</span>
     <!-- HELP_BUTTON_MERGE_V1 (v7.74l): the standalone "? How to Play" header button was removed
          because it duplicated the "How to Play" item already inside the docked Guide menu. The
          single Guide button in the header now owns all help entry points (tour, Phase 2 guide,
@@ -33412,7 +33412,7 @@ var SA_TUT_AVATARS = {
         return ch.then(function(){
           var q = ECON.quote(m.id);
           var pend = (typeof ECON.pendingDividend==="function") ? ECON.pendingDividend(m.id) : 0;
-          var line = "  ["+(idx+1)+"] "+((m.label+"            ").slice(0,12))+
+          var line = "  ["+(idx+1)+"] "+((m.label+"              ").slice(0,13))+
                      "  pos:"+fmtMoney(m.position)+
                      "  div:+"+fmtMoney(pend)+
                      "  fuse:"+fmtMoney(q.price)+" "+m.currency;
@@ -33719,7 +33719,7 @@ var SA_TUT_AVATARS = {
     // WELCOME BACK, APEX ECHO \u2014 always your codename, whatever name the player typed at login.
     // (A quiet clue for players who invented their own handle: the vault knows who really holds the key.)
     var wireLine = econWireReady()
-      ? ("DAILY WIRE: ready. Your first reroute today also sends +"+fmtMoney(ECON.wireAmount("BTC"))+" BTC / +"+fmtMoney(ECON.wireAmount("USD"))+" USD / +"+fmtMoney(ECON.wireAmount("GEARS"))+" GEARS to your NEW MARKETS wallet.")
+      ? ("DAILY WIRE: ready. Your first reroute today also sends +"+fmtMoney(ECON.wireAmount("BTC"))+" BTC, +"+fmtMoney(ECON.wireAmount("USD"))+" USD or +"+fmtMoney(ECON.wireAmount("GEARS"))+" GEARS (whichever reserve you pick) to your NEW MARKETS wallet.")
       : ("DAILY WIRE: used. Next in "+fmtHM((typeof ECON.wireEtaSecs==="function") ? ECON.wireEtaSecs() : 0)+".");
     return typeLine("WELCOME BACK, APEX ECHO", {cls:"saTerm-bright", speed:14}).then(function(){
       return runSeq(vaultBalanceLines(d));
@@ -34738,7 +34738,7 @@ var SA_TUT_AVATARS = {
     } else {
       homeLine = "  [2] HOME ..... ONLINE \u00b7 sleep + medical";
     }
-    var mktAlert = econHasDividend() || econWireReady();
+    var mktAlert = econHasDividend(); // the wire is claimed at the Bank vaults, so only a waiting dividend lights this line
     var mktLine = mktAlert
       ? {t:"  [M] MARKETS .. buy fuses \u00b7 daily dividend   \u271a READY", cls:"saTerm-flash", speed:0}
       : {t:"  [M] MARKETS .. buy fuses \u00b7 daily dividend", cls:"saTerm-menukey", speed:16};
