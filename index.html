@@ -31995,24 +31995,27 @@ var SA_TUT_AVATARS = {
   var ORDERS_PER_LEVEL  = 3;                  // orders per READINESS level
   var ORDERS_FUSE_CASH  = 100;                // USD paid instead when no fuse exists to give
   var ORDERS_UNLOCKS = [
-    { level:2, id:"collect", name:"AUTO-COLLECT", what:"waiting dividends bank themselves when you return" },
-    { level:3, id:"wire",    name:"AUTO-WIRE",    what:"the daily vault wire is claimed for you when ready" },
-    { level:4, id:"install", name:"AUTO-INSTALL", what:"held fuses are seated into the weakest system when you return" }
+    { level:2, id:"collect", name:"AUTO-COLLECT", what:"dividends bank themselves when you return" },
+    { level:3, id:"wire",    name:"AUTO-WIRE",    what:"the daily wire claims itself when ready" },
+    { level:4, id:"install", name:"AUTO-INSTALL", what:"held fuses seat themselves where needed" }
   ];
   var ORDERS_INSTALL_PRIORITY = ["air","water","thermal","defense","power","comms"];
   // Scripted opening: teaches the daily loop in the order the player meets it.
   // done(o, S) is the completion test; legacy() lets an old save skip what it already did.
+  // The four "do it once" teaching orders (invest, wire, buy, install) complete if the player
+  // has EVER done the thing, so one [A] DO ALL THREE on the TODAY screen can clear several
+  // at once. They still pay once only. "Come back tomorrow" and the daily orders stay strict.
   var ORDERS_SCRIPT = [
     { id:"air4",    text:"Get AIR back to 4/4.", reward:{fuse:1},
       done:function(o){ return FUSE.air.lit>=4; }, legacy:function(){ return FUSE.air.lit>=4; } },
-    { id:"invest",  text:"Invest money in any market ([2] BANK > [M], then [R]).", reward:{cur:"USD", amt:10},
-      done:function(o,S){ return S.since(o,"reinvest")>0; }, legacy:function(){ return ECON.markets.some(function(m){ return m.position>0; }); } },
-    { id:"wire",    text:"Claim the daily vault wire ([2] BANK > [V]).", reward:{cur:"GEARS", amt:2},
-      done:function(o,S){ return S.since(o,"wire")>0; }, legacy:function(){ return (ECON.daily.wireTs||0)>0; } },
-    { id:"buy",     text:"Buy one fuse at NEW MARKETS.", reward:{cur:"USD", amt:10},
-      done:function(o,S){ return S.since(o,"buy")>0; }, legacy:function(){ return ECON.inventory.purchaseCount>0; } },
-    { id:"install", text:"Install a held fuse into a system.", reward:{cur:"GEARS", amt:2},
-      done:function(o,S){ return S.since(o,"install")>0; }, legacy:function(){ return ECON.inventory.purchaseCount>0; } },
+    { id:"invest",  text:"Invest your spare money ([T] TODAY, then [I]).", reward:{cur:"USD", amt:10},
+      done:function(o,S){ return S.state.ev.reinvest>0; }, legacy:function(){ return ECON.markets.some(function(m){ return m.position>0; }); } },
+    { id:"wire",    text:"Claim the daily wire ([T] TODAY, then [C]).", reward:{cur:"GEARS", amt:2},
+      done:function(o,S){ return S.state.ev.wire>0; }, legacy:function(){ return (ECON.daily.wireTs||0)>0; } },
+    { id:"buy",     text:"Buy one fuse ([T] TODAY, then [R]).", reward:{cur:"USD", amt:10},
+      done:function(o,S){ return S.state.ev.buy>0; }, legacy:function(){ return ECON.inventory.purchaseCount>0; } },
+    { id:"install", text:"Install a fuse in a system.", reward:{cur:"GEARS", amt:2},
+      done:function(o,S){ return S.state.ev.install>0; }, legacy:function(){ return ECON.inventory.purchaseCount>0; } },
     { id:"newday",  text:"Come back tomorrow and collect a dividend.", reward:{cur:"USD", amt:10}, nextDay:true,
       done:function(o,S){ return S.since(o,"dividend")>0; }, legacy:function(){ return ECON.daysSurvived()>=1; } },
     { id:"defense", text:"Get DEFENSE to 4/4.", reward:{cur:"USD", amt:10},
@@ -32275,10 +32278,10 @@ var SA_TUT_AVATARS = {
     seq.push({t:"AUTOMATION (runs when you come back)", cls:"saTerm-bright", speed:0});
     ORDERS_UNLOCKS.forEach(function(U){
       var on=a[U.id];
-      seq.push({t:"  "+(U.name+" ..............").slice(0,15)+" "+(on?"ON     ":"locked ")+" READINESS "+U.level+": "+U.what, cls:on?"saTerm-bright":"saTerm-dim", speed:0});
+      seq.push({t:"  "+(on?"ON     ":"LOCKED ")+(U.name+"              ").slice(0,13)+" "+U.what+(on?"":" (READINESS "+U.level+")"), cls:on?"saTerm-bright":"saTerm-dim", speed:0});
     });
     seq.push({t:n ? ("NEXT UNLOCK at READINESS "+n.level+": "+n.name) : "All automations unlocked. Orders keep coming.", cls:"saTerm-amber", speed:0});
-    seq.push({t:"Orders never expire. Missed days cost nothing.", cls:"saTerm-dim", speed:0});
+    seq.push({t:"Orders never expire. There is no streak to lose.", cls:"saTerm-dim", speed:0});
     return runSeq(seq).then(function(){ return hold(); }).then(backToMenu);
   }
   /* ORDERS_V1_END ===================================================== */
@@ -35090,7 +35093,7 @@ var SA_TUT_AVATARS = {
     if(v==="B"){ typeLine("> BACK", {cls:"saTerm-dim", instant:true}).then(function(){ return wait(120); }).then(backToMenu); return; }
     if(clocksArmed && (termActive || bunkerLive)) clockStep();
     if(deadRun) return;
-    var msgs=[];
+    var msgs=[], didAll=false;
     if(v==="C"){ if(!todayDoCollect(msgs)) msgs.push({t:"Nothing to collect yet.", cls:"saTerm-dim", speed:0}); }
     else if(v==="R"){ todayDoRepair(msgs, false); }
     else if(v==="I"){ todayDoInvest(msgs); }
@@ -35098,13 +35101,19 @@ var SA_TUT_AVATARS = {
       todayDoCollect(msgs);
       todayDoRepair(msgs, true);
       todayDoInvest(msgs);
-      msgs.push({t:"Done for today. Come back tomorrow for the next dividend.", cls:"saTerm-amber", speed:0});
+      didAll=true;
     } else {
       typeLine("Enter A, C, R, I or B.", {cls:"saTerm-warn", speed:8}).then(function(){ busy=false; askInput(TODAY_PROMPT, {mode:"today", maxlength:2}); });
       return;
     }
     try{ if(window.saTermSfx) window.saTermSfx.move(); }catch(e){}
-    try{ if(typeof ORDERS!=="undefined" && ORDERS && typeof ORDERS.check==="function") ORDERS.check(); }catch(e){}
+    try{ // ORDERS_V1: celebrate completed orders right here, not later on the hub
+      if(typeof ORDERS!=="undefined" && ORDERS && typeof ORDERS.check==="function" && ordersLive()){
+        ORDERS.check();
+        ORDERS.takeFlash().forEach(function(t){ msgs.push({t:t, cls:"saTerm-amber", speed:0}); });
+      }
+    }catch(e){}
+    if(didAll) msgs.push({t:"Done for today. Come back tomorrow for the next dividend.", cls:"saTerm-bright", speed:0});
     saveBunkerState();
     runSeq(msgs).then(function(){ return wait(250); }).then(todayScreen);
   }

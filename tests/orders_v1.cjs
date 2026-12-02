@@ -368,7 +368,7 @@ test('hub: order + readiness directly under the header, and [O] only when live',
   fresh(h);
   h.ev('ORDERS.check(); ORDERS.takeFlash();');
   const lines = h.ev('hubMenuLines().map(function(l){return l.t;})');
-  assert(lines[4].startsWith('ORDER: Invest money in any market'), 'order line at index 4: ' + lines[4]);
+  assert(lines[4].startsWith('ORDER: Invest your spare money'), 'order line at index 4: ' + lines[4]);
   eq(lines[5], 'READINESS 1 \u00b7 1/3 to next   NEXT UNLOCK at READINESS 2: AUTO-COLLECT', 'readiness line');
   eq(h.ev('hubPrompt()').includes('O'), true, 'prompt lists O');
 });
