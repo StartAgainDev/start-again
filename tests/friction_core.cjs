@@ -271,7 +271,7 @@ test('hub shows the threat cue while hunted, and drops it once resolved', async 
 
 test('half-way escalation line is appended only at a prompt', async () => {
   const h = makeHarness();
-  h.ev('termActive=true; armHunt(); askInput(HUB_PROMPT, {mode:"hub", maxlength:2});');
+  h.ev('termActive=true; armHunt(); askInput(hubPrompt(), {mode:"hub", maxlength:2});');
   await runFor(h, 46000);
   eq(h.ev('huntWarned'), true, 'escalation fired at ~45s');
   assert(/MOVEMENT ON YOUR LEVEL/.test(screenText(h)), 'escalation line printed');

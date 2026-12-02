@@ -32252,16 +32252,8 @@ var SA_TUT_AVATARS = {
     var anyBlown = FUSE_ORDER.some(function(k){ return FUSE[k].lit < 4; });
     if(divStr) out.push({t:"MARKETS: dividends waiting: "+divStr, cls:"saTerm-bright", speed:14});
     if(wireOk) out.push({t:"VAULT WIRE: ready", cls:"saTerm-bright", speed:14});
-    if(divStr && anyBlown){
-      out.push({t:"NEXT: [2] BANK > [M] collect, replace the blown fuse, invest the rest.", cls:"saTerm-amber", speed:14});
-    } else if(divStr){
-      out.push({t:"NEXT: [2] BANK > [M] collect dividends and invest.", cls:"saTerm-amber", speed:14});
-    } else if(wireOk && anyBlown){
-      out.push({t:"NEXT: [2] BANK > [V] claim daily wire, then [M] buy a fuse.", cls:"saTerm-amber", speed:14});
-    } else if(wireOk){
-      out.push({t:"NEXT: [2] BANK > [V] claim daily wire, then [M] invest.", cls:"saTerm-amber", speed:14});
-    } else if(anyBlown){
-      out.push({t:"NEXT: [2] BANK > [M] check markets for fuses and dividends.", cls:"saTerm-amber", speed:14});
+    if(divStr || wireOk || anyBlown){
+      out.push({t:"NEXT: [T] TODAY \u2014 collect, repair, invest.", cls:"saTerm-amber", speed:14}); // TODAY_V1
     }
   }
 
@@ -32768,7 +32760,8 @@ var SA_TUT_AVATARS = {
     return out;
   }
 
-  var HUB_PROMPT = "SELECT [1-6 / S] >"; // FRICTION_FIX_V1: [S] SOUND is a valid key too
+  // FRICTION_FIX_V1: [S] SOUND is a valid key too. TODAY_V1: [T] appears once the idle run is live.
+  function hubPrompt(){ return todayAvailable() ? "SELECT [1-6 / T / S] >" : "SELECT [1-6 / S] >"; }
   var HUNT_CUE_LINE = "\u26a0 PERIMETER SENSORS TRIPPED \u2014 movement inside the bunker. Check [6] BUNKER NETWORK."; // FRICTION_FIX_V1
   function printMenu(){
     return runSeq(hubMenuLines()).then(function(){
@@ -32776,12 +32769,14 @@ var SA_TUT_AVATARS = {
       var aegisLabel = unread>0 ? ("  [4] AEGIS \u2014 secure mail  (\u26a0 "+unread+" PRIORITY UNREAD)") : "  [4] AEGIS \u2014 secure mail";
       var bunkerLine = "  [6] BUNKER NETWORK \u2014 local mesh"+(huntThreat()?"   \u26a0 INTRUDER ALERT":""); // FRICTION_FIX_V1
       var bankTag = econHasDividend() ? "   \u271a DIVIDEND READY" : (econWireReady() ? "   \u271a WIRE READY" : ""); // IDLE_DAILY_V1
-      var lines=[
+      var lines=[];
+      if(todayAvailable()) lines.push("  [T] TODAY \u2014 collect, repair, invest"+(todayHasWork()?"   \u271a READY":"")); // TODAY_V1
+      lines.push(
         "  [1] HIERARCHY \u2014 the order of things",
         "  [2] BANK \u2014 private holdings & ledger"+bankTag,
         "  [3] DEPARTMENTS \u2014 global command channels",
         aegisLabel
-      ];
+      );
       // DOORS_ARE_ONE_TIME_V1: [5] PROCEED opens the memorandum, which leads to the
       // doors. Once a door is chosen the choice is made and the game IS that path, so
       // the gateway stops being offered. Showing it would imply the choice is re-openable.
@@ -32805,7 +32800,7 @@ var SA_TUT_AVATARS = {
       // FRICTION_FIX_V1: arm BEFORE the first print so the threat cue shows on the very first
       // hub (printing time is credited back, so this costs the player nothing).
       .then(function(){ armHunt(); return printMenu(); })
-      .then(function(){ busy=false; armHunt(); askInput(HUB_PROMPT, {mode:"hub", maxlength:2}); });
+      .then(function(){ busy=false; armHunt(); askInput(hubPrompt(), {mode:"hub", maxlength:2}); });
   }
 
   function departmentsList(){
@@ -34174,7 +34169,202 @@ var SA_TUT_AVATARS = {
     flashMatriarch(showDeathOverlay);
   }
 
-  function backToMenu(){ return printMenu().then(function(){ busy=false; askInput(HUB_PROMPT, {mode:"hub", maxlength:2}); }); }
+  /* ======================= TODAY_V1: the one-screen daily visit =======================
+     Lesson taken from idle games: a visit is three steps \u2014 collect, spend, leave. Before
+     this screen the same visit was spread over BANK > MARKETS > one market > FUSE PANEL.
+     TODAY only calls the existing ECON actions; it adds no money and changes no rule. */
+  var TODAY_PROMPT = "TODAY [A / C / R / I / B] >";
+  function todayAvailable(){ return !!openingApplied && !bunkerFrozen && !deadRun; }
+  // Repair target: the life-support system closest to failing, then DEFENSE, POWER, COMMS.
+  function todayWeakest(){
+    var best=null, bestT=Infinity, i, k;
+    for(i=0;i<LETHAL.length;i++){
+      k=LETHAL[i]; if(FUSE[k].lit>=4) continue;
+      var t = (rem[k]===null) ? (1e12 + FUSE[k].lit) : rem[k];
+      if(t<bestT){ bestT=t; best=k; }
+    }
+    if(best) return best;
+    var rest=["defense","power","comms"];
+    for(i=0;i<rest.length;i++){ if(FUSE[rest[i]].lit<4) return rest[i]; }
+    return null;
+  }
+  // The market that can pay for one fuse with the most room to spare. Paying from the
+  // wallet is preferred; otherwise the shortfall is drawn out of that market's position.
+  function todayPickMarket(){
+    var best=null, bestScore=0;
+    ECON.markets.forEach(function(m){
+      var q=ECON.quote(m.id); if(!q || !(q.price>0)) return;
+      var w=ECON.wallet[m.currency]||0;
+      var have=w+Math.max(0,m.position||0)+Math.max(0,m.pending||0);
+      if(have<q.price) return;
+      var score=(w>=q.price?1000:0)+have/q.price;
+      if(score>bestScore){ bestScore=score; best=m; }
+    });
+    return best;
+  }
+  function todayRepairOne(){
+    var key=todayWeakest(); if(!key) return {ok:false, why:"full"};
+    var note="";
+    if(ECON.inventory.heldByPlayer<=0){
+      if(ECON.inventory.availableStock<=0) return {ok:false, why:"stock"};
+      var m=todayPickMarket(); if(!m) return {ok:false, why:"funds"};
+      var q=ECON.quote(m.id), posBefore=Math.max(0,m.position||0), drew=false;
+      if((ECON.wallet[m.currency]||0)<q.price){ ECON.payout(m.id); drew=true; }
+      if(!ECON.buyFuse(m.id)){ if(drew && posBefore>0) ECON.reinvest(m.id, Math.min(posBefore, ECON.wallet[m.currency]||0)); return {ok:false, why:"funds"}; }
+      if(drew){
+        var back=Math.min(posBefore, ECON.wallet[m.currency]||0);
+        if(back>0) ECON.reinvest(m.id, back);
+        note=" (drew "+fmtMoney(Math.max(0,posBefore-back))+" "+m.currency+" out of "+m.label+")";
+      }
+      note="bought for "+fmtMoney(q.price)+" "+m.currency+note;
+    } else {
+      note="used a fuse you were holding";
+    }
+    if(!ECON.installFuse(key)) return {ok:false, why:"install"};
+    return {ok:true, key:key, note:note};
+  }
+  function todaySpare(){ // wallet money not yet working in a market
+    var out={};
+    ECON.markets.forEach(function(m){ var w=ECON.wallet[m.currency]||0; if(w>=0.01) out[m.currency]=w; });
+    return out;
+  }
+  function todayInvestSpare(){
+    var out={};
+    ECON.markets.forEach(function(m){
+      var w=ECON.wallet[m.currency]||0;
+      if(w>=0.01 && ECON.reinvest(m.id, w)) out[m.currency]=w;
+    });
+    return out;
+  }
+  function todayYield(){
+    var out={};
+    ECON.markets.forEach(function(m){ var y=ECON.dailyYield(m.id); if(y>0) out[m.currency]=(out[m.currency]||0)+y; });
+    return out;
+  }
+  function todayBucketEta(){ // seconds until the slowest working bucket is full; -1 if nothing is invested
+    var worst=-1;
+    ECON.markets.forEach(function(m){
+      if(!(m.position>0)) return;
+      var left=(1-ECON.dividendFill(m.id))*86400;
+      if(left>worst) worst=left;
+    });
+    return worst;
+  }
+  function todayCanRepair(){
+    if(!todayWeakest()) return false;
+    if(ECON.inventory.heldByPlayer>0) return true;
+    return ECON.inventory.availableStock>0 && !!todayPickMarket();
+  }
+  function todayHasWork(){ return econHasDividend() || econWireReady() || todayCanRepair(); }
+  function todayFirstClock(){
+    var best=null, bestT=Infinity;
+    for(var i=0;i<LETHAL.length;i++){ var k=LETHAL[i]; if(rem[k]!==null && rem[k]<bestT){ bestT=rem[k]; best=k; } }
+    return best ? {key:best, secs:bestT*TIME_SCALE} : null;
+  }
+  function todayShort(map){ // status lines stay on one row: list up to two currencies, else just count them
+    var n=0, k; for(k in map){ if(Object.prototype.hasOwnProperty.call(map,k) && map[k]>0) n++; }
+    return n<=2 ? fmtCurrencyMap(map) : ("in "+n+" currencies");
+  }
+  function todayLines(){
+    var div=fmtCurrencyMap(ECON.pendingTotals()), hasDiv=econHasDividend(), wire=econWireReady();
+    var weak=todayWeakest(), held=ECON.inventory.heldByPlayer|0;
+    var spare=todayShort(todaySpare()), yieldStr=todayShort(todayYield());
+    var out=[
+      {t:"", instant:true},
+      {t:"// TODAY \u2014 DAY "+econDays()+" IN THE BUNKER //", cls:"saTerm-amber", speed:0},
+      {t:"Three steps: collect, repair, invest. Then you can leave.", cls:"saTerm-dim", speed:0},
+      {t:"-------------------------------------------------", cls:"saTerm-dim", instant:true}
+    ];
+    // 1 COLLECT
+    var c1;
+    if(hasDiv && wire) c1="dividends "+div+"  \u00b7  daily wire +"+fmtMoney(ECON.wireAmount("USD"))+" USD";
+    else if(hasDiv)    c1="dividends "+div+"  \u00b7  wire in "+fmtHM(ECON.wireEtaSecs());
+    else if(wire)      c1="daily wire +"+fmtMoney(ECON.wireAmount("USD"))+" USD";
+    else {
+      var eta=todayBucketEta();
+      c1="nothing yet"+(eta>=0?"  \u00b7  dividend in "+fmtHM(eta):"  \u00b7  nothing invested")+"  \u00b7  wire in "+fmtHM(ECON.wireEtaSecs());
+    }
+    out.push({t:"  1 COLLECT   "+c1, cls:(hasDiv||wire)?"saTerm-bright":"saTerm-dim", speed:0});
+    // 2 REPAIR
+    var c2;
+    if(!weak) c2="every system is 4/4";
+    else {
+      c2=FUSE[weak].name+" "+FUSE[weak].lit+"/4";
+      if(held>0) c2+="  \u00b7  you hold "+held+" fuse"+(held===1?"":"s");
+      else if(ECON.inventory.availableStock<=0) c2+="  \u00b7  vendor is out of fuses";
+      else { var pm=todayPickMarket(); c2+= pm ? ("  \u00b7  a fuse costs "+fmtMoney(ECON.quote(pm.id).price)+" "+pm.currency) : "  \u00b7  not enough money for a fuse yet"; }
+    }
+    out.push({t:"  2 REPAIR    "+c2, cls:weak?(todayCanRepair()?"saTerm-bright":"saTerm-warn"):"saTerm-dim", speed:0});
+    // 3 INVEST
+    var c3=(spare?("spare money "+spare):"nothing spare")+"  \u00b7  "+(yieldStr?("earning "+yieldStr+" a day"):"nothing earning yet");
+    out.push({t:"  3 INVEST    "+c3, cls:spare?"saTerm-bright":"saTerm-dim", speed:0});
+    out.push({t:"-------------------------------------------------", cls:"saTerm-dim", instant:true});
+    var fc=todayFirstClock();
+    out.push(fc
+      ? {t:"  FIRST CLOCK TO RUN OUT: "+FUSE[fc.key].name+" in "+fmtDur(fc.secs)+".", cls:(fc.secs<6*3600)?"saTerm-red":"saTerm-warn", speed:0}
+      : {t:"  No clock is running. Expect about one fuse to blow each day.", cls:"saTerm-dim", speed:0});
+    out.push({t:"  [A] DO ALL THREE", cls:todayHasWork()||!!spare?"saTerm-flash":"saTerm-menukey", speed:0});
+    out.push({t:"  [C] COLLECT   [R] REPAIR"+(weak?(" "+FUSE[weak].name):"")+"   [I] INVEST SPARE   [B] BACK", cls:"saTerm-menukey", speed:0});
+    return out;
+  }
+  function todayScreen(){
+    return runSeq(todayLines()).then(function(){ busy=false; askInput(TODAY_PROMPT, {mode:"today", maxlength:2}); });
+  }
+  function todayDoCollect(msgs){
+    var paid=ECON.collectAll(), s=fmtCurrencyMap(paid), did=false;
+    if(s){ msgs.push({t:"Collected dividends: "+s+".", cls:"saTerm-bright", speed:0}); did=true; }
+    var w=ECON.claimWire("USD");
+    if(w>0){ msgs.push({t:"DAILY WIRE: +"+fmtMoney(w)+" USD rerouted from the Federal Reserve to your markets wallet.", cls:"saTerm-bright", speed:0}); did=true; }
+    return did;
+  }
+  function todayDoRepair(msgs, all){
+    var n=0, r;
+    do {
+      r=todayRepairOne();
+      if(r.ok){ n++; msgs.push({t:"\u2192 Fuse installed in "+FUSE[r.key].name+" ("+FUSE[r.key].lit+"/4): "+r.note+".", cls:"saTerm-bright", speed:0}); }
+    } while(all && r.ok && n<24);
+    if(n===0){
+      var why = r.why==="full"  ? "Nothing to repair. Every system is 4/4."
+              : r.why==="stock" ? "The vendor is out of fuses. Salvage returns one a day."
+              : r.why==="funds" ? "Not enough money for a fuse yet. Collect, invest, and come back tomorrow."
+              : "Could not install the fuse.";
+      msgs.push({t:why, cls:r.why==="full"?"saTerm-dim":"saTerm-warn", speed:0});
+    }
+    return n>0;
+  }
+  function todayDoInvest(msgs){
+    var put=fmtCurrencyMap(todayInvestSpare());
+    if(put){ msgs.push({t:"Invested "+put+". Now earning "+fmtCurrencyMap(todayYield())+" a day.", cls:"saTerm-bright", speed:0}); return true; }
+    msgs.push({t:"Nothing spare to invest.", cls:"saTerm-dim", speed:0});
+    return false;
+  }
+  function onToday(val){
+    var v=(val||"").trim().toUpperCase();
+    hideInput(); busy=true;
+    if(v==="B"){ typeLine("> BACK", {cls:"saTerm-dim", instant:true}).then(function(){ return wait(120); }).then(backToMenu); return; }
+    if(clocksArmed && (termActive || bunkerLive)) clockStep();
+    if(deadRun) return;
+    var msgs=[];
+    if(v==="C"){ if(!todayDoCollect(msgs)) msgs.push({t:"Nothing to collect yet.", cls:"saTerm-dim", speed:0}); }
+    else if(v==="R"){ todayDoRepair(msgs, false); }
+    else if(v==="I"){ todayDoInvest(msgs); }
+    else if(v==="A"){
+      todayDoCollect(msgs);
+      todayDoRepair(msgs, true);
+      todayDoInvest(msgs);
+      msgs.push({t:"Done for today. Come back tomorrow for the next dividend.", cls:"saTerm-amber", speed:0});
+    } else {
+      typeLine("Enter A, C, R, I or B.", {cls:"saTerm-warn", speed:8}).then(function(){ busy=false; askInput(TODAY_PROMPT, {mode:"today", maxlength:2}); });
+      return;
+    }
+    try{ if(window.saTermSfx) window.saTermSfx.move(); }catch(e){}
+    try{ if(typeof ORDERS!=="undefined" && ORDERS && typeof ORDERS.check==="function") ORDERS.check(); }catch(e){}
+    saveBunkerState();
+    runSeq(msgs).then(function(){ return wait(250); }).then(todayScreen);
+  }
+  /* ===================== end TODAY_V1 ===================== */
+
+  function backToMenu(){ return printMenu().then(function(){ busy=false; askInput(hubPrompt(), {mode:"hub", maxlength:2}); }); }
 
   // Sound helpers: reflect the shared saTermSfx mute on the HUB and let [S] toggle it.
   function soundIsOn(){ try{ return !window.saTermSfx || window.saTermSfx.isOn(); }catch(e){ return true; } }
@@ -34185,6 +34375,10 @@ var SA_TUT_AVATARS = {
   function onHub(val){
     var v=(val||"").trim().toUpperCase();
     hideInput(); busy=true;
+    if(v==="T" && todayAvailable()){ // TODAY_V1
+      typeLine("> TODAY", {cls:"saTerm-dim", instant:true}).then(function(){ return wait(120); }).then(todayScreen);
+      return;
+    }
     if(v==="S"){
       toggleSound();
       typeLine("> SOUND "+(soundIsOn()?"ON":"OFF"), {cls:"saTerm-dim", instant:true})
@@ -34208,7 +34402,7 @@ var SA_TUT_AVATARS = {
       typeLine("> AEGIS", {cls:"saTerm-dim", instant:true}).then(aegisList);
     } else if(v==="5" && doorChosen()){
       typeLine("That decision is already made.", {cls:"saTerm-warn", speed:8})
-        .then(function(){ busy=false; askInput(HUB_PROMPT, {mode:"hub", maxlength:2}); });
+        .then(function(){ busy=false; askInput(hubPrompt(), {mode:"hub", maxlength:2}); });
     } else if(v==="5"){
       typeLine("> PROCEED", {cls:"saTerm-dim", instant:true})
         .then(function(){ return wait(300); })
@@ -34228,8 +34422,8 @@ var SA_TUT_AVATARS = {
         .then(function(){ return wait(120); })
         .then(bunkerNetwork);
     } else {
-      typeLine("Unknown selection. Enter 1\u20136 or S.", {cls:"saTerm-warn", speed:8}) // FRICTION_FIX_V1
-        .then(function(){ busy=false; askInput(HUB_PROMPT, {mode:"hub", maxlength:2}); });
+      typeLine(todayAvailable() ? "Unknown selection. Enter 1\u20136, T or S." : "Unknown selection. Enter 1\u20136 or S.", {cls:"saTerm-warn", speed:8}) // FRICTION_FIX_V1
+        .then(function(){ busy=false; askInput(hubPrompt(), {mode:"hub", maxlength:2}); });
     }
   }
 
@@ -34240,7 +34434,7 @@ var SA_TUT_AVATARS = {
       typeLine("> BACK", {cls:"saTerm-dim", instant:true})
         .then(function(){ return wait(150); })
         .then(function(){ return printMenu(); })
-        .then(function(){ busy=false; askInput(HUB_PROMPT, {mode:"hub", maxlength:2}); });
+        .then(function(){ busy=false; askInput(hubPrompt(), {mode:"hub", maxlength:2}); });
       return;
     }
     var n=parseInt(v,10);
@@ -34983,7 +35177,7 @@ var SA_TUT_AVATARS = {
       if(dest==="network") return bunkerNetwork();
       if(dest==="bunker") return gotoBunkerControls();
       return printMenu().then(function(){
-        busy=false; askInput(HUB_PROMPT, {mode:"hub", maxlength:2});
+        busy=false; askInput(hubPrompt(), {mode:"hub", maxlength:2});
       });
     });
   }
@@ -35039,6 +35233,7 @@ var SA_TUT_AVATARS = {
       else if(mode==="sitefile") onSiteFile(v);
       else if(mode==="name") onName(v);
       else if(mode==="hub") onHub(v);
+      else if(mode==="today") onToday(v); // TODAY_V1
       else if(mode==="network") onNetwork(v);
       else if(mode==="dept") onDept(v);
       else if(mode==="deptview") onDeptView(v);
