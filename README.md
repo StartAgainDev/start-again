@@ -9,7 +9,7 @@ https://start-again.pplx.app/
 ## Current build
 
 **Version:**  
-v8.89
+v8.90
 
 **Entry point:**  
 `index.html`
@@ -18,7 +18,7 @@ v8.89
 Single self-contained HTML file (all scripts, styles, and assets inlined — no build step
 required; just open `index.html` in a browser to play).
 
-## Systems included (v8.89)
+## Systems included (v8.90)
 
 - **Claims & Siege** — faucet economy and Territory-card siege loop.
 - **World Ring conquest** — ring-gate ownership drives VP (`RING_GATES`,
@@ -34,6 +34,7 @@ required; just open `index.html` in a browser to play).
   access. It has no win condition of its own. Conquest and overthrow are resolved at
   the district and World Ring tiers, never here — see
   [`docs/bunker-loss-condition.md`](docs/bunker-loss-condition.md).
+- **Juice** — synthesized sound, token hops, floating gain/loss numbers and conquest effects; presentation only, see [`docs/juice-v1.md`](docs/juice-v1.md).
 - **Milestones**, **Remnant March**, **State of the World (SOTW)** deck.
 - **Science Hand**, **Occupying Forces**, **Zone of Control**.
 
@@ -55,7 +56,7 @@ for scope, save compatibility, required static files, and the browser release ga
 ## Versioning notes
 
 The prior playtester snapshots topped out at v7.7 ("Digital Playtester" title).  
-This build (v8.89, "The Civilisation Rebuild Board") supersedes them and is the authoritative source.
+This build (v8.90, "The Civilisation Rebuild Board") supersedes them and is the authoritative source.
 
 ## Roadmap / Next steps
 
