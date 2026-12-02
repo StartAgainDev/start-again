@@ -3177,7 +3177,7 @@
       <button id="saIntroRules" class="sa-intro-htp-link" type="button">New here? How to Play</button>
     </div>
   </div>
-  <div class="sa-intro-foot">The Civilisation Rebuild Board · v8.95 · Solo &amp; hot-seat playtest</div>
+  <div class="sa-intro-foot">The Civilisation Rebuild Board · v8.96 · Solo &amp; hot-seat playtest</div>
 </div>
 
 <div class="wrap">
@@ -3189,7 +3189,7 @@
        chess.com). The live faction/status #banner is MOVED into the left Players column as a slim
        bar (see #leftCol) so it no longer dominates the top. The DEV button moved down by the Log. -->
   <div class="titlebar">
-    <span class="buildtag" style="opacity:.3;font-size:9px;letter-spacing:.3px">v8.95</span>
+    <span class="buildtag" style="opacity:.3;font-size:9px;letter-spacing:.3px">v8.96</span>
     <!-- HELP_BUTTON_MERGE_V1 (v7.74l): the standalone "? How to Play" header button was removed
          because it duplicated the "How to Play" item already inside the docked Guide menu. The
          single Guide button in the header now owns all help entry points (tour, Phase 2 guide,
@@ -30516,9 +30516,11 @@ var SA_TUT_AVATARS = {
     #saTerm .saTerm-bar{ gap:6px; padding:6px 2px; max-height:112px; overflow-y:auto; }
     #saTerm .saTerm-chip{ min-height:44px; padding:6px 12px; font-size:14px; }
     #saTerm .saTerm-opt.saTerm-opt-live{
-      display:inline-block; padding:4px 6px; margin:2px 2px 2px 0;
-      border:1px solid rgba(60,255,150,.24); background:rgba(60,255,150,.05);
+      display:inline-block; min-height:44px; box-sizing:border-box; padding:10px 10px; margin:3px 6px 3px 0;
+      border:1px solid rgba(60,255,150,.28); background:rgba(60,255,150,.05); border-radius:4px; white-space:normal;
     }
+    #saTerm .saTerm-opt.saTerm-opt-live.saTerm-opt-solo{ display:block; margin:4px 0; }
+    #saTerm .saTerm-opt.saTerm-opt-live:active{ background:rgba(60,255,150,.25); }
     #saTerm .saTerm-secret-live{ display:inline-block; padding:6px 8px; border:1px solid rgba(60,255,150,.4); background:rgba(60,255,150,.06); }
     #saTerm .saTerm-death-ack{ min-height:44px; }
   }
@@ -32184,7 +32186,7 @@ var SA_TUT_AVATARS = {
         this._auto=[];
         if(!this.enabled || typeof ECON==="undefined" || !ordersLive()) return this._auto;
         var a=this.autos();
-        if(a.collect){
+        if(a.collect && ECON.hasDividend()){ // leave a few seconds' worth in the bucket; only bank a real dividend
           var paid=ECON.collectAll(); var s=fmtCurrencyMap(paid);
           if(s) this._auto.push("AUTO-COLLECT: +"+s);
         }
@@ -32626,7 +32628,7 @@ var SA_TUT_AVATARS = {
   }
   function appendOfflineIdleLines(out){ // IDLE_DAILY_V1: at most 3 lines summarizing away earnings & next step
     var totals = (typeof ECON!=="undefined" && typeof ECON.pendingTotals==="function") ? ECON.pendingTotals() : null;
-    var divStr = fmtCurrencyMap(totals);
+    var divStr = econHasDividend() ? fmtCurrencyMap(totals) : ""; // a few seconds' worth is not a dividend
     var wireOk = econWireReady();
     var anyBlown = FUSE_ORDER.some(function(k){ return FUSE[k].lit < 4; });
     if(divStr) out.push({t:"MARKETS: dividends waiting: "+divStr, cls:"saTerm-bright", speed:14});
@@ -32906,10 +32908,7 @@ var SA_TUT_AVATARS = {
     }
   }
   var DEFAULT_KEY_LABELS = { Y:"YES", N:"NO", X:"CANCEL", B:"BACK" };
-  function wantsFullBar(){ // phones and touch screens get the full row of big buttons; desktop only what has no line to click
-    if(isCoarseTouch()) return true;
-    try{ return (window.innerWidth||1000) <= 640; }catch(e){ return false; }
-  }
+
 
   function extractShortLabel(after){
     var s = String(after||"").replace(/^\s+/, "");
@@ -33044,6 +33043,13 @@ var SA_TUT_AVATARS = {
     var raw = (el._saRawText != null) ? el._saRawText : (el.textContent || "");
     el.innerHTML = "";
     var cursor = 0;
+    var liveToks = tokens.filter(function(t){ return !!liveSet[t.key]; });
+    var solo = (liveToks.length === 1 && /^\s*$/.test(raw.slice(0, liveToks[0].start)) && liveToks[0].end >= raw.replace(/\s+$/, "").length);
+    if(solo){
+      // same indent as before (monospace: 1ch = one space), but as padding instead of text
+      try{ el.style.paddingLeft = liveToks[0].start + "ch"; }catch(e){}
+      cursor = liveToks[0].start;
+    }
     for(var i=0;i<tokens.length;i++){
       var tok = tokens[i];
       if(!liveSet[tok.key]) continue;
@@ -33052,7 +33058,7 @@ var SA_TUT_AVATARS = {
       }
       var btn = document.createElement("span"); // a span keeps the line's exact layout; role=button keeps it accessible
       if(btn.setAttribute){ btn.setAttribute("role", "button"); btn.setAttribute("tabindex", "-1"); }
-      btn.className = "saTerm-opt saTerm-opt-live";
+      btn.className = "saTerm-opt saTerm-opt-live" + (solo ? " saTerm-opt-solo" : "");
       btn.textContent = tok.text;
       if(btn.setAttribute){
         btn.setAttribute("data-sa-key", tok.key);
@@ -33188,9 +33194,8 @@ var SA_TUT_AVATARS = {
     }
 
     // Standard choices & helper keys parsed from the prompt spec
-    var fullBar = wantsFullBar();
     for(var sIdx=0;sIdx<specs.length;sIdx++){
-      if(!fullBar && inlineKeys[specs[sIdx].key]) continue; // desktop: the menu line itself is the button
+      if(inlineKeys[specs[sIdx].key]) continue; // the menu line itself is the button (a big row on touch screens); never show a choice twice
       (function(sp){
         var lbl = labelMap[sp.key] || sp.label || DEFAULT_KEY_LABELS[sp.key] || "";
         var text = lbl ? (sp.key + " \u00b7 " + lbl) : sp.key;
@@ -33204,6 +33209,17 @@ var SA_TUT_AVATARS = {
   }
 
   // ---- input line ---------------------------------------------------------
+  // When a menu is taller than the screen (phones: every option is a 44px row), show it from its
+  // first option down instead of from the bottom up, so the top choices are not scrolled away.
+  function settleScroll(){
+    scrollEnd();
+    try{
+      if(!liveOptButtons.length || !screen.getBoundingClientRect) return;
+      var first=liveOptButtons[0], line=(first.closest && first.closest(".saTerm-line")) || first;
+      var sr=screen.getBoundingClientRect(), lr=line.getBoundingClientRect();
+      if(lr.top < sr.top) screen.scrollTop -= (sr.top - lr.top) + 6;
+    }catch(e){}
+  }
   function askInput(promptSym, opts){
     opts=opts||{};
     skipTyping=false;   // TERMINAL_PACING_V1: a skip lasts until the next prompt
@@ -33219,7 +33235,7 @@ var SA_TUT_AVATARS = {
     form.style.display="flex";
     // MOBILE_PROMPT_SCROLL_V1 (2026-10-03): showing the prompt shrinks the screen, which hid
     // the last menu lines (e.g. [5] and [6] on the hub) on phones. Re-scroll once it is shown.
-    scrollEnd(); try{ requestAnimationFrame(scrollEnd); }catch(e){}
+    settleScroll(); try{ requestAnimationFrame(settleScroll); }catch(e){}
     // TAP_CONTROLS_V1: do not auto-focus on coarse touch devices or hold mode (avoids popping phone keyboard)
     if(!isHold && !isCoarseTouch()) input.focus();
     input.setAttribute("maxlength", opts.maxlength||40);
@@ -34115,7 +34131,7 @@ var SA_TUT_AVATARS = {
     if(!map) return "";
     var parts = [];
     for(var k in map){
-      if(Object.prototype.hasOwnProperty.call(map, k) && map[k]>0){
+      if(Object.prototype.hasOwnProperty.call(map, k) && Math.round(map[k]*100)/100>0){ // amounts that round to 0 are not worth a line
         parts.push(fmtMoney(map[k])+" "+k);
       }
     }
@@ -34972,16 +34988,17 @@ var SA_TUT_AVATARS = {
     if(!ECON.installFuse(key)) return {ok:false, why:"install"};
     return {ok:true, key:key, note:note};
   }
+  function todayDust(cur){ return Math.max(0.01, (ECON_FUSE_BASE[cur]||1)*0.01); } // under 1% of a fuse is not worth a line
   function todaySpare(){ // wallet money not yet working in a market
     var out={};
-    ECON.markets.forEach(function(m){ var w=ECON.wallet[m.currency]||0; if(w>=0.01) out[m.currency]=w; });
+    ECON.markets.forEach(function(m){ var w=ECON.wallet[m.currency]||0; if(w>=todayDust(m.currency)) out[m.currency]=w; });
     return out;
   }
   function todayInvestSpare(){
     var out={};
     ECON.markets.forEach(function(m){
       var w=ECON.wallet[m.currency]||0;
-      if(w>=0.01 && ECON.reinvest(m.id, w)) out[m.currency]=w;
+      if(w>=todayDust(m.currency) && ECON.reinvest(m.id, w)) out[m.currency]=w;
     });
     return out;
   }
@@ -35011,7 +35028,7 @@ var SA_TUT_AVATARS = {
     return best ? {key:best, secs:bestT*TIME_SCALE} : null;
   }
   function todayShort(map){ // status lines stay on one row: list up to two currencies, else just count them
-    var n=0, k; for(k in map){ if(Object.prototype.hasOwnProperty.call(map,k) && map[k]>0) n++; }
+    var n=0, k; for(k in map){ if(Object.prototype.hasOwnProperty.call(map,k) && Math.round(map[k]*100)/100>0) n++; }
     return n<=2 ? fmtCurrencyMap(map) : ("in "+n+" currencies");
   }
   function todayLines(){

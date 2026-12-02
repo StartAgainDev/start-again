@@ -19,3 +19,12 @@
 - **Typed secrets stay typed**: `PASSWORD ([B] = back) >` (`START AGAIN`) and `BUNKER PASSWORD ([K] = recall key / [B] = back) >` (rotating bunker key) require typing the secret, though `[K]` and `[B]` are tappable buttons.
 - **Optional secret prompts without a back key**: `vaultSeedPw` (`PASSWORD >`) and `vaultAuthCode` (`OVERRIDE CODE >`, for 10–15% vault reroutes) require typing and do not list a `[B]` helper key in their prompt.
 - **Live browser verification**: Verified in Node via `npm test` (including `tests/tap_controls_v1.cjs`), not yet driven in a live browser at desktop/390px viewports.
+
+
+## Changes after browser testing (v8.96)
+
+- A choice is never shown twice. The menu line itself is the tap target; the bar by the prompt only carries keys that have no line on screen (for example `X · CANCEL`, `B · BACK` on a password prompt, `Y`/`N`, the amount chips, CONTINUE).
+- On touch screens each option line becomes a full-width row at least 44px tall. On desktop the line keeps its exact layout and highlights on hover.
+- Inline options are `span role="button"` elements, so turning a line into a tap target does not move it.
+- Menus taller than the screen open at their first option, not their last.
+- The two typed secrets can be tapped where they are printed: the red `[START AGAIN]` in the memorandum, and the bunker key after `[K]` recall. Typing still works.
