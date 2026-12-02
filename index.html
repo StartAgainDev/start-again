@@ -33459,7 +33459,7 @@ var SA_TUT_AVATARS = {
         // FRICTION_FIX_V1: state exact reroute thresholds (<=10% auto, 10-15% auth, 15% hard cap).
         .then(function(){ return typeLine("Up to 10% clears automatically; 10\u201315% needs authorisation.", {cls:"saTerm-dim", speed:4}); })
         .then(function(){ return typeLine("Hard cap: 15% per action.", {cls:"saTerm-dim", speed:4}); })
-        .then(function(){ busy=false; askInput("AMOUNT ("+vCur+") >", {mode:"vaultAmt", maxlength:20}); });
+        .then(function(){ busy=false; askInput("AMOUNT ("+vCur+") ([B] = back) >", {mode:"vaultAmt", maxlength:20}); });
     } else {
       typeLine("Enter 1, 2, 3, A or B.", {cls:"saTerm-warn", speed:8}).then(function(){ busy=false; askInput("REROUTE FROM [1-3 / A / B] >", {mode:"vaultCur", maxlength:2}); });
     }
@@ -33493,8 +33493,11 @@ var SA_TUT_AVATARS = {
   var pendingAmt=0;
   function onVaultAmt(val){
     hideInput(); busy=true;
+    // FRICTION_FIX_V1: the amount prompt had no way out \u2014 B, BACK or an empty line returns to the vault.
+    var vb=(val||"").trim().toUpperCase();
+    if(vb==="" || vb==="B" || vb==="BACK"){ openVault(vSel); return; }
     var amt=parseAmt(val);
-    if(amt===null){ typeLine("Unreadable amount. Try e.g. 5000, 2.5m, 10b.", {cls:"saTerm-warn", speed:6}).then(function(){ busy=false; askInput("AMOUNT ("+vCur+") >", {mode:"vaultAmt", maxlength:20}); }); return; }
+    if(amt===null){ typeLine("Unreadable amount. Try e.g. 5000, 2.5m, 10b.", {cls:"saTerm-warn", speed:6}).then(function(){ busy=false; askInput("AMOUNT ("+vCur+") ([B] = back) >", {mode:"vaultAmt", maxlength:20}); }); return; }
     var bal=vSel[vCur];
     var pct=amt/bal;
     if(pct<=vCeil+1e-9){
@@ -33508,7 +33511,7 @@ var SA_TUT_AVATARS = {
     } else {
       // beyond 15% even authorised
       typeLine("DENIED. "+vSel.key+" reroute is hard-capped at 15% per action. Lower the amount.", {cls:"saTerm-red", speed:7})
-        .then(function(){ busy=false; askInput("AMOUNT ("+vCur+") >", {mode:"vaultAmt", maxlength:20}); });
+        .then(function(){ busy=false; askInput("AMOUNT ("+vCur+") ([B] = back) >", {mode:"vaultAmt", maxlength:20}); });
     }
   }
 
@@ -33521,7 +33524,7 @@ var SA_TUT_AVATARS = {
         .then(function(){ busy=false; askInput("OVERRIDE CODE >", {mode:"vaultAuthCode", maxlength:24}); });
     } else {
       typeLine("Authorisation not requested. Enter an amount within threshold.", {cls:"saTerm-dim", speed:6})
-        .then(function(){ busy=false; askInput("AMOUNT ("+vCur+") >", {mode:"vaultAmt", maxlength:20}); });
+        .then(function(){ busy=false; askInput("AMOUNT ("+vCur+") ([B] = back) >", {mode:"vaultAmt", maxlength:20}); });
     }
   }
 
@@ -33535,7 +33538,7 @@ var SA_TUT_AVATARS = {
         .then(function(){ return doExtract(pendingAmt); });
     } else {
       typeLine("AUTHORISATION DENIED. Ceiling remains 10%.", {cls:"saTerm-red", speed:8})
-        .then(function(){ busy=false; askInput("AMOUNT ("+vCur+") >", {mode:"vaultAmt", maxlength:20}); });
+        .then(function(){ busy=false; askInput("AMOUNT ("+vCur+") ([B] = back) >", {mode:"vaultAmt", maxlength:20}); });
     }
   }
 
@@ -34349,6 +34352,11 @@ var SA_TUT_AVATARS = {
         triggerSkip();
         return;
       }
+    }
+    // FRICTION_FIX_V1: a second tap of Space (mashing to skip) lands just as the prompt opens.
+    // No prompt takes a leading space, so drop Space while the field is still empty.
+    if(!busy && (e.key===" " || e.key==="Spacebar" || e.code==="Space") && input && input.value===""){
+      e.preventDefault(); return;
     }
     if(e.key==="Escape"){ e.preventDefault(); requestClose(); } // FRICTION_FIX_V1: confirm when the run would be lost
   }
