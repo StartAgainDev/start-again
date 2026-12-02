@@ -319,6 +319,7 @@ function sleepingRun() {
     openingApplied=true; termActive=true; bunkerLive=true;
     FUSE.defense.lit=3;
     BASELINE_SECS=0; // isolate hostile-time accounting from random fuse losses
+    if(typeof ORDERS!=="undefined") ORDERS.enabled=false; // ORDERS_V1: keep held-fuse counts exact (order rewards are tested in orders_v1)
     reconcileAll(); armClocks();
     ECON.inventory.heldByPlayer=3;
     ECON.inventory.availableStock-=3;

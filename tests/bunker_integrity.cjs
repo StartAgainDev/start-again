@@ -692,7 +692,11 @@ test('a malformed frozen flag cannot suppress offline drain', () => {
 test('opening a prompt re-scrolls so the last menu lines stay visible', () => {
   const body = HTML.slice(HTML.indexOf('function askInput(promptSym, opts){'));
   const fn = body.slice(0, body.indexOf('function hideInput'));
-  assert(fn.indexOf('scrollEnd()') > fn.indexOf('form.style.display="flex"'), 'askInput must scroll after showing the prompt');
+  // TAP_CONTROLS_V1: askInput now calls settleScroll(), which scrolls to the end first and then, if the
+  // menu is taller than the screen, back up to its first option.
+  assert(fn.indexOf('settleScroll()') > fn.indexOf('form.style.display="flex"'), 'askInput must scroll after showing the prompt');
+  const settle = HTML.slice(HTML.indexOf('function settleScroll(){'));
+  assert(settle.slice(0, settle.indexOf('function askInput')).indexOf('scrollEnd();') >= 0, 'settleScroll must start from the end of the screen');
 });
 
 test('freezing before the run has started writes no save', () => {

@@ -3177,7 +3177,7 @@
       <button id="saIntroRules" class="sa-intro-htp-link" type="button">New here? How to Play</button>
     </div>
   </div>
-  <div class="sa-intro-foot">The Civilisation Rebuild Board · v8.95 · Solo &amp; hot-seat playtest</div>
+  <div class="sa-intro-foot">The Civilisation Rebuild Board · v8.96 · Solo &amp; hot-seat playtest</div>
 </div>
 
 <div class="wrap">
@@ -3189,7 +3189,7 @@
        chess.com). The live faction/status #banner is MOVED into the left Players column as a slim
        bar (see #leftCol) so it no longer dominates the top. The DEV button moved down by the Log. -->
   <div class="titlebar">
-    <span class="buildtag" style="opacity:.3;font-size:9px;letter-spacing:.3px">v8.95</span>
+    <span class="buildtag" style="opacity:.3;font-size:9px;letter-spacing:.3px">v8.96</span>
     <!-- HELP_BUTTON_MERGE_V1 (v7.74l): the standalone "? How to Play" header button was removed
          because it duplicated the "How to Play" item already inside the docked Guide menu. The
          single Guide button in the header now owns all help entry points (tour, Phase 2 guide,
@@ -29840,6 +29840,8 @@ var SA_TUT_AVATARS = {
   <div class="saTerm-wrap">
     <div class="saTerm-clock" id="saTermClock" aria-hidden="true"></div>
     <div class="saTerm-screen" id="saTermScreen"></div>
+    <!-- TAP_CONTROLS_V1: generic choice bar built from the active prompt spec -->
+    <div class="saTerm-bar" id="saTermBar" role="group" aria-label="Choices" style="display:none"></div>
     <form class="saTerm-inputline" id="saTermForm" autocomplete="off" style="display:none">
       <span class="saTerm-prompt" id="saTermPrompt">&gt;</span>
       <input class="saTerm-input" id="saTermInput" type="text" spellcheck="false"
@@ -29848,7 +29850,7 @@ var SA_TUT_AVATARS = {
       <span class="saTerm-caret" aria-hidden="true">&#9608;</span>
     </form>
     <!-- FRICTION_FIX_V1: unobtrusive persistent skip hint, bottom-left of terminal frame -->
-    <div class="saTerm-hint" id="saTermHint" aria-hidden="true"><span class="saTerm-hint-key">SPACE</span><span class="saTerm-hint-tap">TAP</span> = skip text</div>
+    <div class="saTerm-hint" id="saTermHint" aria-hidden="true"><span class="saTerm-hint-key">CLICK or type a choice · SPACE</span><span class="saTerm-hint-tap">TAP a choice · TAP</span> = skip text</div>
     <button type="button" class="saTerm-disconnect" id="saTermDisconnect">&#9664; DISCONNECT</button>
   </div>
   <!-- GOD cold-open: full-screen judgement shown on every FRESH run (not on resume), ~5s, then fades into boot.
@@ -30255,7 +30257,9 @@ var SA_TUT_AVATARS = {
   /* inline amber highlight — for KEY words inside an otherwise-dim memo line. */
   #saTerm .saTerm-amberi{ color:#e0a53a; text-shadow:0 0 8px rgba(224,165,58,.6); font-weight:700; }
   #saTerm .saTerm-menukey{ color:#8fd6ff; text-shadow:0 0 8px rgba(143,214,255,.6); font-weight:700; }
-  /* flashing PRIORITY email lines (the 3 handlers). Pulse to demand attention. */
+  /* CALM_ALERTS_V1: "something is waiting here" (unread mail, READY tags, new channels). Steady, never blinks. */
+  #saTerm .saTerm-attn{ color:#ffd24a; text-shadow:0 0 8px rgba(255,210,74,.5); font-weight:700; }
+  /* The ONLY blinking line class: the guard trail (intruders inside the bunker, defences down). */
   #saTerm .saTerm-flash{ color:#ff884a; text-shadow:0 0 10px rgba(255,136,74,.7); font-weight:700; animation:saTermFlash 1.05s steps(1) infinite; }
   @keyframes saTermFlash{ 0%,54%{opacity:1} 55%,100%{opacity:.28} }
   #saTerm .saTerm-god-line{ color:#fff; text-shadow:0 0 12px rgba(255,255,255,.7); font-weight:700; letter-spacing:1px; }
@@ -30466,6 +30470,65 @@ var SA_TUT_AVATARS = {
       pointer-events:none; user-select:none;
     }
     #saTerm .saTerm-inputline.saTerm-hold-mode .saTerm-input{ display:none; }
+  }
+  /* TAP_CONTROLS_V1: inline tappable options + prompt choice bar (CRT palette, 44px touch targets) */
+  #saTerm .saTerm-opt{
+    display:inline; font:inherit; color:inherit; background:transparent; border:0; padding:0; margin:0;
+    cursor:default; text-align:left; text-shadow:inherit; border-radius:2px; letter-spacing:inherit;
+    line-height:inherit; pointer-events:none;
+  }
+  #saTerm .saTerm-opt.saTerm-opt-live{ cursor:pointer; pointer-events:auto; transition:background .12s ease, color .12s ease; }
+  #saTerm .saTerm-opt.saTerm-opt-live:hover,
+  #saTerm .saTerm-opt.saTerm-opt-live:focus-visible{
+    background:rgba(60,255,150,.18); color:#e6fff0; outline:1px solid rgba(60,255,150,.6); outline-offset:2px;
+    box-shadow:0 0 0 2px rgba(60,255,150,.18);
+  }
+  #saTerm .saTerm-secret-live{
+    cursor:pointer; pointer-events:auto; border-radius:2px;
+    text-decoration:underline; text-decoration-style:dotted; text-underline-offset:3px;
+  }
+  #saTerm .saTerm-secret-live:hover{ background:rgba(60,255,150,.18); box-shadow:0 0 0 2px rgba(60,255,150,.18); }
+  #saTerm .saTerm-bar{
+    flex:0 0 auto; display:flex; flex-wrap:wrap; align-items:center; gap:6px;
+    padding:6px 4px; border-top:1px solid rgba(60,255,150,.18);
+  }
+  #saTerm .saTerm-chip{
+    display:inline-flex; align-items:center; justify-content:center;
+    min-height:28px; padding:3px 9px; font-family:inherit; font-size:13px; letter-spacing:.6px;
+    background:rgba(60,255,150,.06); border:1px solid rgba(60,255,150,.38); color:#b9ffd6;
+    border-radius:3px; cursor:pointer; text-shadow:0 0 6px rgba(60,255,150,.45);
+    transition:background .12s ease, border-color .12s ease, color .12s ease;
+    white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis;
+  }
+  #saTerm .saTerm-chip:hover,
+  #saTerm .saTerm-chip:focus-visible{
+    background:rgba(60,255,150,.2); border-color:#33ff88; color:#e6fff0;
+    outline:2px solid #33ff88; outline-offset:1px;
+  }
+  #saTerm .saTerm-chip:active{ background:rgba(60,255,150,.3); }
+  #saTerm .saTerm-chip.saTerm-chip-hold{
+    width:100%; font-weight:700; letter-spacing:1.4px;
+    border-color:rgba(255,191,71,.65); color:#ffbf47; background:rgba(255,191,71,.08);
+  }
+  #saTerm .saTerm-chip.saTerm-chip-hold:hover,
+  #saTerm .saTerm-chip.saTerm-chip-hold:focus-visible{
+    background:rgba(255,191,71,.2); border-color:#ffbf47; color:#fff2cc; outline-color:#ffbf47;
+  }
+  @media (hover:none) and (pointer:coarse), (max-width:640px){
+    #saTerm .saTerm-bar{ gap:6px; padding:6px 2px; max-height:112px; overflow-y:auto; }
+    #saTerm .saTerm-chip{ min-height:44px; padding:6px 12px; font-size:14px; }
+    #saTerm .saTerm-opt.saTerm-opt-live{
+      display:inline-block; min-height:44px; box-sizing:border-box; padding:10px 10px; margin:3px 6px 3px 0;
+      border:1px solid rgba(60,255,150,.28); background:rgba(60,255,150,.05); border-radius:4px; white-space:normal;
+    }
+    #saTerm .saTerm-opt.saTerm-opt-live.saTerm-opt-solo{ display:block; margin:4px 0; }
+    #saTerm .saTerm-opt.saTerm-opt-live:active{ background:rgba(60,255,150,.25); }
+    #saTerm .saTerm-secret-live{ display:inline-block; padding:6px 8px; border:1px solid rgba(60,255,150,.4); background:rgba(60,255,150,.06); }
+    #saTerm .saTerm-death-ack{ min-height:44px; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    #saTerm .saTerm-caret, #saTerm .saTerm-flash, #saTerm.saTerm-shake{ animation:none !important; }
+    #saTerm .saTerm-chip, #saTerm .saTerm-opt, #saTerm .saTerm-disconnect{ transition:none !important; }
   }
 </style>
 
@@ -30879,7 +30942,7 @@ var SA_TUT_AVATARS = {
       busy=true;
       try{ if(screen) screen.classList.add("saTerm-compact"); }catch(e){} // v8.87: this one dense combined view fits one screen
       var report=[
-        {t:"\u26a0 ASSAULT REPORT \u2014 LIFE SUPPORT COMPROMISED", cls:"saTerm-flash", speed:9},
+        {t:"\u26a0 ASSAULT REPORT \u2014 LIFE SUPPORT COMPROMISED", cls:"saTerm-attn", speed:9},
         {t:"The assassins overloaded the air-filter circuits on exit.", cls:"saTerm-red", speed:5},
         {t:"  ALL AIR fuses BLEW \u2014 the bunker is on RESERVE AIR (~3 min).", cls:"saTerm-red", speed:6},
         {t:"  Perimeter fuse box cracked \u2014 1 DEFENSE fuse lost (now 3/4).", cls:"saTerm-warn", speed:5}
@@ -30912,6 +30975,7 @@ var SA_TUT_AVATARS = {
     seq.push({t:"  POWER "+pm.cap+"% \u2014 all clocks x"+pm.mult.toFixed(1)+".  Fuses move, or are bought at NEW MARKETS.", cls:"saTerm-dim", speed:2}); // IDLE_DAILY_V1
     var heldFuses = (typeof ECON!=="undefined" && ECON.inventory) ? (ECON.inventory.heldByPlayer||0) : 0; // IDLE_DAILY_V1
     if(heldFuses>0) seq.push({t:"  HELD FUSES: "+heldFuses, cls:"saTerm-bright", speed:2});
+    ordersFlashInto(seq); // ORDERS_V1: "ORDER COMPLETE" line right after the action that earned it
     seq.push({t:"  [M] MOVE A FUSE   [I] INSTALL   [C] AIM SENSORS   [B] BACK", cls:"saTerm-menukey", speed:4});
     return runSeq(seq).then(function(){
       panelRendering=false; busy=false; askInput("FUSE PANEL [M / I / C / B] >", {mode:"fuse", maxlength:2});
@@ -31918,6 +31982,315 @@ var SA_TUT_AVATARS = {
   })();
   /* LOCAL_ECONOMY_V1_END ============================================== */
 
+  /* ORDERS_V1_START ===================================================
+     ORDERS_V1 (2026-12-03): standing orders, READINESS and automation unlocks for the
+     bunker idle loop (docs/orders-readiness.md). Lessons applied:
+       - there is ALWAYS exactly one current order, in plain words, with its reward;
+       - READINESS rises by completing orders (+1 per ORDERS_PER_LEVEL);
+       - chores are handed over as rewards (AUTO-COLLECT / AUTO-WIRE / AUTO-INSTALL).
+     Never punish: no streaks, no expiry, nothing is lost for missed days.
+     Economy rule kept: no money without real time. Scripted orders pay ONCE; a repeatable
+     order can complete at most once per bunker day (wall-clock days billed by ECON.accrue,
+     so frozen Single Player time never counts). Fuse rewards respect the 48-fuse ledger:
+     salvage bin first, then vendor stock, else the reward is paid in USD instead.
+     Reads and writes only ORDERS, ECON (public API + inventory) and FUSE. Persisted under
+     its own key on the ECON save lifecycle (saveBunkerState / clearBunkerSave / restore). */
+  var ORDERS_SAVE_KEY   = "SA_ORDERS_STATE_V1";
+  var ORDERS_PER_LEVEL  = 3;                  // orders per READINESS level
+  var ORDERS_FUSE_CASH  = 100;                // USD paid instead when no fuse exists to give
+  var ORDERS_UNLOCKS = [
+    { level:2, id:"collect", name:"AUTO-COLLECT", what:"dividends bank themselves when you return" },
+    { level:3, id:"wire",    name:"AUTO-WIRE",    what:"the daily wire claims itself when ready" },
+    { level:4, id:"install", name:"AUTO-INSTALL", what:"held fuses seat themselves where needed" }
+  ];
+  var ORDERS_INSTALL_PRIORITY = ["air","water","thermal","defense","power","comms"];
+  // Scripted opening: teaches the daily loop in the order the player meets it.
+  // done(o, S) is the completion test; legacy() lets an old save skip what it already did.
+  // The four "do it once" teaching orders (invest, wire, buy, install) complete if the player
+  // has EVER done the thing, so one [A] DO ALL THREE on the TODAY screen can clear several
+  // at once. They still pay once only. "Come back tomorrow" and the daily orders stay strict.
+  var ORDERS_SCRIPT = [
+    { id:"air4",    text:"Get AIR back to 4/4.", reward:{fuse:1},
+      done:function(o){ return FUSE.air.lit>=4; }, legacy:function(){ return FUSE.air.lit>=4; } },
+    { id:"invest",  text:"Invest your spare money ([T] TODAY, then [I]).", reward:{cur:"USD", amt:10},
+      done:function(o,S){ return S.state.ev.reinvest>0; }, legacy:function(){ return ECON.markets.some(function(m){ return m.position>0; }); } },
+    { id:"wire",    text:"Claim the daily wire ([T] TODAY, then [C]).", reward:{cur:"GEARS", amt:2},
+      done:function(o,S){ return S.state.ev.wire>0; }, legacy:function(){ return (ECON.daily.wireTs||0)>0; } },
+    { id:"buy",     text:"Buy one fuse ([T] TODAY, then [R]).", reward:{cur:"USD", amt:10},
+      done:function(o,S){ return S.state.ev.buy>0; }, legacy:function(){ return ECON.inventory.purchaseCount>0; } },
+    { id:"install", text:"Install a fuse in a system.", reward:{cur:"GEARS", amt:2},
+      done:function(o,S){ return S.state.ev.install>0; }, legacy:function(){ return ECON.inventory.purchaseCount>0; } },
+    { id:"newday",  text:"Come back tomorrow and collect a dividend.", reward:{cur:"USD", amt:10}, nextDay:true,
+      done:function(o,S){ return S.since(o,"dividend")>0; }, legacy:function(){ return ECON.daysSurvived()>=1; } },
+    { id:"defense", text:"Get DEFENSE to 4/4.", reward:{cur:"USD", amt:10},
+      done:function(o){ return FUSE.defense.lit>=4; }, legacy:function(){ return FUSE.defense.lit>=4; } },
+    { id:"day3",    text:"Reach day 3 in the bunker.", reward:{cur:"USD", amt:10},
+      done:function(){ return ordersDayNo()>=3; }, legacy:function(){ return ordersDayNo()>=3; } }
+  ];
+  // Scripted rewards are deliberately small: the daily economy sits near a tipping point
+  // (docs/idle-daily-loop.md), and a few extra fuses early push a daily player into
+  // runaway growth. Simulated: 3 fuse rewards = never dies; 1 fuse + these = ~73 days vs 46.
+  // Repeatable daily orders (rotate forever). Each reward is about a quarter of a base fuse.
+  var ORDERS_DAILY = [
+    { id:"d_collect", text:"Collect a dividend today.", reward:{cur:"USD", amt:25},
+      done:function(o,S){ return S.since(o,"dividend")>0; } },
+    { id:"d_steady",  text:"Have every system at 3/4 or better.", reward:{cur:"GEARS", amt:5},
+      done:function(){ for(var k in FUSE){ if(FUSE.hasOwnProperty(k) && FUSE[k].lit<3) return false; } return true; } },
+    { id:"d_day",     text:"Reach day {N} in the bunker.", reward:{cur:"BTC", amt:2.5},
+      done:function(o){ return ordersDayNo()>=o.n; } },
+    { id:"d_invest",  text:"Invest money in any market today.", reward:{cur:"XRP", amt:25},
+      done:function(o,S){ return S.since(o,"reinvest")>0; } },
+    { id:"d_wire",    text:"Claim the daily vault wire today.", reward:{cur:"USD", amt:25},
+      done:function(o,S){ return S.since(o,"wire")>0; } }
+  ];
+  function ordersDayIdx(){ return (typeof ECON!=="undefined") ? ECON.daysSurvived() : 0; }   // 0-based billed days
+  function ordersDayNo(){ return ordersDayIdx()+1; }                                          // "DAY N IN THE BUNKER"
+  function ordersLive(){ return !!openingApplied && !bunkerFrozen && !deadRun; }
+
+  var ORDERS = (function(){
+    var EV = ["reinvest","buy","install","dividend","wire"];
+    function freshEv(){ var e={}; for(var i=0;i<EV.length;i++) e[EV[i]]=0; return e; }
+    function freshState(){
+      return { v:1, done:0, step:0, ev:freshEv(), wireCur:"USD", lastDailyDay:-1, cur:null, earned:{} };
+    }
+    function rewardText(r){
+      if(r.fuse) return r.fuse+" fuse"+(r.fuse===1?"":"s");
+      return fmtMoney(r.amt)+" "+r.cur;
+    }
+    function defAt(st){
+      if(st.step < ORDERS_SCRIPT.length) return ORDERS_SCRIPT[st.step];
+      return ORDERS_DAILY[(st.step-ORDERS_SCRIPT.length) % ORDERS_DAILY.length];
+    }
+    var api = {
+      enabled: true,          // sim/test knob only
+      state: freshState(),
+      _cursor: 0,             // ECON.log index already counted (session-local)
+      _flash: [],             // celebration lines waiting to be shown
+      _auto: [],              // automation lines from the last restore
+      since: function(o, kind){ return (this.state.ev[kind]||0) - ((o.base&&o.base[kind])||0); },
+      _issue: function(){
+        var st=this.state, d=defAt(st), day=ordersDayIdx();
+        var o={ id:d.id, base:JSON.parse(JSON.stringify(st.ev)), day:day, minDay:0 };
+        if(d.nextDay) o.minDay=day+1;
+        if(st.step >= ORDERS_SCRIPT.length){
+          o.minDay=Math.max(o.minDay, st.lastDailyDay+1);   // at most one repeatable per bunker day
+          if(d.id==="d_day") o.n=Math.max(ordersDayNo()+1, o.minDay+1);
+        }
+        st.cur=o;
+      },
+      _def: function(){ return defAt(this.state); },
+      _text: function(){
+        var d=defAt(this.state), o=this.state.cur||{};
+        return d.text.replace("{N}", String(o.n||ordersDayNo()+1));
+      },
+      _scan: function(){
+        if(typeof ECON==="undefined") return;
+        var log=ECON.log||[]; if(this._cursor>log.length) this._cursor=0;
+        for(var i=this._cursor;i<log.length;i++){
+          var e=log[i], k=e.kind;
+          if(k==="dividend" && !(e.amount>0)) continue;
+          if(this.state.ev.hasOwnProperty(k)) this.state.ev[k]++;
+          if(k==="wire" && e.currency) this.state.wireCur=e.currency;
+        }
+        this._cursor=log.length;
+      },
+      _grant: function(r){
+        var inv=ECON.inventory;
+        if(r.fuse){
+          var given=0;
+          for(var i=0;i<r.fuse;i++){
+            ECON.syncGrid();
+            if(inv.destroyed>0){ inv.destroyed--; inv.heldByPlayer++; given++; }
+            else if(inv.availableStock>0){ inv.availableStock--; inv.heldByPlayer++; given++; }
+          }
+          var miss=r.fuse-given;
+          if(miss>0){ ECON.wallet.USD=(ECON.wallet.USD||0)+miss*ORDERS_FUSE_CASH; }
+          ECON.log.push({ t:Date.now(), kind:"orderReward", fuses:given, usd:miss*ORDERS_FUSE_CASH });
+          return given>0 ? (given+" fuse"+(given===1?"":"s")+" (held)"+(miss>0?(" + "+fmtMoney(miss*ORDERS_FUSE_CASH)+" USD"):""))
+                         : (fmtMoney(miss*ORDERS_FUSE_CASH)+" USD (no spare fuse in the bunker)");
+        }
+        ECON.wallet[r.cur]=(ECON.wallet[r.cur]||0)+r.amt;
+        ECON.log.push({ t:Date.now(), kind:"orderReward", currency:r.cur, amount:r.amt });
+        return fmtMoney(r.amt)+" "+r.cur;
+      },
+      // Call after any action (saveBunkerState does). Completes at most the current order
+      // per pass, chaining while the next one is already satisfied. Returns completed ids.
+      check: function(){
+        var out=[];
+        if(!this.enabled || typeof ECON==="undefined" || !ordersLive()) return out;
+        this._scan();
+        var st=this.state;
+        if(!st.cur || st.cur.id!==defAt(st).id) this._issue();
+        for(var guard=0; guard<ORDERS_SCRIPT.length+2; guard++){
+          var o=st.cur, d=defAt(st);
+          if(ordersDayIdx() < o.minDay){ o.base=JSON.parse(JSON.stringify(st.ev)); break; } // not open yet: only later actions count
+          if(!d.done(o, this)) break;
+          var text=this._text(), before=this.readiness();
+          var got=this._grant(d.reward);
+          st.done++; st.step++;
+          if(d.id.indexOf("d_")===0) st.lastDailyDay=ordersDayIdx();
+          if(st.step===ORDERS_SCRIPT.length) st.lastDailyDay=ordersDayIdx(); // first daily order opens tomorrow
+          st.earned[d.reward.cur||"fuse"]=(st.earned[d.reward.cur||"fuse"]||0)+(d.reward.amt||d.reward.fuse);
+          this._flash.push("ORDER COMPLETE: "+text+" Reward: "+got+".");
+          var after=this.readiness();
+          for(var u=0;u<ORDERS_UNLOCKS.length;u++){
+            var U=ORDERS_UNLOCKS[u];
+            if(before<U.level && after>=U.level) this._flash.push("READINESS "+U.level+": "+U.name+" unlocked. From now on "+U.what+".");
+          }
+          if(after>before && !ORDERS_UNLOCKS.some(function(U){ return U.level===after; })) this._flash.push("READINESS "+after+" reached.");
+          out.push(d.id);
+          this._issue();
+        }
+        return out;
+      },
+      current: function(){
+        if(!this.state.cur) this._issue();
+        var d=defAt(this.state), o=this.state.cur;
+        var opensDay = (ordersDayIdx()<o.minDay) ? (o.minDay+1) : 0;
+        return { id:d.id, text:this._text(), reward:rewardText(d.reward), daily:this.state.step>=ORDERS_SCRIPT.length,
+                 opensOnDay:opensDay, number:this.state.step+1 };
+      },
+      readiness: function(){ return 1 + Math.floor(this.state.done/ORDERS_PER_LEVEL); },
+      progress: function(){ return this.state.done % ORDERS_PER_LEVEL; },
+      autos: function(){
+        var r=this.readiness(), o={};
+        for(var i=0;i<ORDERS_UNLOCKS.length;i++) o[ORDERS_UNLOCKS[i].id]=(r>=ORDERS_UNLOCKS[i].level);
+        return o;
+      },
+      nextUnlock: function(){
+        var r=this.readiness();
+        for(var i=0;i<ORDERS_UNLOCKS.length;i++) if(r<ORDERS_UNLOCKS[i].level) return ORDERS_UNLOCKS[i];
+        return null;
+      },
+      orderLine: function(){
+        var c=this.current();
+        return "ORDER: "+c.text+" Reward: "+c.reward+"."+(c.opensOnDay?(" (opens on day "+c.opensOnDay+")"):"");
+      },
+      readinessLine: function(){
+        var n=this.nextUnlock();
+        return "READINESS "+this.readiness()+" \u00b7 "+this.progress()+"/"+ORDERS_PER_LEVEL+" to next"+
+               (n ? ("   NEXT UNLOCK at READINESS "+n.level+": "+n.name) : "   all automations unlocked");
+      },
+      takeFlash: function(){ var f=this._flash; this._flash=[]; return f; },
+      // Hub: celebrations first, then the order and readiness. Empty outside a live idle run.
+      hubLines: function(){
+        if(!this.enabled || !ordersLive()) return [];
+        this.check();
+        var out=[];
+        var f=this.takeFlash();
+        for(var i=0;i<f.length;i++) out.push({t:f[i], cls:"saTerm-bright", speed:0});
+        out.push({t:this.orderLine(), cls:"saTerm-amber", speed:0});
+        out.push({t:this.readinessLine(), cls:"saTerm-dim", speed:0});
+        return out;
+      },
+      // Restore hook: run the unlocked chores, then check. Lines land in the welcome-back report.
+      onRestore: function(){
+        this._auto=[];
+        if(!this.enabled || typeof ECON==="undefined" || !ordersLive()) return this._auto;
+        var a=this.autos();
+        if(a.collect && ECON.hasDividend()){ // leave a few seconds' worth in the bucket; only bank a real dividend
+          var paid=ECON.collectAll(); var s=fmtCurrencyMap(paid);
+          if(s) this._auto.push("AUTO-COLLECT: +"+s);
+        }
+        if(a.wire && ECON.wireReady()){
+          var cur=this.state.wireCur||"USD", amt=ECON.claimWire(cur);
+          if(!(amt>0) && cur!=="USD"){ cur="USD"; amt=ECON.claimWire(cur); }
+          if(amt>0) this._auto.push("AUTO-WIRE: +"+fmtMoney(amt)+" "+cur);
+        }
+        if(a.install){
+          var seated=[];
+          for(var g=0; g<24 && ECON.inventory.heldByPlayer>0; g++){
+            var best=null;
+            for(var i=0;i<ORDERS_INSTALL_PRIORITY.length;i++){
+              var k=ORDERS_INSTALL_PRIORITY[i];
+              if(FUSE[k] && FUSE[k].lit<4 && (best===null || FUSE[k].lit<FUSE[best].lit)) best=k;
+            }
+            if(!best || !ECON.installFuse(best)) break;
+            seated.push(FUSE[best].name+" "+FUSE[best].lit+"/4");
+          }
+          if(seated.length) this._auto.push("AUTO-INSTALL: "+seated.length+" fuse"+(seated.length===1?"":"s")+" seated ("+seated.join(", ")+")");
+        }
+        this.check();
+        return this._auto;
+      },
+      // Welcome-back report: chores done, celebrations, then the current order.
+      reportLines: function(){
+        if(!this.enabled || !ordersLive()) return [];
+        this.check();
+        var out=[], i;
+        for(i=0;i<this._auto.length;i++) out.push({t:this._auto[i], cls:"saTerm-bright", speed:14});
+        this._auto=[];
+        var f=this.takeFlash();
+        for(i=0;i<f.length;i++) out.push({t:f[i], cls:"saTerm-bright", speed:14});
+        out.push({t:this.orderLine(), cls:"saTerm-amber", speed:14});
+        return out;
+      },
+      _serialize: function(){ return this.state; },
+      _restore: function(s){
+        this._cursor=0; this._flash=[]; this._auto=[];
+        var st=freshState();
+        if(s && s.v===1){
+          st.done=Math.max(0, s.done|0); st.step=Math.max(0, s.step|0);
+          if(s.ev) for(var k in st.ev){ if(st.ev.hasOwnProperty(k)) st.ev[k]=Math.max(0, +s.ev[k]||0); }
+          if(typeof s.wireCur==="string") st.wireCur=s.wireCur;
+          st.lastDailyDay = (typeof s.lastDailyDay==="number") ? s.lastDailyDay : -1;
+          if(s.cur && s.cur.id) st.cur=s.cur;
+          if(s.earned) st.earned=s.earned;
+        }
+        this.state=st;
+      },
+      // A run saved before ORDERS existed: skip the scripted orders it has already done
+      // (they count toward READINESS but pay nothing), then carry on from there.
+      _migrate: function(){
+        this._restore(null);
+        var st=this.state;
+        while(st.step<ORDERS_SCRIPT.length){
+          var ok=false; try{ ok=!!ORDERS_SCRIPT[st.step].legacy(); }catch(e){}
+          if(!ok) break;
+          st.step++; st.done++;
+        }
+        if(st.step===ORDERS_SCRIPT.length) st.lastDailyDay=ordersDayIdx();
+        st.cur=null;
+      },
+      _reset: function(){ this._restore(null); }
+    };
+    return api;
+  })();
+  // UI glue (one call per surface).
+  function ordersHubInto(out, at){ try{ var l=ORDERS.hubLines(); if(l.length){ l.push({t:"", instant:true}); Array.prototype.splice.apply(out, [at,0].concat(l)); } }catch(e){} }
+  function ordersFlashInto(seq, at){
+    try{
+      if(!ordersLive()) return;
+      ORDERS.check();
+      var f=ORDERS.takeFlash().map(function(t){ return {t:t, cls:"saTerm-bright", speed:0}; });
+      if(f.length) Array.prototype.splice.apply(seq, [(at==null?seq.length:at),0].concat(f));
+    }catch(e){}
+  }
+  function ordersReportInto(out){ try{ var l=ORDERS.reportLines(); for(var i=0;i<l.length;i++) out.push(l[i]); }catch(e){} }
+  function ordersScreen(){
+    ORDERS.check();
+    var c=ORDERS.current(), a=ORDERS.autos(), n=ORDERS.nextUnlock();
+    var seq=[
+      {t:"", instant:true},
+      {t:"// STANDING ORDERS //   DAY "+ordersDayNo()+" IN THE BUNKER", cls:"saTerm-amber", speed:0},
+      {t:"-------------------------------------------------", cls:"saTerm-dim", instant:true}
+    ];
+    ORDERS.takeFlash().forEach(function(t){ seq.push({t:t, cls:"saTerm-bright", speed:0}); });
+    seq.push({t:ORDERS.orderLine(), cls:"saTerm-amber", speed:0});
+    seq.push({t:"READINESS "+ORDERS.readiness()+" \u00b7 "+ORDERS.progress()+"/"+ORDERS_PER_LEVEL+" to next \u00b7 "+ORDERS.state.done+" order"+(ORDERS.state.done===1?"":"s")+" completed", cls:"saTerm-dim", speed:0});
+    seq.push({t:"-------------------------------------------------", cls:"saTerm-dim", instant:true});
+    seq.push({t:"AUTOMATION (runs when you come back)", cls:"saTerm-bright", speed:0});
+    ORDERS_UNLOCKS.forEach(function(U){
+      var on=a[U.id];
+      seq.push({t:"  "+(on?"ON     ":"LOCKED ")+(U.name+"              ").slice(0,13)+" "+U.what+(on?"":" (READINESS "+U.level+")"), cls:on?"saTerm-bright":"saTerm-dim", speed:0});
+    });
+    seq.push({t:n ? ("NEXT UNLOCK at READINESS "+n.level+": "+n.name) : "All automations unlocked. Orders keep coming.", cls:"saTerm-amber", speed:0});
+    seq.push({t:"Orders never expire. There is no streak to lose.", cls:"saTerm-dim", speed:0});
+    return runSeq(seq).then(function(){ return hold(); }).then(backToMenu);
+  }
+  /* ORDERS_V1_END ===================================================== */
+
+
   /* HOME_NODE_V1_START ==================================================
      Home / sleep bunker (2026-09-07). Second answering node in the mesh.
 
@@ -32108,7 +32481,9 @@ var SA_TUT_AVATARS = {
       }));
       // LOCAL_ECONOMY_V1: economy state persists under its own key so v1 can ship
       // without a bunker-save schema bump.
+      try{ ORDERS.check(); }catch(e){}   // ORDERS_V1: grant any reward before the economy is written
       try{ localStorage.setItem(ECON_SAVE_KEY, JSON.stringify(ECON._serialize())); }catch(e){}
+      try{ localStorage.setItem(ORDERS_SAVE_KEY, JSON.stringify(ORDERS._serialize())); }catch(e){} // ORDERS_V1
       // HOME_NODE_V1: sleep state rides on the ECON save envelope under a distinct key.
       try{
         var h = HOME._serialize();
@@ -32134,6 +32509,7 @@ var SA_TUT_AVATARS = {
     // is cleared (death, fresh new game) the economy resets so nothing carries between runs.
     try{ localStorage.removeItem(ECON_SAVE_KEY); }catch(e){}
     try{ ECON._reset(); }catch(e){}
+    try{ localStorage.removeItem(ORDERS_SAVE_KEY); ORDERS._reset(); }catch(e){} // ORDERS_V1: same lifecycle
     // HOME_NODE_V1: sleep never outlives the run that created it.
     try{ localStorage.removeItem("SA_HOME_STATE_V1"); }catch(e){}
     try{ HOME._reset(); }catch(e){}
@@ -32183,6 +32559,11 @@ var SA_TUT_AVATARS = {
       var eraw = localStorage.getItem(ECON_SAVE_KEY);
       if(eraw){ ECON._restore(JSON.parse(eraw)); }
     }catch(e){}
+    // ORDERS_V1: rehydrate orders; a save from before ORDERS skips what it already did.
+    try{
+      var oraw = localStorage.getItem(ORDERS_SAVE_KEY);
+      if(oraw) ORDERS._restore(JSON.parse(oraw)); else ORDERS._migrate();
+    }catch(e){ try{ ORDERS._reset(); }catch(_){} }
     // HOME_NODE_V1: rehydrate sleep state.
     try{
       var hraw = localStorage.getItem("SA_HOME_STATE_V1");
@@ -32209,6 +32590,7 @@ var SA_TUT_AVATARS = {
       try{ died = advanceOffline(gap); }
       finally{ simSilent=false; }
     }
+    if(!died){ try{ ORDERS.onRestore(); }catch(e){} }   // ORDERS_V1: unlocked chores run on return
     lastTickTs = Date.now();                // the gap is now accounted for — don't let the
                                             // live tick bill it a second time
     awaySecsAtResume = gap;
@@ -32221,6 +32603,7 @@ var SA_TUT_AVATARS = {
     out.push({t:"// SESSION RESTORED — NODE 7 //   DAY "+econDays()+" IN THE BUNKER", cls:"saTerm-amber", speed:26});
     if(res.frozen){
       out.push({t:"The bunker held while you led the nation. No drift.", cls:"saTerm-dim", speed:22});
+      ordersReportInto(out); // ORDERS_V1
       return out;
     }
     out.push({t:"You were away "+fmtAway(res.away)+". The bunker was not.", cls:"saTerm-dim", speed:22});
@@ -32247,22 +32630,15 @@ var SA_TUT_AVATARS = {
   }
   function appendOfflineIdleLines(out){ // IDLE_DAILY_V1: at most 3 lines summarizing away earnings & next step
     var totals = (typeof ECON!=="undefined" && typeof ECON.pendingTotals==="function") ? ECON.pendingTotals() : null;
-    var divStr = fmtCurrencyMap(totals);
+    var divStr = econHasDividend() ? fmtCurrencyMap(totals) : ""; // a few seconds' worth is not a dividend
     var wireOk = econWireReady();
     var anyBlown = FUSE_ORDER.some(function(k){ return FUSE[k].lit < 4; });
     if(divStr) out.push({t:"MARKETS: dividends waiting: "+divStr, cls:"saTerm-bright", speed:14});
     if(wireOk) out.push({t:"VAULT WIRE: ready", cls:"saTerm-bright", speed:14});
-    if(divStr && anyBlown){
-      out.push({t:"NEXT: [2] BANK > [M] collect, replace the blown fuse, invest the rest.", cls:"saTerm-amber", speed:14});
-    } else if(divStr){
-      out.push({t:"NEXT: [2] BANK > [M] collect dividends and invest.", cls:"saTerm-amber", speed:14});
-    } else if(wireOk && anyBlown){
-      out.push({t:"NEXT: [2] BANK > [V] claim daily wire, then [M] buy a fuse.", cls:"saTerm-amber", speed:14});
-    } else if(wireOk){
-      out.push({t:"NEXT: [2] BANK > [V] claim daily wire, then [M] invest.", cls:"saTerm-amber", speed:14});
-    } else if(anyBlown){
-      out.push({t:"NEXT: [2] BANK > [M] check markets for fuses and dividends.", cls:"saTerm-amber", speed:14});
+    if(divStr || wireOk || anyBlown){
+      out.push({t:"NEXT: [T] TODAY \u2014 collect, repair, invest.", cls:"saTerm-amber", speed:14}); // TODAY_V1
     }
+    ordersReportInto(out); // ORDERS_V1: chores done on return, celebrations, current order
   }
 
   // Save on the way out. pagehide is the reliable one on mobile; the others are belt-and-braces.
@@ -32356,7 +32732,9 @@ var SA_TUT_AVATARS = {
   }
   function myBal(cur){ if(cur==="BTC"||cur==="GEARS"||cur==="USD") return ME[cur]||0; return (ME.FX&&ME.FX[cur])||0; }
 
-  var term, screen, form, input, promptEl, disc, touchHint;
+  var term, screen, bar, form, input, promptEl, disc, touchHint;
+  var tapScreenEpoch = 0, tapPromptEpoch = 0; // TAP_CONTROLS_V1: scope live tap targets to active screen/prompt
+  var lastPointerType = ""; // TAP_CONTROLS_V1: shared so askInput avoids popping mobile keyboard after taps
   // ---- persistent real-time clock (terminal chrome, ticks live, independent of page content) ----
   var saClockEl=null, saClockTimer=null;
   function renderClock(){
@@ -32385,12 +32763,18 @@ var SA_TUT_AVATARS = {
   }
   function addLine(cls){
     var p=document.createElement("div"); p.className="saTerm-line"+(cls?(" "+cls):"");
+    p._saScreenEpoch = tapScreenEpoch; p._saPromptEpoch = tapPromptEpoch; // TAP_CONTROLS_V1
     screen.appendChild(p); return p;
   }
   function scrollEnd(){ screen.scrollTop = screen.scrollHeight; }
   // Wipe the screen buffer so the next view fills a FRESH screen (real-PC feel, no endless scroll).
   // Call at the top of a page-render (fuse panel, controls, mail, etc.) \u2014 NOT mid-page.
-  function clearScreen(){ screen.innerHTML=""; panelLineEls=[]; try{ screen.classList.remove("saTerm-compact"); }catch(e){} } // v8.87: drop compact mode on genuine fresh entry
+  function clearScreen(){
+    tapScreenEpoch++; tapPromptEpoch++; // TAP_CONTROLS_V1
+    clearTapControls();
+    screen.innerHTML=""; panelLineEls=[];
+    try{ screen.classList.remove("saTerm-compact"); }catch(e){} // v8.87: drop compact mode on genuine fresh entry
+  }
 
   // type one line char-by-char; returns a promise
   /* READABILITY_V1 (2026-08-03): `speed` is MILLISECONDS PER CHARACTER \u2014 lower is
@@ -32427,6 +32811,7 @@ var SA_TUT_AVATARS = {
     var speed = (emergencyRender || opts.speed === 0 || skipTyping) ? 0 : Math.max(Math.round((opts.speed||16)*TYPE_SCALE), TYPE_FLOOR);
     return new Promise(function(res){
       var p=addLine(cls); var i=0; var raw=String(text);
+      p._saRawText = raw; p._saAllowFmt = !!allowFmt; // TAP_CONTROLS_V1
       if(opts.instant || speed===0){ p.innerHTML = allowFmt?fmt(raw):esc(raw); scrollEnd(); return res(); }
       var done=false, timer=null;
       function finish(){
@@ -32473,7 +32858,379 @@ var SA_TUT_AVATARS = {
   }
   function blank(n){ n=n||1; for(var i=0;i<n;i++) addLine().innerHTML="&nbsp;"; scrollEnd(); }
 
+  // ---- TAP_CONTROLS_V1: generic one-finger tap controls -------------------
+  // Driven purely by printed option lines ("[X] label") and the active prompt spec.
+  var liveOptButtons = []; // currently active inline option elements
+  var inlineKeys = {};     // keys that have a live inline option on screen (so the desktop bar need not repeat them)
+  var liveSecretEls = [];  // printed secrets (the memo's two words, the recalled bunker key) that can be tapped instead of typed
+  function bindSecret(el, value, label){
+    if(!el) return;
+    el._saSecretValue = value;
+    try{
+      el.classList.add("saTerm-secret-live");
+      el.setAttribute("role","button"); el.setAttribute("tabindex","-1");
+      el.setAttribute("aria-label", label); el.removeAttribute("aria-disabled");
+    }catch(e){}
+    if(!el._saSecretBound && el.addEventListener){
+      el._saSecretBound = true;
+      el.addEventListener("click", function(ev){
+        if(!el.classList || !el.classList.contains("saTerm-secret-live")) return; // retired with its prompt
+        if(ev){ ev.preventDefault(); ev.stopPropagation(); }
+        if(busy) return;
+        submitChoice(el._saSecretValue);
+      }, false);
+    }
+    liveSecretEls.push(el);
+  }
+  // One-finger play for the two typed secrets. Both are already printed on the screen at the
+  // moment they are asked for; tapping the printed words enters them. Typing still works.
+  function armSecretTaps(m){
+    if(!screen || !screen.children) return;
+    var kids = screen.children, i, el;
+    if(m === "password"){
+      var keys = screen.querySelectorAll ? screen.querySelectorAll(".saTerm-key") : [];
+      for(i=keys.length-1;i>=0;i--){
+        if(/^\[START AGAIN\]$/.test((keys[i].textContent||"").trim())){ bindSecret(keys[i], "START AGAIN", "Enter the password: START AGAIN"); break; }
+      }
+    } else if(m === "bunkerpass"){
+      for(i=kids.length-1;i>=0;i--){
+        el = kids[i];
+        if(!el || el._saAllowFmt) continue;
+        var raw = (el._saRawText != null) ? el._saRawText : (el.textContent || "");
+        var km = /AZTEC-[A-Z0-9]{4}/.exec(raw);
+        if(!km) continue;
+        el.innerHTML = "";
+        el.appendChild(document.createTextNode(raw.slice(0, km.index)));
+        var sp = document.createElement("span"); sp.textContent = km[0];
+        el.appendChild(sp);
+        el.appendChild(document.createTextNode(raw.slice(km.index + km[0].length)));
+        bindSecret(sp, km[0], "Enter the bunker key " + km[0]);
+        break;
+      }
+    }
+  }
+  var DEFAULT_KEY_LABELS = { Y:"YES", N:"NO", X:"CANCEL", B:"BACK" };
+
+
+  function extractShortLabel(after){
+    var s = String(after||"").replace(/^\s+/, "");
+    s = s.replace(/^[\u2605\u26a0\u271a\u25cf\u25cb\u25b8\u2192]+\s*/, "");
+    s = s.split(/\s{2,}|\s+[\u2014\u2013\u00b7]\s*|\s*\.{2,}\s*|\s+\.\s+|\s*\(|\s*[\u2588\u2591\u2592\u2593]/)[0] || "";
+    s = s.replace(/[:.\-\u2013\u2014\u00b7\s]+$/, "").trim();
+    if(s.length > 22) s = s.slice(0, 21).trim() + "\u2026";
+    return s;
+  }
+
+  // Parse a printed terminal line into option tokens: [{ key, label, start, end, text }]
+  function parseLineOptions(lineText){
+    var raw = String(lineText||"");
+    if(!raw || raw.indexOf("[") < 0) return [];
+    var re = /(^|\s)\[([A-Za-z0-9]{1,3})\](?=\s+\S)/g;
+    var hits = [], m;
+    while((m = re.exec(raw)) !== null){
+      var brStart = m.index + m[1].length;
+      if(brStart > 0 && raw.charAt(brStart - 1) === "[") continue; // ignore [[PASSWORD]]
+      hits.push({ key: m[2].toUpperCase(), start: brStart, afterIdx: m.index + m[0].length });
+    }
+    var out = [];
+    for(var i=0;i<hits.length;i++){
+      var h = hits[i];
+      var nextStart = (i + 1 < hits.length) ? hits[i+1].start : raw.length;
+      var seg = raw.slice(h.start, nextStart).replace(/\s+$/, "");
+      var after = raw.slice(h.afterIdx, h.start + seg.length);
+      var lbl = extractShortLabel(after);
+      out.push({ key: h.key, label: lbl, start: h.start, end: h.start + seg.length, text: seg });
+    }
+    return out;
+  }
+
+  // Parse a prompt string into ordered choices: [{ key, label }]
+  function parsePromptSpec(promptText){
+    var s = String(promptText||"");
+    var out = [], seen = {};
+    function pushKey(k, lbl){
+      k = String(k||"").trim().toUpperCase();
+      if(!k || k.length > 3) return;
+      lbl = lbl ? String(lbl).replace(/\s+/g, " ").replace(/[>\s]+$/, "").trim().toUpperCase() : "";
+      if(seen[k]){
+        if(lbl && !seen[k].label) seen[k].label = lbl;
+        return;
+      }
+      var item = { key: k, label: lbl };
+      seen[k] = item;
+      out.push(item);
+    }
+    // 1. Bracketed specs: [1-6 / S], [P1-P3 / 1-5 / B], [Y/N / 1-3], [B=back], [D] DELETE, [K] = recall key
+    var brRe = /\[([^\]]+)\]/g, m;
+    while((m = brRe.exec(s)) !== null){
+      var inner = m[1].trim();
+      var after = s.slice(m.index + m[0].length);
+      var parts = inner.split(/\s*[/,]\s*/);
+      var isSingle = (parts.length === 1);
+      for(var i=0;i<parts.length;i++){
+        var part = parts[i].trim();
+        if(!part) continue;
+        var rng = /^([A-Za-z]*)(\d+)\s*[\-\u2013]\s*([A-Za-z]*)(\d+)$/.exec(part);
+        if(rng){
+          var p1 = rng[1].toUpperCase(), p2 = rng[3].toUpperCase();
+          var a = parseInt(rng[2], 10), b = parseInt(rng[4], 10);
+          if((!p2 || p1 === p2) && a <= b && (b - a) <= 20){
+            for(var n=a; n<=b; n++) pushKey(p1 + String(n), "");
+          }
+          continue;
+        }
+        var eq = /^([A-Za-z0-9]{1,3})\s*=\s*(.+)$/.exec(part);
+        if(eq){ pushKey(eq[1], eq[2]); continue; }
+        if(/^[A-Za-z0-9]{1,3}$/.test(part)){
+          var lbl = "";
+          if(isSingle){
+            var eqAfter = /^\s*=\s*([^/)\]>]+)/.exec(after);
+            if(eqAfter){
+              lbl = eqAfter[1];
+            } else {
+              var wordAfter = /^\s+([A-Za-z][A-Za-z0-9 _\-]{0,20})/.exec(after);
+              if(wordAfter) lbl = wordAfter[1];
+            }
+          }
+          pushKey(part, lbl);
+        }
+      }
+    }
+    // 2. Parenthesized key=label outside brackets: (X=cancel), (B = back)
+    var parRe = /\(([^)]+)\)/g, pm;
+    while((pm = parRe.exec(s)) !== null){
+      if(pm[1].indexOf("[") >= 0) continue; // already handled above
+      var pparts = pm[1].split(/\s*[/,]\s*/);
+      for(var j=0;j<pparts.length;j++){
+        var peq = /^\s*([A-Za-z0-9]{1,3})\s*=\s*(.+?)\s*$/.exec(pparts[j]);
+        if(peq) pushKey(peq[1], peq[2]);
+      }
+    }
+    return out;
+  }
+
+  function isCoarseTouch(){
+    if(lastPointerType === "touch") return true;
+    try{ return !!(window.matchMedia && window.matchMedia("(hover:none) and (pointer:coarse)").matches); }catch(e){ return false; }
+  }
+
+  function fmtChipAmt(n){
+    if(!isFinite(n) || n <= 0) return "";
+    if(n >= 100) return String(Math.floor(n));
+    var r = Math.floor(n * 100) / 100;
+    return r > 0 ? String(r) : "";
+  }
+
+  function clearTapControls(){
+    for(var i=0;i<liveOptButtons.length;i++){
+      var btn = liveOptButtons[i];
+      try{
+        btn.disabled = true;
+        btn.setAttribute("aria-disabled", "true");
+        btn.setAttribute("tabindex", "-1");
+        if(btn.classList) btn.classList.remove("saTerm-opt-live");
+      }catch(e){}
+    }
+    liveOptButtons = [];
+    inlineKeys = {};
+    for(var j=0;j<liveSecretEls.length;j++){
+      try{ liveSecretEls[j].classList.remove("saTerm-secret-live"); liveSecretEls[j].setAttribute("aria-disabled","true"); }catch(e){}
+    }
+    liveSecretEls = [];
+    if(bar){ bar.innerHTML = ""; bar.style.display = "none"; }
+  }
+
+  function decorateLineOptions(el, tokens, liveSet){
+    if(!el || !tokens || !tokens.length || typeof document.createTextNode !== "function") return;
+    var raw = (el._saRawText != null) ? el._saRawText : (el.textContent || "");
+    el.innerHTML = "";
+    var cursor = 0;
+    var liveToks = tokens.filter(function(t){ return !!liveSet[t.key]; });
+    var solo = (liveToks.length === 1 && /^\s*$/.test(raw.slice(0, liveToks[0].start)) && liveToks[0].end >= raw.replace(/\s+$/, "").length);
+    if(solo){
+      // same indent as before (monospace: 1ch = one space), but as padding instead of text
+      try{ el.style.paddingLeft = liveToks[0].start + "ch"; }catch(e){}
+      cursor = liveToks[0].start;
+    }
+    for(var i=0;i<tokens.length;i++){
+      var tok = tokens[i];
+      if(!liveSet[tok.key]) continue;
+      if(tok.start > cursor){
+        el.appendChild(document.createTextNode(raw.slice(cursor, tok.start)));
+      }
+      var btn = document.createElement("span"); // a span keeps the line's exact layout; role=button keeps it accessible
+      if(btn.setAttribute){ btn.setAttribute("role", "button"); btn.setAttribute("tabindex", "-1"); }
+      btn.className = "saTerm-opt saTerm-opt-live" + (solo ? " saTerm-opt-solo" : "");
+      btn.textContent = tok.text;
+      if(btn.setAttribute){
+        btn.setAttribute("data-sa-key", tok.key);
+        btn.setAttribute("aria-label", tok.label ? (tok.key + ": " + tok.label) : ("Select " + tok.key));
+      }
+      if(btn.addEventListener){
+        (function(keyVal){
+          btn.addEventListener("click", function(ev){
+            if(ev){ ev.preventDefault(); ev.stopPropagation(); }
+            if(busy) return;
+            submitChoice(keyVal);
+          }, false);
+        })(tok.key);
+      }
+      el.appendChild(btn);
+      liveOptButtons.push(btn);
+      inlineKeys[tok.key] = true;
+      cursor = tok.end;
+    }
+    if(cursor < raw.length){
+      el.appendChild(document.createTextNode(raw.slice(cursor)));
+    }
+  }
+
+  function makeBarChip(text, ariaLabel, onClickFn, extraCls){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "saTerm-chip" + (extraCls ? (" " + extraCls) : "");
+    b.textContent = text;
+    if(b.setAttribute) b.setAttribute("aria-label", ariaLabel || text);
+    if(b.addEventListener){
+      b.addEventListener("click", function(ev){
+        if(ev){ ev.preventDefault(); ev.stopPropagation(); }
+        if(busy) return;
+        onClickFn();
+      }, false);
+    }
+    return b;
+  }
+
+  function renderTapControls(promptSym, opts){
+    clearTapControls();
+    var m = (opts && opts.mode) || mode || "input";
+    var specs = parsePromptSpec(promptSym);
+    // Filter out hidden hub option [5] PROCEED once a door is chosen
+    if(m === "hub" && typeof doorChosen === "function" && doorChosen()){
+      specs = specs.filter(function(sp){ return sp.key !== "5"; });
+    }
+    var liveSet = {};
+    for(var i=0;i<specs.length;i++) liveSet[specs[i].key] = true;
+
+    // Scan printed lines in current screenEpoch to find option tokens & screen labels
+    var labelMap = {};
+    if(screen && screen.children && specs.length){
+      var kids = screen.children;
+      var targetEpoch = tapPromptEpoch;
+      var matched = [];
+      // First pass: lines from the current prompt epoch
+      for(var a=0;a<kids.length;a++){
+        var el = kids[a];
+        if(!el || el._saScreenEpoch !== tapScreenEpoch || el._saPromptEpoch !== targetEpoch || el._saAllowFmt) continue;
+        var raw = (el._saRawText != null) ? el._saRawText : (el.textContent || "");
+        var toks = parseLineOptions(raw).filter(function(t){ return !!liveSet[t.key]; });
+        if(toks.length){ el._saOwnerMode = m; matched.push({ el: el, toks: toks }); }
+      }
+      // Sub-prompt / error-reprompt fallback: walk back to most recent matching epoch in same screen
+      if(!matched.length){
+        var bestEpoch = -1;
+        for(var b=kids.length-1;b>=0;b--){
+          var el2 = kids[b];
+          if(!el2 || el2._saScreenEpoch !== tapScreenEpoch || el2._saAllowFmt) continue;
+          if(bestEpoch >= 0 && el2._saPromptEpoch < bestEpoch) break;
+          var raw2 = (el2._saRawText != null) ? el2._saRawText : (el2.textContent || "");
+          // Older lines are reused only (a) when the same menu is asked again after a bad entry, or
+          // (b) for numbered rows a sub-prompt picks from (MOVE FROM [1-6] reuses the fuse rows).
+          // A leftover "[B] BACK" from the previous menu must not stay live under a different prompt.
+          var sameMenu = (el2._saOwnerMode === m);
+          var toks2 = parseLineOptions(raw2).filter(function(t){ return !!liveSet[t.key] && (sameMenu || /^\d+$/.test(t.key)); });
+          if(toks2.length){
+            bestEpoch = el2._saPromptEpoch;
+            matched.unshift({ el: el2, toks: toks2 });
+          }
+        }
+      }
+      for(var c=0;c<matched.length;c++){
+        var row = matched[c];
+        for(var t=0;t<row.toks.length;t++){
+          var tk = row.toks[t];
+          if(tk.label && !labelMap[tk.key]) labelMap[tk.key] = tk.label;
+        }
+        // Only menu-style lines (the line starts with its first option) become tap targets. Options
+        // named inside a sentence or a route ("Check [6] BUNKER NETWORK > [1] LOCAL") stay plain text:
+        // they would repeat a choice, or name a key that means something else on this screen.
+        var rawRow = (row.el._saRawText != null) ? row.el._saRawText : (row.el.textContent || "");
+        if(!/^\s*$/.test(rawRow.slice(0, row.toks[0].start))) continue;
+        decorateLineOptions(row.el, row.toks, liveSet);
+      }
+    }
+
+    try{ armSecretTaps(m); }catch(e){}
+    if(!bar) return;
+    var count = 0;
+
+    // Hold mode: one prominent CONTINUE button
+    if(m === "hold"){
+      bar.appendChild(makeBarChip("CONTINUE", "Continue", function(){
+        try{ if(window.saTermSfx){ window.saTermSfx.unlock(); window.saTermSfx.enter(); } }catch(e){}
+        onHold();
+      }, "saTerm-chip-hold"));
+      bar.style.display = "flex";
+      return;
+    }
+
+    // Amount prompts: 25%, 50%, ALL quick-pick chips when max is known
+    if(m === "marketReinvest" || m === "vaultAmt"){
+      var maxAmt = 0;
+      try{
+        if(m === "marketReinvest" && typeof ECON !== "undefined" && mSel){
+          var mk = ECON.marketById(mSel);
+          if(mk) maxAmt = ECON.wallet[mk.currency] || 0;
+        } else if(m === "vaultAmt" && vSel && vCur && vSel[vCur] > 0){
+          maxAmt = vSel[vCur] * (vCeil || 0.10);
+        }
+      }catch(e){ maxAmt = 0; }
+      if(maxAmt > 0){
+        var pcts = [{ lbl:"25%", f:0.25 }, { lbl:"50%", f:0.50 }, { lbl:"ALL", f:1.0 }];
+        for(var p=0;p<pcts.length;p++){
+          var valStr = fmtChipAmt(maxAmt * pcts[p].f);
+          if(!valStr) continue;
+          (function(lbl, vStr){
+            bar.appendChild(makeBarChip(lbl, lbl + " (" + vStr + ")", function(){ submitChoice(vStr); }));
+            count++;
+          })(pcts[p].lbl, valStr);
+        }
+      }
+    }
+
+    // Operator name prompt: empty allowed -> offer ANONYMOUS button
+    if(m === "name"){
+      bar.appendChild(makeBarChip("ANONYMOUS", "Continue as anonymous", function(){ submitChoice(""); }));
+      count++;
+    }
+
+    // Standard choices & helper keys parsed from the prompt spec
+    for(var sIdx=0;sIdx<specs.length;sIdx++){
+      if(inlineKeys[specs[sIdx].key]) continue; // the menu line itself is the button (a big row on touch screens); never show a choice twice
+      (function(sp){
+        var lbl = labelMap[sp.key] || sp.label || DEFAULT_KEY_LABELS[sp.key] || "";
+        var text = lbl ? (sp.key + " \u00b7 " + lbl) : sp.key;
+        var aria = lbl ? (sp.key + ": " + lbl) : ("Select " + sp.key);
+        bar.appendChild(makeBarChip(text, aria, function(){ submitChoice(sp.key); }));
+        count++;
+      })(specs[sIdx]);
+    }
+
+    bar.style.display = count > 0 ? "flex" : "none";
+  }
+
   // ---- input line ---------------------------------------------------------
+  // When a menu is taller than the screen (phones: every option is a 44px row), show it from its
+  // first option down instead of from the bottom up, so the top choices are not scrolled away.
+  function settleScroll(){
+    scrollEnd();
+    try{
+      if(!liveOptButtons.length || !screen.getBoundingClientRect) return;
+      var first=liveOptButtons[0], line=(first.closest && first.closest(".saTerm-line")) || first;
+      var sr=screen.getBoundingClientRect(), lr=line.getBoundingClientRect();
+      if(lr.top < sr.top) screen.scrollTop -= (sr.top - lr.top) + 6;
+    }catch(e){}
+  }
   function askInput(promptSym, opts){
     opts=opts||{};
     skipTyping=false;   // TERMINAL_PACING_V1: a skip lasts until the next prompt
@@ -32484,15 +33241,19 @@ var SA_TUT_AVATARS = {
     var isHold = (opts.mode==="hold");
     if(form && form.classList) form.classList.toggle("saTerm-hold-mode", isHold);
     if(touchHint) touchHint.textContent = isHold ? "tap to continue" : "tap to type";
+    mode = opts.mode||"input";
+    renderTapControls(promptSym, opts); // TAP_CONTROLS_V1: activate inline options + build choice bar
     form.style.display="flex";
     // MOBILE_PROMPT_SCROLL_V1 (2026-10-03): showing the prompt shrinks the screen, which hid
     // the last menu lines (e.g. [5] and [6] on the hub) on phones. Re-scroll once it is shown.
-    scrollEnd(); try{ requestAnimationFrame(scrollEnd); }catch(e){}
-    input.focus();
-    mode = opts.mode||"input";
+    settleScroll(); try{ requestAnimationFrame(settleScroll); }catch(e){}
+    // TAP_CONTROLS_V1: do not auto-focus on coarse touch devices or hold mode (avoids popping phone keyboard)
+    if(!isHold && !isCoarseTouch()) input.focus();
     input.setAttribute("maxlength", opts.maxlength||40);
   }
   function hideInput(){
+    tapPromptEpoch++; // TAP_CONTROLS_V1: retire previous screen's tap targets
+    clearTapControls();
     form.style.display="none";
     // FRICTION_FIX_V1: blur & disable input while hidden so skip keys cannot leak into it.
     if(input){ if(input.blur) input.blur(); input.disabled=true; }
@@ -32722,8 +33483,8 @@ var SA_TUT_AVATARS = {
       {t:"-------------------------------------------------", cls:"saTerm-dim", instant:true}
     ].concat(foreignReserveLines()).concat([
       {t:"", instant:true},
-      {t:"  [V] NATIONAL VAULTS", cls:"saTerm-flash", speed:5},
-      {t:"  [M] NEW MARKETS \u2014 fuse economy", cls:"saTerm-flash", speed:5},
+      {t:"  [V] NATIONAL VAULTS", cls:"saTerm-attn", speed:5},
+      {t:"  [M] NEW MARKETS \u2014 fuse economy", cls:"saTerm-attn", speed:5},
       {t:"  [B] BACK", cls:"saTerm-menukey", speed:5}
     ]);
   }
@@ -32734,8 +33495,8 @@ var SA_TUT_AVATARS = {
       {t:"", instant:true},
       {t:"// BANK \u2014 PRIVATE HOLDINGS //", cls:"saTerm-amber", instant:true},
       {t:"-------------------------------------------------", cls:"saTerm-dim", instant:true},
-      {t:"  [V] NATIONAL VAULTS", cls:"saTerm-flash", instant:true},
-      {t:"  [M] NEW MARKETS \u2014 fuse economy", cls:"saTerm-flash", instant:true},
+      {t:"  [V] NATIONAL VAULTS", cls:"saTerm-attn", instant:true},
+      {t:"  [M] NEW MARKETS \u2014 fuse economy", cls:"saTerm-attn", instant:true},
       {t:"  [B] BACK", cls:"saTerm-menukey", instant:true}
     ];
   }
@@ -32760,6 +33521,7 @@ var SA_TUT_AVATARS = {
       {t:"Select a channel. Everything here is yours.", cls:"saTerm-dim", speed:8},
       {t:"", instant:true}
     ];
+    ordersHubInto(out, 4); // ORDERS_V1: current order + READINESS directly under the header (idle run only)
     // FRICTION_FIX_V1: visible threat cue above the menu while the hunt is live (no countdown).
     if(huntThreat()){
       out.push({t:(huntWarned ? HUNT_WARN_LINE : HUNT_CUE_LINE), cls:"saTerm-red", speed:0});
@@ -32768,7 +33530,11 @@ var SA_TUT_AVATARS = {
     return out;
   }
 
-  var HUB_PROMPT = "SELECT [1-6 / S] >"; // FRICTION_FIX_V1: [S] SOUND is a valid key too
+  // FRICTION_FIX_V1: [S] SOUND is a valid key too. TODAY_V1 + ORDERS_V1: [T] and [O] appear once the idle run is live.
+  function hubPrompt(){
+    var extra = (todayAvailable() ? "T / " : "") + (ordersLive() ? "O / " : "");
+    return "SELECT [" + extra + "1-6 / S] >";
+  }
   var HUNT_CUE_LINE = "\u26a0 PERIMETER SENSORS TRIPPED \u2014 movement inside the bunker. Check [6] BUNKER NETWORK."; // FRICTION_FIX_V1
   function printMenu(){
     return runSeq(hubMenuLines()).then(function(){
@@ -32776,12 +33542,15 @@ var SA_TUT_AVATARS = {
       var aegisLabel = unread>0 ? ("  [4] AEGIS \u2014 secure mail  (\u26a0 "+unread+" PRIORITY UNREAD)") : "  [4] AEGIS \u2014 secure mail";
       var bunkerLine = "  [6] BUNKER NETWORK \u2014 local mesh"+(huntThreat()?"   \u26a0 INTRUDER ALERT":""); // FRICTION_FIX_V1
       var bankTag = econHasDividend() ? "   \u271a DIVIDEND READY" : (econWireReady() ? "   \u271a WIRE READY" : ""); // IDLE_DAILY_V1
-      var lines=[
+      var lines=[];
+      if(todayAvailable()) lines.push("  [T] TODAY \u2014 collect, repair, invest"+(todayHasWork()?"   \u271a READY":"")); // TODAY_V1
+      if(ordersLive()) lines.push("  [O] ORDERS \u2014 standing orders & readiness"); // ORDERS_V1
+      lines.push(
         "  [1] HIERARCHY \u2014 the order of things",
         "  [2] BANK \u2014 private holdings & ledger"+bankTag,
         "  [3] DEPARTMENTS \u2014 global command channels",
         aegisLabel
-      ];
+      );
       // DOORS_ARE_ONE_TIME_V1: [5] PROCEED opens the memorandum, which leads to the
       // doors. Once a door is chosen the choice is made and the game IS that path, so
       // the gateway stops being offered. Showing it would imply the choice is re-openable.
@@ -32792,8 +33561,10 @@ var SA_TUT_AVATARS = {
       //  save-management command reads wrong on an in-fiction terminal. A persisted run
       //  ends the way the bunker ends it \u2014 you die, and death clears the save.)
       return lines.reduce(function(ch,l){
-        var isAegisUnread = (l.indexOf("AEGIS")>=0 && l.indexOf("UNREAD")>=0) || l.indexOf("INTRUDER ALERT")>=0 || l.indexOf("\u271a")>=0; // FRICTION_FIX_V1 + IDLE_DAILY_V1
-        return ch.then(function(){ return typeLine(l,{cls:isAegisUnread?"saTerm-flash":"saTerm-menukey",speed:5}); });
+        // CALM_ALERTS_V1: only the guard line (you can die) flashes. Mail and "READY" tags are a steady highlight.
+        var isGuard = l.indexOf("INTRUDER ALERT")>=0;
+        var isWaiting = (l.indexOf("AEGIS")>=0 && l.indexOf("UNREAD")>=0) || l.indexOf("\u271a")>=0; // FRICTION_FIX_V1 + IDLE_DAILY_V1
+        return ch.then(function(){ return typeLine(l,{cls:isGuard?"saTerm-flash":(isWaiting?"saTerm-attn":"saTerm-menukey"),speed:5}); });
       }, Promise.resolve());
     });
   }
@@ -32805,7 +33576,7 @@ var SA_TUT_AVATARS = {
       // FRICTION_FIX_V1: arm BEFORE the first print so the threat cue shows on the very first
       // hub (printing time is credited back, so this costs the player nothing).
       .then(function(){ armHunt(); return printMenu(); })
-      .then(function(){ busy=false; armHunt(); askInput(HUB_PROMPT, {mode:"hub", maxlength:2}); });
+      .then(function(){ busy=false; armHunt(); askInput(hubPrompt(), {mode:"hub", maxlength:2}); });
   }
 
   function departmentsList(){
@@ -32842,7 +33613,7 @@ var SA_TUT_AVATARS = {
       if(d.memo){
         var readMemo = !!d._memoRead;
         return typeLine("", {instant:true})
-          .then(function(){ return typeLine(readMemo?"  \u2709 EXECUTIVE MEMO \u2014 (read)":"  \u2709 1 EXECUTIVE MEMO \u2014 unread", {cls:readMemo?"saTerm-amber":"saTerm-flash", speed:5}); })
+          .then(function(){ return typeLine(readMemo?"  \u2709 EXECUTIVE MEMO \u2014 (read)":"  \u2709 1 EXECUTIVE MEMO \u2014 unread", {cls:readMemo?"saTerm-amber":"saTerm-attn", speed:5}); })
           .then(function(){ return typeLine("  [E] EXECUTIVE MEMO    [B] BACK", {cls:"saTerm-menukey", speed:4}); })
           .then(function(){ busy=false; askInput("CHANNEL [E / B] >", {mode:"deptview", maxlength:2}); });
       }
@@ -33224,7 +33995,7 @@ var SA_TUT_AVATARS = {
       {t:"", instant:true},
       {t:"// AEGIS \u2014 SECURE MAIL // operator: APEX ECHO", cls:"saTerm-amber", speed:8, instant:inst},
       {t:"=================================================", cls:"saTerm-dim", instant:true},
-      {t:(anyUnread?"\u26a0 ":"")+"PRIORITY \u2014 DEMANDS FROM ABOVE  (open = self-destruct 60s)", cls:(anyUnread?"saTerm-flash":"saTerm-amber"), speed:6, instant:inst}
+      {t:(anyUnread?"\u26a0 ":"")+"PRIORITY \u2014 DEMANDS FROM ABOVE  (open = self-destruct 60s)", cls:(anyUnread?"saTerm-attn":"saTerm-amber"), speed:6, instant:inst}
     ]; // FRICTION_FIX_V1: the two divider rules were dropped so [P1]-[P3] stay on screen above the long inbox
     // leaving the list detaches any email-view line refs; list will re-register its own.
     pLineEls={};
@@ -33241,7 +34012,7 @@ var SA_TUT_AVATARS = {
             .then(function(){ pLineEls[i]=screen.lastChild; ensurePriorityTimer(i); });
         }
         var opened=!!readP[i];
-        var cls=opened?"saTerm-amber":"saTerm-flash";
+        var cls=opened?"saTerm-amber":"saTerm-attn";
         var label="  [P"+(i+1)+"] "+m.from+"  \u2014  "+m.subj+(opened?"   (read)":"");
         return ch.then(function(){ return typeLine(label, {cls:cls, speed:3, instant:inst}); });
       }, Promise.resolve());
@@ -33373,7 +34144,7 @@ var SA_TUT_AVATARS = {
     if(!map) return "";
     var parts = [];
     for(var k in map){
-      if(Object.prototype.hasOwnProperty.call(map, k) && map[k]>0){
+      if(Object.prototype.hasOwnProperty.call(map, k) && Math.round(map[k]*100)/100>0){ // amounts that round to 0 are not worth a line
         parts.push(fmtMoney(map[k])+" "+k);
       }
     }
@@ -33409,6 +34180,7 @@ var SA_TUT_AVATARS = {
       head.push({t:"  SALVAGE: 1 fuse back in stock in "+fmtHM(restock), cls:"saTerm-amber", speed:0});
     }
     head.push({t:"-------------------------------------------------", cls:"saTerm-dim", instant:true});
+    ordersFlashInto(head, 2); // ORDERS_V1
     return runSeq(head).then(function(){
       return ECON.markets.reduce(function(ch, m, idx){
         return ch.then(function(){
@@ -33425,7 +34197,7 @@ var SA_TUT_AVATARS = {
       var hasDiv = econHasDividend();
       return runSeq([
         {t:"-------------------------------------------------", cls:"saTerm-dim", instant:true},
-        {t:"  [C] COLLECT ALL DIVIDENDS"+(hasDiv?"   \u271a READY":""), cls:hasDiv?"saTerm-flash":"saTerm-menukey", speed:0},
+        {t:"  [C] COLLECT ALL DIVIDENDS"+(hasDiv?"   \u271a READY":""), cls:hasDiv?"saTerm-attn":"saTerm-menukey", speed:0},
         {t:"  [V] CLAIM OLD-WORLD VAULT SEED (optional bonus, password-gated)", cls:"saTerm-menukey", speed:0},
         {t:"  [B] BACK", cls:"saTerm-menukey", speed:0}
       ]);
@@ -33505,11 +34277,12 @@ var SA_TUT_AVATARS = {
       {t:"-------------------------------------------------", cls:"saTerm-dim", instant:true},
       {t:"  [R] INVEST (move wallet money into this market to raise its daily dividend)", cls:"saTerm-menukey", speed:0},
       {t:"  [P] WITHDRAW (returns position plus anything waiting)", cls:"saTerm-menukey", speed:0},
-      {t:"  [C] COLLECT DIVIDEND", cls:(waiting>0?"saTerm-flash":"saTerm-menukey"), speed:0},
+      {t:"  [C] COLLECT DIVIDEND", cls:(waiting>0?"saTerm-attn":"saTerm-menukey"), speed:0},
       {t:"  [Y] BUY ONE FUSE", cls:"saTerm-menukey", speed:0},
       {t:"  [I] INSTALL A HELD FUSE", cls:"saTerm-menukey", speed:0},
       {t:"  [B] BACK", cls:"saTerm-menukey", speed:0}
     ];
+    ordersFlashInto(seq, 2); // ORDERS_V1
     return runSeq(seq).then(function(){
       busy=false; askInput("MARKET [R / P / C / Y / I / B] >", {mode:"market", maxlength:2});
     });
@@ -34074,7 +34847,7 @@ var SA_TUT_AVATARS = {
     // If the player is sitting at the hub, refresh so the new mail + unread state show immediately.
     try{ if(termActive && mode==="hub" && !busy){ hideInput(); busy=true;
       typeLine("", {instant:true})
-        .then(function(){ return typeLine("\u2709 INCOMING \u2014 AEGIS: Bunker Forensics have identified the assassins.", {cls:"saTerm-flash", speed:6}); })
+        .then(function(){ return typeLine("\u2709 INCOMING \u2014 AEGIS: Bunker Forensics have identified the assassins.", {cls:"saTerm-attn", speed:6}); })
         .then(function(){ return wait(600); })
         .then(backToMenu);
     } }catch(e){}
@@ -34174,7 +34947,209 @@ var SA_TUT_AVATARS = {
     flashMatriarch(showDeathOverlay);
   }
 
-  function backToMenu(){ return printMenu().then(function(){ busy=false; askInput(HUB_PROMPT, {mode:"hub", maxlength:2}); }); }
+  /* ======================= TODAY_V1: the one-screen daily visit =======================
+     Lesson taken from idle games: a visit is three steps \u2014 collect, spend, leave. Before
+     this screen the same visit was spread over BANK > MARKETS > one market > FUSE PANEL.
+     TODAY only calls the existing ECON actions; it adds no money and changes no rule. */
+  var TODAY_PROMPT = "TODAY [A / C / R / I / B] >";
+  function todayAvailable(){ return !!openingApplied && !bunkerFrozen && !deadRun; }
+  // Repair target: the life-support system closest to failing, then DEFENSE, POWER, COMMS.
+  function todayWeakest(){
+    var best=null, bestT=Infinity, i, k;
+    for(i=0;i<LETHAL.length;i++){
+      k=LETHAL[i]; if(FUSE[k].lit>=4) continue;
+      var t = (rem[k]===null) ? (1e12 + FUSE[k].lit) : rem[k];
+      if(t<bestT){ bestT=t; best=k; }
+    }
+    if(best) return best;
+    var rest=["defense","power","comms"];
+    for(i=0;i<rest.length;i++){ if(FUSE[rest[i]].lit<4) return rest[i]; }
+    return null;
+  }
+  // The market that can pay for one fuse with the most room to spare. Paying from the
+  // wallet is preferred; otherwise the shortfall is drawn out of that market's position.
+  function todayPickMarket(){
+    var best=null, bestScore=0;
+    ECON.markets.forEach(function(m){
+      var q=ECON.quote(m.id); if(!q || !(q.price>0)) return;
+      var w=ECON.wallet[m.currency]||0;
+      var have=w+Math.max(0,m.position||0)+Math.max(0,m.pending||0);
+      if(have<q.price) return;
+      var score=(w>=q.price?1000:0)+have/q.price;
+      if(score>bestScore){ bestScore=score; best=m; }
+    });
+    return best;
+  }
+  function todayRepairOne(){
+    var key=todayWeakest(); if(!key) return {ok:false, why:"full"};
+    var note="";
+    if(ECON.inventory.heldByPlayer<=0){
+      if(ECON.inventory.availableStock<=0) return {ok:false, why:"stock"};
+      var m=todayPickMarket(); if(!m) return {ok:false, why:"funds"};
+      var q=ECON.quote(m.id), posBefore=Math.max(0,m.position||0), drew=false;
+      if((ECON.wallet[m.currency]||0)<q.price){ ECON.payout(m.id); drew=true; }
+      if(!ECON.buyFuse(m.id)){ if(drew && posBefore>0) ECON.reinvest(m.id, Math.min(posBefore, ECON.wallet[m.currency]||0)); return {ok:false, why:"funds"}; }
+      if(drew){
+        var back=Math.min(posBefore, ECON.wallet[m.currency]||0);
+        if(back>0) ECON.reinvest(m.id, back);
+        note=" (drew "+fmtMoney(Math.max(0,posBefore-back))+" "+m.currency+" out of "+m.label+")";
+      }
+      note="bought for "+fmtMoney(q.price)+" "+m.currency+note;
+    } else {
+      note="used a fuse you were holding";
+    }
+    if(!ECON.installFuse(key)) return {ok:false, why:"install"};
+    return {ok:true, key:key, note:note};
+  }
+  function todayDust(cur){ return Math.max(0.01, (ECON_FUSE_BASE[cur]||1)*0.01); } // under 1% of a fuse is not worth a line
+  function todaySpare(){ // wallet money not yet working in a market
+    var out={};
+    ECON.markets.forEach(function(m){ var w=ECON.wallet[m.currency]||0; if(w>=todayDust(m.currency)) out[m.currency]=w; });
+    return out;
+  }
+  function todayInvestSpare(){
+    var out={};
+    ECON.markets.forEach(function(m){
+      var w=ECON.wallet[m.currency]||0;
+      if(w>=todayDust(m.currency) && ECON.reinvest(m.id, w)) out[m.currency]=w;
+    });
+    return out;
+  }
+  function todayYield(){
+    var out={};
+    ECON.markets.forEach(function(m){ var y=ECON.dailyYield(m.id); if(y>0) out[m.currency]=(out[m.currency]||0)+y; });
+    return out;
+  }
+  function todayBucketEta(){ // seconds until the slowest working bucket is full; -1 if nothing is invested
+    var worst=-1;
+    ECON.markets.forEach(function(m){
+      if(!(m.position>0)) return;
+      var left=(1-ECON.dividendFill(m.id))*86400;
+      if(left>worst) worst=left;
+    });
+    return worst;
+  }
+  function todayCanRepair(){
+    if(!todayWeakest()) return false;
+    if(ECON.inventory.heldByPlayer>0) return true;
+    return ECON.inventory.availableStock>0 && !!todayPickMarket();
+  }
+  function todayHasWork(){ return econHasDividend() || econWireReady() || todayCanRepair(); }
+  function todayFirstClock(){
+    var best=null, bestT=Infinity;
+    for(var i=0;i<LETHAL.length;i++){ var k=LETHAL[i]; if(rem[k]!==null && rem[k]<bestT){ bestT=rem[k]; best=k; } }
+    return best ? {key:best, secs:bestT*TIME_SCALE} : null;
+  }
+  function todayShort(map){ // status lines stay on one row: list up to two currencies, else just count them
+    var n=0, k; for(k in map){ if(Object.prototype.hasOwnProperty.call(map,k) && Math.round(map[k]*100)/100>0) n++; }
+    return n<=2 ? fmtCurrencyMap(map) : ("in "+n+" currencies");
+  }
+  function todayLines(){
+    var div=fmtCurrencyMap(ECON.pendingTotals()), hasDiv=econHasDividend(), wire=econWireReady();
+    var weak=todayWeakest(), held=ECON.inventory.heldByPlayer|0;
+    var spare=todayShort(todaySpare()), yieldStr=todayShort(todayYield());
+    var out=[
+      {t:"", instant:true},
+      {t:"// TODAY \u2014 DAY "+econDays()+" IN THE BUNKER //", cls:"saTerm-amber", speed:0},
+      {t:"Three steps: collect, repair, invest. Then you can leave.", cls:"saTerm-dim", speed:0},
+      {t:"-------------------------------------------------", cls:"saTerm-dim", instant:true}
+    ];
+    // 1 COLLECT
+    var c1;
+    if(hasDiv && wire) c1="dividends "+div+"  \u00b7  daily wire +"+fmtMoney(ECON.wireAmount("USD"))+" USD";
+    else if(hasDiv)    c1="dividends "+div+"  \u00b7  wire in "+fmtHM(ECON.wireEtaSecs());
+    else if(wire)      c1="daily wire +"+fmtMoney(ECON.wireAmount("USD"))+" USD";
+    else {
+      var eta=todayBucketEta();
+      c1="nothing yet"+(eta>=0?"  \u00b7  dividend in "+fmtHM(eta):"  \u00b7  nothing invested")+"  \u00b7  wire in "+fmtHM(ECON.wireEtaSecs());
+    }
+    out.push({t:"  1 COLLECT   "+c1, cls:(hasDiv||wire)?"saTerm-bright":"saTerm-dim", speed:0});
+    // 2 REPAIR
+    var c2;
+    if(!weak) c2="every system is 4/4";
+    else {
+      c2=FUSE[weak].name+" "+FUSE[weak].lit+"/4";
+      if(held>0) c2+="  \u00b7  you hold "+held+" fuse"+(held===1?"":"s");
+      else if(ECON.inventory.availableStock<=0) c2+="  \u00b7  vendor is out of fuses";
+      else { var pm=todayPickMarket(); c2+= pm ? ("  \u00b7  a fuse costs "+fmtMoney(ECON.quote(pm.id).price)+" "+pm.currency) : "  \u00b7  not enough money for a fuse yet"; }
+    }
+    out.push({t:"  2 REPAIR    "+c2, cls:weak?(todayCanRepair()?"saTerm-bright":"saTerm-warn"):"saTerm-dim", speed:0});
+    // 3 INVEST
+    var c3=(spare?("spare money "+spare):"nothing spare")+"  \u00b7  "+(yieldStr?("earning "+yieldStr+" a day"):"nothing earning yet");
+    out.push({t:"  3 INVEST    "+c3, cls:spare?"saTerm-bright":"saTerm-dim", speed:0});
+    out.push({t:"-------------------------------------------------", cls:"saTerm-dim", instant:true});
+    var fc=todayFirstClock();
+    out.push(fc
+      ? {t:"  FIRST CLOCK TO RUN OUT: "+FUSE[fc.key].name+" in "+fmtDur(fc.secs)+".", cls:(fc.secs<6*3600)?"saTerm-red":"saTerm-warn", speed:0}
+      : {t:"  No clock is running. Expect about one fuse to blow each day.", cls:"saTerm-dim", speed:0});
+    out.push({t:"  [A] DO ALL THREE", cls:todayHasWork()||!!spare?"saTerm-amber":"saTerm-menukey", speed:0});
+    out.push({t:"  [C] COLLECT   [R] REPAIR"+(weak?(" "+FUSE[weak].name):"")+"   [I] INVEST SPARE   [B] BACK", cls:"saTerm-menukey", speed:0});
+    return out;
+  }
+  function todayScreen(){
+    return runSeq(todayLines()).then(function(){ busy=false; askInput(TODAY_PROMPT, {mode:"today", maxlength:2}); });
+  }
+  function todayDoCollect(msgs){
+    var paid=ECON.collectAll(), s=fmtCurrencyMap(paid), did=false;
+    if(s){ msgs.push({t:"Collected dividends: "+s+".", cls:"saTerm-bright", speed:0}); did=true; }
+    var w=ECON.claimWire("USD");
+    if(w>0){ msgs.push({t:"DAILY WIRE: +"+fmtMoney(w)+" USD rerouted from the Federal Reserve to your markets wallet.", cls:"saTerm-bright", speed:0}); did=true; }
+    return did;
+  }
+  function todayDoRepair(msgs, all){
+    var n=0, r;
+    do {
+      r=todayRepairOne();
+      if(r.ok){ n++; msgs.push({t:"\u2192 Fuse installed in "+FUSE[r.key].name+" ("+FUSE[r.key].lit+"/4): "+r.note+".", cls:"saTerm-bright", speed:0}); }
+    } while(all && r.ok && n<24);
+    if(n===0){
+      var why = r.why==="full"  ? "Nothing to repair. Every system is 4/4."
+              : r.why==="stock" ? "The vendor is out of fuses. Salvage returns one a day."
+              : r.why==="funds" ? "Not enough money for a fuse yet. Collect, invest, and come back tomorrow."
+              : "Could not install the fuse.";
+      msgs.push({t:why, cls:r.why==="full"?"saTerm-dim":"saTerm-warn", speed:0});
+    }
+    return n>0;
+  }
+  function todayDoInvest(msgs){
+    var put=fmtCurrencyMap(todayInvestSpare());
+    if(put){ msgs.push({t:"Invested "+put+". Now earning "+fmtCurrencyMap(todayYield())+" a day.", cls:"saTerm-bright", speed:0}); return true; }
+    msgs.push({t:"Nothing spare to invest.", cls:"saTerm-dim", speed:0});
+    return false;
+  }
+  function onToday(val){
+    var v=(val||"").trim().toUpperCase();
+    hideInput(); busy=true;
+    if(v==="B"){ typeLine("> BACK", {cls:"saTerm-dim", instant:true}).then(function(){ return wait(120); }).then(backToMenu); return; }
+    if(clocksArmed && (termActive || bunkerLive)) clockStep();
+    if(deadRun) return;
+    var msgs=[], didAll=false;
+    if(v==="C"){ if(!todayDoCollect(msgs)) msgs.push({t:"Nothing to collect yet.", cls:"saTerm-dim", speed:0}); }
+    else if(v==="R"){ todayDoRepair(msgs, false); }
+    else if(v==="I"){ todayDoInvest(msgs); }
+    else if(v==="A"){
+      todayDoCollect(msgs);
+      todayDoRepair(msgs, true);
+      todayDoInvest(msgs);
+      didAll=true;
+    } else {
+      typeLine("Enter A, C, R, I or B.", {cls:"saTerm-warn", speed:8}).then(function(){ busy=false; askInput(TODAY_PROMPT, {mode:"today", maxlength:2}); });
+      return;
+    }
+    try{ if(window.saTermSfx) window.saTermSfx.move(); }catch(e){}
+    try{ // ORDERS_V1: celebrate completed orders right here, not later on the hub
+      if(typeof ORDERS!=="undefined" && ORDERS && typeof ORDERS.check==="function" && ordersLive()){
+        ORDERS.check();
+        ORDERS.takeFlash().forEach(function(t){ msgs.push({t:t, cls:"saTerm-amber", speed:0}); });
+      }
+    }catch(e){}
+    if(didAll) msgs.push({t:"Done for today. Come back tomorrow for the next dividend.", cls:"saTerm-bright", speed:0});
+    saveBunkerState();
+    runSeq(msgs).then(function(){ return wait(250); }).then(todayScreen);
+  }
+  /* ===================== end TODAY_V1 ===================== */
+
+  function backToMenu(){ return printMenu().then(function(){ busy=false; askInput(hubPrompt(), {mode:"hub", maxlength:2}); }); }
 
   // Sound helpers: reflect the shared saTermSfx mute on the HUB and let [S] toggle it.
   function soundIsOn(){ try{ return !window.saTermSfx || window.saTermSfx.isOn(); }catch(e){ return true; } }
@@ -34185,11 +35160,19 @@ var SA_TUT_AVATARS = {
   function onHub(val){
     var v=(val||"").trim().toUpperCase();
     hideInput(); busy=true;
+    if(v==="T" && todayAvailable()){ // TODAY_V1
+      typeLine("> TODAY", {cls:"saTerm-dim", instant:true}).then(function(){ return wait(120); }).then(todayScreen);
+      return;
+    }
     if(v==="S"){
       toggleSound();
       typeLine("> SOUND "+(soundIsOn()?"ON":"OFF"), {cls:"saTerm-dim", instant:true})
         .then(function(){ return wait(120); })
         .then(backToMenu);
+      return;
+    }
+    if(v==="O" && ordersLive()){ // ORDERS_V1
+      typeLine("> ORDERS", {cls:"saTerm-dim", instant:true}).then(ordersScreen);
       return;
     }
     if(v==="1"){
@@ -34208,7 +35191,7 @@ var SA_TUT_AVATARS = {
       typeLine("> AEGIS", {cls:"saTerm-dim", instant:true}).then(aegisList);
     } else if(v==="5" && doorChosen()){
       typeLine("That decision is already made.", {cls:"saTerm-warn", speed:8})
-        .then(function(){ busy=false; askInput(HUB_PROMPT, {mode:"hub", maxlength:2}); });
+        .then(function(){ busy=false; askInput(hubPrompt(), {mode:"hub", maxlength:2}); });
     } else if(v==="5"){
       typeLine("> PROCEED", {cls:"saTerm-dim", instant:true})
         .then(function(){ return wait(300); })
@@ -34228,8 +35211,8 @@ var SA_TUT_AVATARS = {
         .then(function(){ return wait(120); })
         .then(bunkerNetwork);
     } else {
-      typeLine("Unknown selection. Enter 1\u20136 or S.", {cls:"saTerm-warn", speed:8}) // FRICTION_FIX_V1
-        .then(function(){ busy=false; askInput(HUB_PROMPT, {mode:"hub", maxlength:2}); });
+      typeLine(todayAvailable() ? "Unknown selection. Enter 1\u20136, T, O or S." : "Unknown selection. Enter 1\u20136 or S.", {cls:"saTerm-warn", speed:8}) // FRICTION_FIX_V1
+        .then(function(){ busy=false; askInput(hubPrompt(), {mode:"hub", maxlength:2}); });
     }
   }
 
@@ -34240,7 +35223,7 @@ var SA_TUT_AVATARS = {
       typeLine("> BACK", {cls:"saTerm-dim", instant:true})
         .then(function(){ return wait(150); })
         .then(function(){ return printMenu(); })
-        .then(function(){ busy=false; askInput(HUB_PROMPT, {mode:"hub", maxlength:2}); });
+        .then(function(){ busy=false; askInput(hubPrompt(), {mode:"hub", maxlength:2}); });
       return;
     }
     var n=parseInt(v,10);
@@ -34580,6 +35563,7 @@ var SA_TUT_AVATARS = {
     // fresh bunker-hunt state each game (armed later, when the HUB first shows)
     deadRun=false; // DEAD_RUN_LATCH_V1: a brand new run may persist normally again.
     try{ ECON._reset(); }catch(e){}   // LOCAL_ECONOMY_V1: fresh wallet, markets, vaults, inventory each run.
+    try{ ORDERS._reset(); }catch(e){} // ORDERS_V1: a new run starts at order 1
     try{ HOME._reset(); }catch(e){}   // HOME_NODE_V1: never carry sleep across a new run.
     bunkerFrozen=false; // SINGLE_PLAYER_FREEZE_V1: a brand new run is never frozen
     disarmHunt(); huntArmed=false; huntResolved=false; huntStart=0; bunkerCleared=false; termActive=true;
@@ -34744,7 +35728,7 @@ var SA_TUT_AVATARS = {
     }
     var mktAlert = econHasDividend(); // the wire is claimed at the Bank vaults, so only a waiting dividend lights this line
     var mktLine = mktAlert
-      ? {t:"  [M] MARKETS .. buy fuses \u00b7 daily dividend   \u271a READY", cls:"saTerm-flash", speed:0}
+      ? {t:"  [M] MARKETS .. buy fuses \u00b7 daily dividend   \u271a READY", cls:"saTerm-attn", speed:0}
       : {t:"  [M] MARKETS .. buy fuses \u00b7 daily dividend", cls:"saTerm-menukey", speed:16};
     return [
       {t:"", instant:true},
@@ -34756,7 +35740,7 @@ var SA_TUT_AVATARS = {
         ? {t:"  [1] LOCAL .... NODE 7 \u00b7 \u26a0 INTRUDERS DETECTED \u00b7 defence + life support", cls:"saTerm-flash", speed:0}
         : {t:"  [1] LOCAL .... NODE 7 \u00b7 ONLINE \u00b7 life support grid", cls:"saTerm-menukey", speed:16}),
       {t:homeLine, cls:(HOME.isAsleep()?"saTerm-bright":"saTerm-menukey"), speed:16},
-      {t:"  [3] DEPOT .... NO CARRIER \u00b7 workers + security", cls:"saTerm-red", speed:16},
+      {t:"  [3] DEPOT .... NO CARRIER \u00b7 workers + security", cls:"saTerm-dim", speed:16},
       {t:"  [4] COMMS .... "+comms+"/4 \u00b7 outside link \u00b7 sensor layer", cls:(comms>0?"saTerm-menukey":"saTerm-red"), speed:16},
       {t:"", instant:true},
       mktLine,
@@ -34983,7 +35967,7 @@ var SA_TUT_AVATARS = {
       if(dest==="network") return bunkerNetwork();
       if(dest==="bunker") return gotoBunkerControls();
       return printMenu().then(function(){
-        busy=false; askInput(HUB_PROMPT, {mode:"hub", maxlength:2});
+        busy=false; askInput(hubPrompt(), {mode:"hub", maxlength:2});
       });
     });
   }
@@ -34994,8 +35978,51 @@ var SA_TUT_AVATARS = {
   window.saEnterBunkerLayer = function(){ reEnterTerminal("network"); };
 
   // ---- wire ---------------------------------------------------------------
+  function dispatchInputValue(v){ // TAP_CONTROLS_V1: shared submit path for keyboard and tap controls
+    if(mode==="hold") onHold();
+    else if(mode==="sitefile") onSiteFile(v);
+    else if(mode==="name") onName(v);
+    else if(mode==="hub") onHub(v);
+      else if(mode==="today") onToday(v); // TODAY_V1
+    else if(mode==="network") onNetwork(v);
+    else if(mode==="dept") onDept(v);
+    else if(mode==="deptview") onDeptView(v);
+    else if(mode==="bunkerpass") onBunkerPass(v);
+    else if(mode==="bunker") onBunker(v);
+    else if(mode==="fuse") onFuse(v);
+    else if(mode==="fuseInstall") onFuseInstall(v); // IDLE_DAILY_V1
+    else if(mode==="commsAssign") onCommsAssign(v);
+    else if(mode==="fuseFrom") onFuseFrom(v);
+    else if(mode==="fuseTo") onFuseTo(v);
+    else if(mode==="defenseAll") onDefenseAll(v);
+    else if(mode==="defense") onDefense(v);
+    else if(mode==="aegis") onAegis(v);
+    else if(mode==="mailview") onMailView(v);
+    else if(mode==="bank") onBank(v);
+    else if(mode==="markets") onMarkets(v);
+    else if(mode==="market") onMarket(v);
+    else if(mode==="marketReinvest") onMarketReinvest(v);
+    else if(mode==="marketInstall") onMarketInstall(v);
+    else if(mode==="vaultSeed") onVaultSeed(v);
+    else if(mode==="vaultSeedPw") onVaultSeedPw(v);
+    else if(mode==="home") onHome(v);
+    else if(mode==="vaults") onVaults(v);
+    else if(mode==="vaultCur") onVaultCur(v);
+    else if(mode==="vaultAmt") onVaultAmt(v);
+    else if(mode==="vaultAuthYN") onVaultAuthYN(v);
+    else if(mode==="vaultAuthCode") onVaultAuthCode(v);
+    else if(mode==="password") onPassword(v);
+  }
+  function submitChoice(val){ // TAP_CONTROLS_V1: submit tapped choice without focusing text input
+    if(busy || !form || form.style.display==="none") return;
+    try{ if(window.saTermSfx){ window.saTermSfx.unlock(); window.saTermSfx.enter(); } }catch(err){}
+    var v = String(val==null ? "" : val);
+    if(input) input.value = v;
+    dispatchInputValue(v);
+  }
+
   function boot(){
-    term=$("saTerm"); screen=$("saTermScreen"); form=$("saTermForm");
+    term=$("saTerm"); screen=$("saTermScreen"); bar=$("saTermBar"); form=$("saTermForm");
     input=$("saTermInput"); promptEl=$("saTermPrompt"); disc=$("saTermDisconnect");
     touchHint=$("saTermTouchHint");
     // SITE_FILE_V1: clicking/tapping an open plate closes it (touch has no Enter key).
@@ -35005,7 +36032,7 @@ var SA_TUT_AVATARS = {
     // FRICTION_FIX_V1: clear skip-key repeat guard when Space/Enter is released.
     document.addEventListener("keyup", function(e){ if(isSkipKey(e)) skipKeyHeld=false; }, true);
     // TERMINAL_PACING_V1 + FRICTION_FIX_V1: tap while printing finishes text; track touch vs scroll for hold() & keyboard focus.
-    var lastPointerType="", touchStartX=0, touchStartY=0, touchMoved=false;
+    var touchStartX=0, touchStartY=0, touchMoved=false;
     if(screen){
       screen.addEventListener("pointerdown", function(e){
         lastPointerType = (e && e.pointerType) || "";
@@ -35019,6 +36046,11 @@ var SA_TUT_AVATARS = {
         }
       }, false);
     }
+    if(bar){
+      bar.addEventListener("pointerdown", function(e){
+        lastPointerType = (e && e.pointerType) || "";
+      }, false);
+    }
     if(form){
       form.addEventListener("pointerdown", function(e){
         lastPointerType = (e && e.pointerType) || "";
@@ -35028,58 +36060,25 @@ var SA_TUT_AVATARS = {
     }
     // Keystroke click + audio unlock (first key resumes the AudioContext under a user gesture).
     input.addEventListener("keydown", function(e){
+      lastPointerType = "";
       try{ if(window.saTermSfx){ window.saTermSfx.unlock(); if(e.key && e.key.length===1) window.saTermSfx.key(); } }catch(err){}
     });
     form.addEventListener("submit", function(e){
       e.preventDefault();
       if(busy) return;
       try{ if(window.saTermSfx) window.saTermSfx.enter(); }catch(err){} // confirm blip
-      var v=input.value;
-      if(mode==="hold") onHold();
-      else if(mode==="sitefile") onSiteFile(v);
-      else if(mode==="name") onName(v);
-      else if(mode==="hub") onHub(v);
-      else if(mode==="network") onNetwork(v);
-      else if(mode==="dept") onDept(v);
-      else if(mode==="deptview") onDeptView(v);
-      else if(mode==="bunkerpass") onBunkerPass(v);
-      else if(mode==="bunker") onBunker(v);
-      else if(mode==="fuse") onFuse(v);
-      else if(mode==="fuseInstall") onFuseInstall(v); // IDLE_DAILY_V1
-      else if(mode==="commsAssign") onCommsAssign(v);
-      else if(mode==="fuseFrom") onFuseFrom(v);
-      else if(mode==="fuseTo") onFuseTo(v);
-      else if(mode==="defenseAll") onDefenseAll(v);
-      else if(mode==="defense") onDefense(v);
-      else if(mode==="aegis") onAegis(v);
-      else if(mode==="mailview") onMailView(v);
-      else if(mode==="bank") onBank(v);
-      else if(mode==="markets") onMarkets(v);
-      else if(mode==="market") onMarket(v);
-      else if(mode==="marketReinvest") onMarketReinvest(v);
-      else if(mode==="marketInstall") onMarketInstall(v);
-      else if(mode==="vaultSeed") onVaultSeed(v);
-      else if(mode==="vaultSeedPw") onVaultSeedPw(v);
-      else if(mode==="home") onHome(v);
-      else if(mode==="vaults") onVaults(v);
-      else if(mode==="vaultCur") onVaultCur(v);
-      else if(mode==="vaultAmt") onVaultAmt(v);
-      else if(mode==="vaultAuthYN") onVaultAuthYN(v);
-      else if(mode==="vaultAuthCode") onVaultAuthCode(v);
-      else if(mode==="password") onPassword(v);
+      dispatchInputValue(input.value);
     });
-    // keep focus in the field while the terminal is up; on touch, tap continues hold() or opens keyboard in-gesture.
+    // keep focus in the field while the terminal is up; click/tap continues hold() on both desktop and touch.
     function onScreenTap(e){
       if(busy || !form || form.style.display==="none") return;
-      // FRICTION_FIX_V1: touch tap continues hold() (ignoring scroll drags) or focuses input in user gesture.
-      if(lastPointerType==="touch"){
-        if(touchMoved) return;
-        if(mode==="hold"){
-          if(e) e.preventDefault();
-          try{ if(window.saTermSfx) window.saTermSfx.enter(); }catch(err){}
-          onHold();
-          return;
-        }
+      if(e && e.target && e.target.closest && e.target.closest(".saTerm-opt, .saTerm-bar, .saTerm-chip, button")) return; // TAP_CONTROLS_V1: never focus input on choice tap
+      if(lastPointerType==="touch" && touchMoved) return;
+      if(mode==="hold"){ // TAP_CONTROLS_V1: click anywhere continues hold on desktop as well as touch
+        if(e) e.preventDefault();
+        try{ if(window.saTermSfx){ window.saTermSfx.unlock(); window.saTermSfx.enter(); } }catch(err){}
+        onHold();
+        return;
       }
       input.disabled=false;
       input.focus();
