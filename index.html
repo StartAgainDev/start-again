@@ -30912,6 +30912,7 @@ var SA_TUT_AVATARS = {
     seq.push({t:"  POWER "+pm.cap+"% \u2014 all clocks x"+pm.mult.toFixed(1)+".  Fuses move, or are bought at NEW MARKETS.", cls:"saTerm-dim", speed:2}); // IDLE_DAILY_V1
     var heldFuses = (typeof ECON!=="undefined" && ECON.inventory) ? (ECON.inventory.heldByPlayer||0) : 0; // IDLE_DAILY_V1
     if(heldFuses>0) seq.push({t:"  HELD FUSES: "+heldFuses, cls:"saTerm-bright", speed:2});
+    ordersFlashInto(seq); // ORDERS_V1: "ORDER COMPLETE" line right after the action that earned it
     seq.push({t:"  [M] MOVE A FUSE   [I] INSTALL   [C] AIM SENSORS   [B] BACK", cls:"saTerm-menukey", speed:4});
     return runSeq(seq).then(function(){
       panelRendering=false; busy=false; askInput("FUSE PANEL [M / I / C / B] >", {mode:"fuse", maxlength:2});
@@ -31918,6 +31919,312 @@ var SA_TUT_AVATARS = {
   })();
   /* LOCAL_ECONOMY_V1_END ============================================== */
 
+  /* ORDERS_V1_START ===================================================
+     ORDERS_V1 (2026-12-03): standing orders, READINESS and automation unlocks for the
+     bunker idle loop (docs/orders-readiness.md). Lessons applied:
+       - there is ALWAYS exactly one current order, in plain words, with its reward;
+       - READINESS rises by completing orders (+1 per ORDERS_PER_LEVEL);
+       - chores are handed over as rewards (AUTO-COLLECT / AUTO-WIRE / AUTO-INSTALL).
+     Never punish: no streaks, no expiry, nothing is lost for missed days.
+     Economy rule kept: no money without real time. Scripted orders pay ONCE; a repeatable
+     order can complete at most once per bunker day (wall-clock days billed by ECON.accrue,
+     so frozen Single Player time never counts). Fuse rewards respect the 48-fuse ledger:
+     salvage bin first, then vendor stock, else the reward is paid in USD instead.
+     Reads and writes only ORDERS, ECON (public API + inventory) and FUSE. Persisted under
+     its own key on the ECON save lifecycle (saveBunkerState / clearBunkerSave / restore). */
+  var ORDERS_SAVE_KEY   = "SA_ORDERS_STATE_V1";
+  var ORDERS_PER_LEVEL  = 3;                  // orders per READINESS level
+  var ORDERS_FUSE_CASH  = 100;                // USD paid instead when no fuse exists to give
+  var ORDERS_UNLOCKS = [
+    { level:2, id:"collect", name:"AUTO-COLLECT", what:"waiting dividends bank themselves when you return" },
+    { level:3, id:"wire",    name:"AUTO-WIRE",    what:"the daily vault wire is claimed for you when ready" },
+    { level:4, id:"install", name:"AUTO-INSTALL", what:"held fuses are seated into the weakest system when you return" }
+  ];
+  var ORDERS_INSTALL_PRIORITY = ["air","water","thermal","defense","power","comms"];
+  // Scripted opening: teaches the daily loop in the order the player meets it.
+  // done(o, S) is the completion test; legacy() lets an old save skip what it already did.
+  var ORDERS_SCRIPT = [
+    { id:"air4",    text:"Get AIR back to 4/4.", reward:{fuse:1},
+      done:function(o){ return FUSE.air.lit>=4; }, legacy:function(){ return FUSE.air.lit>=4; } },
+    { id:"invest",  text:"Invest money in any market ([2] BANK > [M], then [R]).", reward:{cur:"USD", amt:10},
+      done:function(o,S){ return S.since(o,"reinvest")>0; }, legacy:function(){ return ECON.markets.some(function(m){ return m.position>0; }); } },
+    { id:"wire",    text:"Claim the daily vault wire ([2] BANK > [V]).", reward:{cur:"GEARS", amt:2},
+      done:function(o,S){ return S.since(o,"wire")>0; }, legacy:function(){ return (ECON.daily.wireTs||0)>0; } },
+    { id:"buy",     text:"Buy one fuse at NEW MARKETS.", reward:{cur:"USD", amt:10},
+      done:function(o,S){ return S.since(o,"buy")>0; }, legacy:function(){ return ECON.inventory.purchaseCount>0; } },
+    { id:"install", text:"Install a held fuse into a system.", reward:{cur:"GEARS", amt:2},
+      done:function(o,S){ return S.since(o,"install")>0; }, legacy:function(){ return ECON.inventory.purchaseCount>0; } },
+    { id:"newday",  text:"Come back tomorrow and collect a dividend.", reward:{cur:"USD", amt:10}, nextDay:true,
+      done:function(o,S){ return S.since(o,"dividend")>0; }, legacy:function(){ return ECON.daysSurvived()>=1; } },
+    { id:"defense", text:"Get DEFENSE to 4/4.", reward:{cur:"USD", amt:10},
+      done:function(o){ return FUSE.defense.lit>=4; }, legacy:function(){ return FUSE.defense.lit>=4; } },
+    { id:"day3",    text:"Reach day 3 in the bunker.", reward:{cur:"USD", amt:10},
+      done:function(){ return ordersDayNo()>=3; }, legacy:function(){ return ordersDayNo()>=3; } }
+  ];
+  // Scripted rewards are deliberately small: the daily economy sits near a tipping point
+  // (docs/idle-daily-loop.md), and a few extra fuses early push a daily player into
+  // runaway growth. Simulated: 3 fuse rewards = never dies; 1 fuse + these = ~73 days vs 46.
+  // Repeatable daily orders (rotate forever). Each reward is about a quarter of a base fuse.
+  var ORDERS_DAILY = [
+    { id:"d_collect", text:"Collect a dividend today.", reward:{cur:"USD", amt:25},
+      done:function(o,S){ return S.since(o,"dividend")>0; } },
+    { id:"d_steady",  text:"Have every system at 3/4 or better.", reward:{cur:"GEARS", amt:5},
+      done:function(){ for(var k in FUSE){ if(FUSE.hasOwnProperty(k) && FUSE[k].lit<3) return false; } return true; } },
+    { id:"d_day",     text:"Reach day {N} in the bunker.", reward:{cur:"BTC", amt:2.5},
+      done:function(o){ return ordersDayNo()>=o.n; } },
+    { id:"d_invest",  text:"Invest money in any market today.", reward:{cur:"XRP", amt:25},
+      done:function(o,S){ return S.since(o,"reinvest")>0; } },
+    { id:"d_wire",    text:"Claim the daily vault wire today.", reward:{cur:"USD", amt:25},
+      done:function(o,S){ return S.since(o,"wire")>0; } }
+  ];
+  function ordersDayIdx(){ return (typeof ECON!=="undefined") ? ECON.daysSurvived() : 0; }   // 0-based billed days
+  function ordersDayNo(){ return ordersDayIdx()+1; }                                          // "DAY N IN THE BUNKER"
+  function ordersLive(){ return !!openingApplied && !bunkerFrozen && !deadRun; }
+
+  var ORDERS = (function(){
+    var EV = ["reinvest","buy","install","dividend","wire"];
+    function freshEv(){ var e={}; for(var i=0;i<EV.length;i++) e[EV[i]]=0; return e; }
+    function freshState(){
+      return { v:1, done:0, step:0, ev:freshEv(), wireCur:"USD", lastDailyDay:-1, cur:null, earned:{} };
+    }
+    function rewardText(r){
+      if(r.fuse) return r.fuse+" fuse"+(r.fuse===1?"":"s");
+      return fmtMoney(r.amt)+" "+r.cur;
+    }
+    function defAt(st){
+      if(st.step < ORDERS_SCRIPT.length) return ORDERS_SCRIPT[st.step];
+      return ORDERS_DAILY[(st.step-ORDERS_SCRIPT.length) % ORDERS_DAILY.length];
+    }
+    var api = {
+      enabled: true,          // sim/test knob only
+      state: freshState(),
+      _cursor: 0,             // ECON.log index already counted (session-local)
+      _flash: [],             // celebration lines waiting to be shown
+      _auto: [],              // automation lines from the last restore
+      since: function(o, kind){ return (this.state.ev[kind]||0) - ((o.base&&o.base[kind])||0); },
+      _issue: function(){
+        var st=this.state, d=defAt(st), day=ordersDayIdx();
+        var o={ id:d.id, base:JSON.parse(JSON.stringify(st.ev)), day:day, minDay:0 };
+        if(d.nextDay) o.minDay=day+1;
+        if(st.step >= ORDERS_SCRIPT.length){
+          o.minDay=Math.max(o.minDay, st.lastDailyDay+1);   // at most one repeatable per bunker day
+          if(d.id==="d_day") o.n=Math.max(ordersDayNo()+1, o.minDay+1);
+        }
+        st.cur=o;
+      },
+      _def: function(){ return defAt(this.state); },
+      _text: function(){
+        var d=defAt(this.state), o=this.state.cur||{};
+        return d.text.replace("{N}", String(o.n||ordersDayNo()+1));
+      },
+      _scan: function(){
+        if(typeof ECON==="undefined") return;
+        var log=ECON.log||[]; if(this._cursor>log.length) this._cursor=0;
+        for(var i=this._cursor;i<log.length;i++){
+          var e=log[i], k=e.kind;
+          if(k==="dividend" && !(e.amount>0)) continue;
+          if(this.state.ev.hasOwnProperty(k)) this.state.ev[k]++;
+          if(k==="wire" && e.currency) this.state.wireCur=e.currency;
+        }
+        this._cursor=log.length;
+      },
+      _grant: function(r){
+        var inv=ECON.inventory;
+        if(r.fuse){
+          var given=0;
+          for(var i=0;i<r.fuse;i++){
+            ECON.syncGrid();
+            if(inv.destroyed>0){ inv.destroyed--; inv.heldByPlayer++; given++; }
+            else if(inv.availableStock>0){ inv.availableStock--; inv.heldByPlayer++; given++; }
+          }
+          var miss=r.fuse-given;
+          if(miss>0){ ECON.wallet.USD=(ECON.wallet.USD||0)+miss*ORDERS_FUSE_CASH; }
+          ECON.log.push({ t:Date.now(), kind:"orderReward", fuses:given, usd:miss*ORDERS_FUSE_CASH });
+          return given>0 ? (given+" fuse"+(given===1?"":"s")+" (held)"+(miss>0?(" + "+fmtMoney(miss*ORDERS_FUSE_CASH)+" USD"):""))
+                         : (fmtMoney(miss*ORDERS_FUSE_CASH)+" USD (no spare fuse in the bunker)");
+        }
+        ECON.wallet[r.cur]=(ECON.wallet[r.cur]||0)+r.amt;
+        ECON.log.push({ t:Date.now(), kind:"orderReward", currency:r.cur, amount:r.amt });
+        return fmtMoney(r.amt)+" "+r.cur;
+      },
+      // Call after any action (saveBunkerState does). Completes at most the current order
+      // per pass, chaining while the next one is already satisfied. Returns completed ids.
+      check: function(){
+        var out=[];
+        if(!this.enabled || typeof ECON==="undefined" || !ordersLive()) return out;
+        this._scan();
+        var st=this.state;
+        if(!st.cur || st.cur.id!==defAt(st).id) this._issue();
+        for(var guard=0; guard<ORDERS_SCRIPT.length+2; guard++){
+          var o=st.cur, d=defAt(st);
+          if(ordersDayIdx() < o.minDay){ o.base=JSON.parse(JSON.stringify(st.ev)); break; } // not open yet: only later actions count
+          if(!d.done(o, this)) break;
+          var text=this._text(), before=this.readiness();
+          var got=this._grant(d.reward);
+          st.done++; st.step++;
+          if(d.id.indexOf("d_")===0) st.lastDailyDay=ordersDayIdx();
+          if(st.step===ORDERS_SCRIPT.length) st.lastDailyDay=ordersDayIdx(); // first daily order opens tomorrow
+          st.earned[d.reward.cur||"fuse"]=(st.earned[d.reward.cur||"fuse"]||0)+(d.reward.amt||d.reward.fuse);
+          this._flash.push("ORDER COMPLETE: "+text+" Reward: "+got+".");
+          var after=this.readiness();
+          for(var u=0;u<ORDERS_UNLOCKS.length;u++){
+            var U=ORDERS_UNLOCKS[u];
+            if(before<U.level && after>=U.level) this._flash.push("READINESS "+U.level+": "+U.name+" unlocked. From now on "+U.what+".");
+          }
+          if(after>before && !ORDERS_UNLOCKS.some(function(U){ return U.level===after; })) this._flash.push("READINESS "+after+" reached.");
+          out.push(d.id);
+          this._issue();
+        }
+        return out;
+      },
+      current: function(){
+        if(!this.state.cur) this._issue();
+        var d=defAt(this.state), o=this.state.cur;
+        var opensDay = (ordersDayIdx()<o.minDay) ? (o.minDay+1) : 0;
+        return { id:d.id, text:this._text(), reward:rewardText(d.reward), daily:this.state.step>=ORDERS_SCRIPT.length,
+                 opensOnDay:opensDay, number:this.state.step+1 };
+      },
+      readiness: function(){ return 1 + Math.floor(this.state.done/ORDERS_PER_LEVEL); },
+      progress: function(){ return this.state.done % ORDERS_PER_LEVEL; },
+      autos: function(){
+        var r=this.readiness(), o={};
+        for(var i=0;i<ORDERS_UNLOCKS.length;i++) o[ORDERS_UNLOCKS[i].id]=(r>=ORDERS_UNLOCKS[i].level);
+        return o;
+      },
+      nextUnlock: function(){
+        var r=this.readiness();
+        for(var i=0;i<ORDERS_UNLOCKS.length;i++) if(r<ORDERS_UNLOCKS[i].level) return ORDERS_UNLOCKS[i];
+        return null;
+      },
+      orderLine: function(){
+        var c=this.current();
+        return "ORDER: "+c.text+" Reward: "+c.reward+"."+(c.opensOnDay?(" (opens on day "+c.opensOnDay+")"):"");
+      },
+      readinessLine: function(){
+        var n=this.nextUnlock();
+        return "READINESS "+this.readiness()+" \u00b7 "+this.progress()+"/"+ORDERS_PER_LEVEL+" to next"+
+               (n ? ("   NEXT UNLOCK at READINESS "+n.level+": "+n.name) : "   all automations unlocked");
+      },
+      takeFlash: function(){ var f=this._flash; this._flash=[]; return f; },
+      // Hub: celebrations first, then the order and readiness. Empty outside a live idle run.
+      hubLines: function(){
+        if(!this.enabled || !ordersLive()) return [];
+        this.check();
+        var out=[];
+        var f=this.takeFlash();
+        for(var i=0;i<f.length;i++) out.push({t:f[i], cls:"saTerm-bright", speed:0});
+        out.push({t:this.orderLine(), cls:"saTerm-amber", speed:0});
+        out.push({t:this.readinessLine(), cls:"saTerm-dim", speed:0});
+        return out;
+      },
+      // Restore hook: run the unlocked chores, then check. Lines land in the welcome-back report.
+      onRestore: function(){
+        this._auto=[];
+        if(!this.enabled || typeof ECON==="undefined" || !ordersLive()) return this._auto;
+        var a=this.autos();
+        if(a.collect){
+          var paid=ECON.collectAll(); var s=fmtCurrencyMap(paid);
+          if(s) this._auto.push("AUTO-COLLECT: +"+s);
+        }
+        if(a.wire && ECON.wireReady()){
+          var cur=this.state.wireCur||"USD", amt=ECON.claimWire(cur);
+          if(!(amt>0) && cur!=="USD"){ cur="USD"; amt=ECON.claimWire(cur); }
+          if(amt>0) this._auto.push("AUTO-WIRE: +"+fmtMoney(amt)+" "+cur);
+        }
+        if(a.install){
+          var seated=[];
+          for(var g=0; g<24 && ECON.inventory.heldByPlayer>0; g++){
+            var best=null;
+            for(var i=0;i<ORDERS_INSTALL_PRIORITY.length;i++){
+              var k=ORDERS_INSTALL_PRIORITY[i];
+              if(FUSE[k] && FUSE[k].lit<4 && (best===null || FUSE[k].lit<FUSE[best].lit)) best=k;
+            }
+            if(!best || !ECON.installFuse(best)) break;
+            seated.push(FUSE[best].name+" "+FUSE[best].lit+"/4");
+          }
+          if(seated.length) this._auto.push("AUTO-INSTALL: "+seated.length+" fuse"+(seated.length===1?"":"s")+" seated ("+seated.join(", ")+")");
+        }
+        this.check();
+        return this._auto;
+      },
+      // Welcome-back report: chores done, celebrations, then the current order.
+      reportLines: function(){
+        if(!this.enabled || !ordersLive()) return [];
+        this.check();
+        var out=[], i;
+        for(i=0;i<this._auto.length;i++) out.push({t:this._auto[i], cls:"saTerm-bright", speed:14});
+        this._auto=[];
+        var f=this.takeFlash();
+        for(i=0;i<f.length;i++) out.push({t:f[i], cls:"saTerm-bright", speed:14});
+        out.push({t:this.orderLine(), cls:"saTerm-amber", speed:14});
+        return out;
+      },
+      _serialize: function(){ return this.state; },
+      _restore: function(s){
+        this._cursor=0; this._flash=[]; this._auto=[];
+        var st=freshState();
+        if(s && s.v===1){
+          st.done=Math.max(0, s.done|0); st.step=Math.max(0, s.step|0);
+          if(s.ev) for(var k in st.ev){ if(st.ev.hasOwnProperty(k)) st.ev[k]=Math.max(0, +s.ev[k]||0); }
+          if(typeof s.wireCur==="string") st.wireCur=s.wireCur;
+          st.lastDailyDay = (typeof s.lastDailyDay==="number") ? s.lastDailyDay : -1;
+          if(s.cur && s.cur.id) st.cur=s.cur;
+          if(s.earned) st.earned=s.earned;
+        }
+        this.state=st;
+      },
+      // A run saved before ORDERS existed: skip the scripted orders it has already done
+      // (they count toward READINESS but pay nothing), then carry on from there.
+      _migrate: function(){
+        this._restore(null);
+        var st=this.state;
+        while(st.step<ORDERS_SCRIPT.length){
+          var ok=false; try{ ok=!!ORDERS_SCRIPT[st.step].legacy(); }catch(e){}
+          if(!ok) break;
+          st.step++; st.done++;
+        }
+        if(st.step===ORDERS_SCRIPT.length) st.lastDailyDay=ordersDayIdx();
+        st.cur=null;
+      },
+      _reset: function(){ this._restore(null); }
+    };
+    return api;
+  })();
+  // UI glue (one call per surface).
+  function ordersHubInto(out, at){ try{ var l=ORDERS.hubLines(); if(l.length){ l.push({t:"", instant:true}); Array.prototype.splice.apply(out, [at,0].concat(l)); } }catch(e){} }
+  function ordersFlashInto(seq, at){
+    try{
+      if(!ordersLive()) return;
+      ORDERS.check();
+      var f=ORDERS.takeFlash().map(function(t){ return {t:t, cls:"saTerm-bright", speed:0}; });
+      if(f.length) Array.prototype.splice.apply(seq, [(at==null?seq.length:at),0].concat(f));
+    }catch(e){}
+  }
+  function ordersReportInto(out){ try{ var l=ORDERS.reportLines(); for(var i=0;i<l.length;i++) out.push(l[i]); }catch(e){} }
+  function ordersScreen(){
+    ORDERS.check();
+    var c=ORDERS.current(), a=ORDERS.autos(), n=ORDERS.nextUnlock();
+    var seq=[
+      {t:"", instant:true},
+      {t:"// STANDING ORDERS //   DAY "+ordersDayNo()+" IN THE BUNKER", cls:"saTerm-amber", speed:0},
+      {t:"-------------------------------------------------", cls:"saTerm-dim", instant:true}
+    ];
+    ORDERS.takeFlash().forEach(function(t){ seq.push({t:t, cls:"saTerm-bright", speed:0}); });
+    seq.push({t:ORDERS.orderLine(), cls:"saTerm-amber", speed:0});
+    seq.push({t:"READINESS "+ORDERS.readiness()+" \u00b7 "+ORDERS.progress()+"/"+ORDERS_PER_LEVEL+" to next \u00b7 "+ORDERS.state.done+" order"+(ORDERS.state.done===1?"":"s")+" completed", cls:"saTerm-dim", speed:0});
+    seq.push({t:"-------------------------------------------------", cls:"saTerm-dim", instant:true});
+    seq.push({t:"AUTOMATION (runs when you come back)", cls:"saTerm-bright", speed:0});
+    ORDERS_UNLOCKS.forEach(function(U){
+      var on=a[U.id];
+      seq.push({t:"  "+(U.name+" ..............").slice(0,15)+" "+(on?"ON     ":"locked ")+" READINESS "+U.level+": "+U.what, cls:on?"saTerm-bright":"saTerm-dim", speed:0});
+    });
+    seq.push({t:n ? ("NEXT UNLOCK at READINESS "+n.level+": "+n.name) : "All automations unlocked. Orders keep coming.", cls:"saTerm-amber", speed:0});
+    seq.push({t:"Orders never expire. Missed days cost nothing.", cls:"saTerm-dim", speed:0});
+    return runSeq(seq).then(function(){ return hold(); }).then(backToMenu);
+  }
+  /* ORDERS_V1_END ===================================================== */
+
+
   /* HOME_NODE_V1_START ==================================================
      Home / sleep bunker (2026-09-07). Second answering node in the mesh.
 
@@ -32108,7 +32415,9 @@ var SA_TUT_AVATARS = {
       }));
       // LOCAL_ECONOMY_V1: economy state persists under its own key so v1 can ship
       // without a bunker-save schema bump.
+      try{ ORDERS.check(); }catch(e){}   // ORDERS_V1: grant any reward before the economy is written
       try{ localStorage.setItem(ECON_SAVE_KEY, JSON.stringify(ECON._serialize())); }catch(e){}
+      try{ localStorage.setItem(ORDERS_SAVE_KEY, JSON.stringify(ORDERS._serialize())); }catch(e){} // ORDERS_V1
       // HOME_NODE_V1: sleep state rides on the ECON save envelope under a distinct key.
       try{
         var h = HOME._serialize();
@@ -32134,6 +32443,7 @@ var SA_TUT_AVATARS = {
     // is cleared (death, fresh new game) the economy resets so nothing carries between runs.
     try{ localStorage.removeItem(ECON_SAVE_KEY); }catch(e){}
     try{ ECON._reset(); }catch(e){}
+    try{ localStorage.removeItem(ORDERS_SAVE_KEY); ORDERS._reset(); }catch(e){} // ORDERS_V1: same lifecycle
     // HOME_NODE_V1: sleep never outlives the run that created it.
     try{ localStorage.removeItem("SA_HOME_STATE_V1"); }catch(e){}
     try{ HOME._reset(); }catch(e){}
@@ -32183,6 +32493,11 @@ var SA_TUT_AVATARS = {
       var eraw = localStorage.getItem(ECON_SAVE_KEY);
       if(eraw){ ECON._restore(JSON.parse(eraw)); }
     }catch(e){}
+    // ORDERS_V1: rehydrate orders; a save from before ORDERS skips what it already did.
+    try{
+      var oraw = localStorage.getItem(ORDERS_SAVE_KEY);
+      if(oraw) ORDERS._restore(JSON.parse(oraw)); else ORDERS._migrate();
+    }catch(e){ try{ ORDERS._reset(); }catch(_){} }
     // HOME_NODE_V1: rehydrate sleep state.
     try{
       var hraw = localStorage.getItem("SA_HOME_STATE_V1");
@@ -32209,6 +32524,7 @@ var SA_TUT_AVATARS = {
       try{ died = advanceOffline(gap); }
       finally{ simSilent=false; }
     }
+    if(!died){ try{ ORDERS.onRestore(); }catch(e){} }   // ORDERS_V1: unlocked chores run on return
     lastTickTs = Date.now();                // the gap is now accounted for — don't let the
                                             // live tick bill it a second time
     awaySecsAtResume = gap;
@@ -32221,6 +32537,7 @@ var SA_TUT_AVATARS = {
     out.push({t:"// SESSION RESTORED — NODE 7 //   DAY "+econDays()+" IN THE BUNKER", cls:"saTerm-amber", speed:26});
     if(res.frozen){
       out.push({t:"The bunker held while you led the nation. No drift.", cls:"saTerm-dim", speed:22});
+      ordersReportInto(out); // ORDERS_V1
       return out;
     }
     out.push({t:"You were away "+fmtAway(res.away)+". The bunker was not.", cls:"saTerm-dim", speed:22});
@@ -32263,6 +32580,7 @@ var SA_TUT_AVATARS = {
     } else if(anyBlown){
       out.push({t:"NEXT: [2] BANK > [M] check markets for fuses and dividends.", cls:"saTerm-amber", speed:14});
     }
+    ordersReportInto(out); // ORDERS_V1: chores done on return, celebrations, current order
   }
 
   // Save on the way out. pagehide is the reliable one on mobile; the others are belt-and-braces.
@@ -32760,6 +33078,7 @@ var SA_TUT_AVATARS = {
       {t:"Select a channel. Everything here is yours.", cls:"saTerm-dim", speed:8},
       {t:"", instant:true}
     ];
+    ordersHubInto(out, 4); // ORDERS_V1: current order + READINESS directly under the header (idle run only)
     // FRICTION_FIX_V1: visible threat cue above the menu while the hunt is live (no countdown).
     if(huntThreat()){
       out.push({t:(huntWarned ? HUNT_WARN_LINE : HUNT_CUE_LINE), cls:"saTerm-red", speed:0});
@@ -32768,7 +33087,7 @@ var SA_TUT_AVATARS = {
     return out;
   }
 
-  var HUB_PROMPT = "SELECT [1-6 / S] >"; // FRICTION_FIX_V1: [S] SOUND is a valid key too
+  var HUB_PROMPT = "SELECT [1-6 / O / S] >"; // ORDERS_V1: [O] ORDERS (lead reconciles with [T] at merge) // FRICTION_FIX_V1: [S] SOUND is a valid key too
   var HUNT_CUE_LINE = "\u26a0 PERIMETER SENSORS TRIPPED \u2014 movement inside the bunker. Check [6] BUNKER NETWORK."; // FRICTION_FIX_V1
   function printMenu(){
     return runSeq(hubMenuLines()).then(function(){
@@ -32787,6 +33106,7 @@ var SA_TUT_AVATARS = {
       // the gateway stops being offered. Showing it would imply the choice is re-openable.
       if(!doorChosen()) lines.push("  [5] PROCEED \u2014 open the memorandum");
       lines.push(bunkerLine);
+      if(ordersLive()) lines.push("  [O] ORDERS \u2014 standing orders & readiness"); // ORDERS_V1
       lines.push("  [S] SOUND \u2014 "+(soundIsOn()?"ON":"OFF"));
       // (A "wipe this run" option briefly lived here and was removed: an out-of-world
       //  save-management command reads wrong on an in-fiction terminal. A persisted run
@@ -33409,6 +33729,7 @@ var SA_TUT_AVATARS = {
       head.push({t:"  SALVAGE: 1 fuse back in stock in "+fmtHM(restock), cls:"saTerm-amber", speed:0});
     }
     head.push({t:"-------------------------------------------------", cls:"saTerm-dim", instant:true});
+    ordersFlashInto(head, 2); // ORDERS_V1
     return runSeq(head).then(function(){
       return ECON.markets.reduce(function(ch, m, idx){
         return ch.then(function(){
@@ -33510,6 +33831,7 @@ var SA_TUT_AVATARS = {
       {t:"  [I] INSTALL A HELD FUSE", cls:"saTerm-menukey", speed:0},
       {t:"  [B] BACK", cls:"saTerm-menukey", speed:0}
     ];
+    ordersFlashInto(seq, 2); // ORDERS_V1
     return runSeq(seq).then(function(){
       busy=false; askInput("MARKET [R / P / C / Y / I / B] >", {mode:"market", maxlength:2});
     });
@@ -34192,6 +34514,10 @@ var SA_TUT_AVATARS = {
         .then(backToMenu);
       return;
     }
+    if(v==="O" && ordersLive()){ // ORDERS_V1
+      typeLine("> ORDERS", {cls:"saTerm-dim", instant:true}).then(ordersScreen);
+      return;
+    }
     if(v==="1"){
       typeLine("> HIERARCHY", {cls:"saTerm-dim", instant:true})
         .then(function(){ return runSeq(pyramidLines()); })
@@ -34580,6 +34906,7 @@ var SA_TUT_AVATARS = {
     // fresh bunker-hunt state each game (armed later, when the HUB first shows)
     deadRun=false; // DEAD_RUN_LATCH_V1: a brand new run may persist normally again.
     try{ ECON._reset(); }catch(e){}   // LOCAL_ECONOMY_V1: fresh wallet, markets, vaults, inventory each run.
+    try{ ORDERS._reset(); }catch(e){} // ORDERS_V1: a new run starts at order 1
     try{ HOME._reset(); }catch(e){}   // HOME_NODE_V1: never carry sleep across a new run.
     bunkerFrozen=false; // SINGLE_PLAYER_FREEZE_V1: a brand new run is never frozen
     disarmHunt(); huntArmed=false; huntResolved=false; huntStart=0; bunkerCleared=false; termActive=true;
