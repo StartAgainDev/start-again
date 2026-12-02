@@ -30886,7 +30886,7 @@ var SA_TUT_AVATARS = {
       ];
       if(yTrap){ report.push({t:"  OBEDIENCE PENALTY: "+extra+" more fuse(s) pulled off life support.", cls:"saTerm-red", speed:6}); }
       report.push({t:"  Move fuses into AIR NOW or everyone suffocates.", cls:"saTerm-warn", speed:5});
-      report.push({t:"  See INBOX: Engineering + Base Defense.", cls:"saTerm-dim", speed:4});
+      report.push({t:"  Replacement fuses are bought at NEW MARKETS. See INBOX for alerts.", cls:"saTerm-dim", speed:4}); // IDLE_DAILY_V1
       // NOTE: no trailing divider here \u2014 the grid header below prints its own, so the
       // combined assault+grid view fits one screen (was ~34px over). See v8.87.
       return runSeq(report).then(function(){ return wait(500); }).then(function(){ busy=false; skipClearOnce=true; return fusePanel(); }); // keep report above the grid
@@ -30894,7 +30894,7 @@ var SA_TUT_AVATARS = {
     var seq=[
       {t:"", instant:true},
       {t:"// BUNKER FUSE CONTROL \u2014 LIFE SUPPORT GRID //", cls:"saTerm-amber", speed:8},
-      {t:"6 systems \u00b7 4 fuses each \u00b7 fuses are scarce \u2014 they only move.", cls:"saTerm-dim", speed:3},
+      {t:"6 systems \u00b7 4 fuses each \u00b7 move fuses here, or buy spares at NEW MARKETS.", cls:"saTerm-dim", speed:3}, // IDLE_DAILY_V1
       {t:"-----------------------------------------------------------", cls:"saTerm-dim", instant:true},
       {t:"  SYSTEM      FUSES     CLOCK", cls:"saTerm-dim", speed:2},
       {t:"  ---------   -----     ------------------------", cls:"saTerm-dim", instant:true}
@@ -30909,10 +30909,12 @@ var SA_TUT_AVATARS = {
       seq.push({t:line, cls:fuseLineCls(key), speed:2, sysKey:key});
     }
     seq.push({t:"-----------------------------------------------------------", cls:"saTerm-dim", instant:true});
-    seq.push({t:"  POWER "+pm.cap+"% \u2014 all clocks x"+pm.mult.toFixed(1)+".  Fuses only move \u2014 never created.", cls:"saTerm-dim", speed:2});
-    seq.push({t:"  [M] MOVE A FUSE   [C] AIM SENSORS   [B] BACK", cls:"saTerm-menukey", speed:4});
+    seq.push({t:"  POWER "+pm.cap+"% \u2014 all clocks x"+pm.mult.toFixed(1)+".  Fuses move, or are bought at NEW MARKETS.", cls:"saTerm-dim", speed:2}); // IDLE_DAILY_V1
+    var heldFuses = (typeof ECON!=="undefined" && ECON.inventory) ? (ECON.inventory.heldByPlayer||0) : 0; // IDLE_DAILY_V1
+    if(heldFuses>0) seq.push({t:"  HELD FUSES: "+heldFuses, cls:"saTerm-bright", speed:2});
+    seq.push({t:"  [M] MOVE A FUSE   [I] INSTALL   [C] AIM SENSORS   [B] BACK", cls:"saTerm-menukey", speed:4});
     return runSeq(seq).then(function(){
-      panelRendering=false; busy=false; askInput("FUSE PANEL [M / C / B] >", {mode:"fuse", maxlength:2});
+      panelRendering=false; busy=false; askInput("FUSE PANEL [M / I / C / B] >", {mode:"fuse", maxlength:2});
     });
   }
   // ---- COMMS: aim your sensor channels. Toggle which systems you watch, up to COMMS lit fuses. ----
@@ -30967,6 +30969,18 @@ var SA_TUT_AVATARS = {
     hideInput(); busy=true;
     if(v==="B"){ fusePanelOpen=false; typeLine("> BACK", {cls:"saTerm-dim", instant:true}).then(function(){ return wait(120); }).then(bunkerControls); return; }
     if(v==="C"){ actionPause=true; actionPauseStart=Date.now(); commsAssign(); return; }
+    if(v==="I"){ // IDLE_DAILY_V1: install a held fuse directly from the fuse panel
+      var held = (typeof ECON!=="undefined" && ECON.inventory) ? (ECON.inventory.heldByPlayer||0) : 0;
+      if(held<=0){
+        typeLine("No held fuse to install. Buy one at NEW MARKETS.", {cls:"saTerm-warn", speed:5})
+          .then(function(){ busy=false; askInput("FUSE PANEL [M / I / C / B] >", {mode:"fuse", maxlength:2}); });
+        return;
+      }
+      actionPause=true; actionPauseStart=Date.now();
+      typeLine("INSTALL HELD FUSE ("+held+" held) \u2014 choose target system [1-6].", {cls:"saTerm-dim", speed:5})
+        .then(function(){ busy=false; askInput("INSTALL TO [1-6] (X=cancel) >", {mode:"fuseInstall", maxlength:2}); });
+      return;
+    }
     if(v==="M"){
       actionPause=true; actionPauseStart=Date.now();   // freeze clocks briefly (see ACTION_PAUSE_CAP_V1)
       moveFrom=-1;
@@ -30974,7 +30988,26 @@ var SA_TUT_AVATARS = {
         .then(function(){ busy=false; askInput("MOVE FROM [1-6] (X=cancel) >", {mode:"fuseFrom", maxlength:2}); });
       return;
     }
-    typeLine("Enter M, C or B.", {cls:"saTerm-warn", speed:8}).then(function(){ busy=false; askInput("FUSE PANEL [M / B] >", {mode:"fuse", maxlength:2}); });
+    typeLine("Enter M, I, C or B.", {cls:"saTerm-warn", speed:8}).then(function(){ busy=false; askInput("FUSE PANEL [M / I / C / B] >", {mode:"fuse", maxlength:2}); });
+  }
+  function onFuseInstall(val){ // IDLE_DAILY_V1
+    var v=(val||"").trim().toUpperCase();
+    hideInput(); busy=true;
+    if(v==="X" || v==="B"){ typeLine("Install cancelled.", {cls:"saTerm-dim", speed:6}).then(function(){ return wait(120); }).then(fusePanel); return; }
+    if(clocksArmed && (termActive || bunkerLive)) clockStep();
+    if(deadRun) return;
+    var n=parseInt(v,10); var toKey=keyByIndex(n);
+    if(!toKey){ typeLine("Enter 1-6 or X.", {cls:"saTerm-warn", speed:8}).then(function(){ busy=false; askInput("INSTALL TO [1-6] (X=cancel) >", {mode:"fuseInstall", maxlength:2}); }); return; }
+    if(FUSE[toKey].lit>=4){ typeLine(FUSE[toKey].name+" is already full (4/4).", {cls:"saTerm-red", speed:7}).then(function(){ busy=false; askInput("INSTALL TO [1-6] (X=cancel) >", {mode:"fuseInstall", maxlength:2}); }); return; }
+    if(ECON.inventory.heldByPlayer<=0){ typeLine("No held fuse to install.", {cls:"saTerm-warn", speed:7}).then(function(){ return wait(150); }).then(fusePanel); return; }
+    var ok = ECON.installFuse(toKey);
+    if(ok){
+      try{ if(window.saTermSfx) window.saTermSfx.move(); }catch(e){}
+      typeLine("\u2192 Installed 1 fuse into "+FUSE[toKey].name+" ("+FUSE[toKey].lit+"/4). Held: "+ECON.inventory.heldByPlayer, {cls:"saTerm-bright", speed:5})
+        .then(function(){ return wait(300); }).then(fusePanel);
+    } else {
+      typeLine("Install failed.", {cls:"saTerm-warn", speed:6}).then(function(){ return wait(200); }).then(fusePanel);
+    }
   }
   function onFuseFrom(val){
     var v=(val||"").trim().toUpperCase();
@@ -32012,10 +32045,10 @@ var SA_TUT_AVATARS = {
     return { away:gap, eff:eff, died:died, frozen:frozen };
   }
   // Human-readable catch-up report for the resumed screen.
-  function offlineReportLines(res){
+  function offlineReportLines(res){ // IDLE_DAILY_V1: add day counter, waiting dividends/wire, and next step
     var out=[];
     out.push({t:"", instant:true});
-    out.push({t:"// SESSION RESTORED — NODE 7 //", cls:"saTerm-amber", speed:26});
+    out.push({t:"// SESSION RESTORED — NODE 7 //   DAY "+econDays()+" IN THE BUNKER", cls:"saTerm-amber", speed:26});
     if(res.frozen){
       out.push({t:"The bunker held while you led the nation. No drift.", cls:"saTerm-dim", speed:22});
       return out;
@@ -32023,6 +32056,7 @@ var SA_TUT_AVATARS = {
     out.push({t:"You were away "+fmtAway(res.away)+". The bunker was not.", cls:"saTerm-dim", speed:22});
     if(res.eff<=0){
       out.push({t:"No meaningful drift. Systems as you left them.", cls:"saTerm-dim", speed:22});
+      appendOfflineIdleLines(out);
       return out;
     }
     out.push({t:"Drift applied: "+fmtAway(res.eff)+" of system time.", cls:"saTerm-dim", speed:22});
@@ -32038,7 +32072,27 @@ var SA_TUT_AVATARS = {
       else { label = liveLabel(key); }   // air/water/thermal countdowns + DEFENSE sabotage rate
       out.push({t:"  "+(FUSE[key].name+"          ").slice(0,12)+lit+"/4   "+label, cls:cls, speed:14});
     }
+    appendOfflineIdleLines(out);
     return out;
+  }
+  function appendOfflineIdleLines(out){ // IDLE_DAILY_V1: at most 3 lines summarizing away earnings & next step
+    var totals = (typeof ECON!=="undefined" && typeof ECON.pendingTotals==="function") ? ECON.pendingTotals() : null;
+    var divStr = fmtCurrencyMap(totals);
+    var wireOk = econWireReady();
+    var anyBlown = FUSE_ORDER.some(function(k){ return FUSE[k].lit < 4; });
+    if(divStr) out.push({t:"MARKETS: dividends waiting: "+divStr, cls:"saTerm-bright", speed:14});
+    if(wireOk) out.push({t:"VAULT WIRE: ready", cls:"saTerm-bright", speed:14});
+    if(divStr && anyBlown){
+      out.push({t:"NEXT: [2] BANK > [M] collect, replace the blown fuse, invest the rest.", cls:"saTerm-amber", speed:14});
+    } else if(divStr){
+      out.push({t:"NEXT: [2] BANK > [M] collect dividends and invest.", cls:"saTerm-amber", speed:14});
+    } else if(wireOk && anyBlown){
+      out.push({t:"NEXT: [2] BANK > [V] claim daily wire, then [M] buy a fuse.", cls:"saTerm-amber", speed:14});
+    } else if(wireOk){
+      out.push({t:"NEXT: [2] BANK > [V] claim daily wire, then [M] invest.", cls:"saTerm-amber", speed:14});
+    } else if(anyBlown){
+      out.push({t:"NEXT: [2] BANK > [M] check markets for fuses and dividends.", cls:"saTerm-amber", speed:14});
+    }
   }
 
   // Save on the way out. pagehide is the reliable one on mobile; the others are belt-and-braces.
@@ -32551,9 +32605,10 @@ var SA_TUT_AVATARS = {
       var unread = MAIL_PRIORITY.filter(function(m,i){ return !readP[i]; }).length;
       var aegisLabel = unread>0 ? ("  [4] AEGIS \u2014 secure mail  (\u26a0 "+unread+" PRIORITY UNREAD)") : "  [4] AEGIS \u2014 secure mail";
       var bunkerLine = "  [6] BUNKER NETWORK \u2014 local mesh"+(huntThreat()?"   \u26a0 INTRUDER ALERT":""); // FRICTION_FIX_V1
+      var bankTag = econHasDividend() ? "   \u271a DIVIDEND READY" : (econWireReady() ? "   \u271a WIRE READY" : ""); // IDLE_DAILY_V1
       var lines=[
         "  [1] HIERARCHY \u2014 the order of things",
-        "  [2] BANK \u2014 private holdings & ledger",
+        "  [2] BANK \u2014 private holdings & ledger"+bankTag,
         "  [3] DEPARTMENTS \u2014 global command channels",
         aegisLabel
       ];
@@ -32567,7 +32622,7 @@ var SA_TUT_AVATARS = {
       //  save-management command reads wrong on an in-fiction terminal. A persisted run
       //  ends the way the bunker ends it \u2014 you die, and death clears the save.)
       return lines.reduce(function(ch,l){
-        var isAegisUnread = (l.indexOf("AEGIS")>=0 && l.indexOf("UNREAD")>=0) || l.indexOf("INTRUDER ALERT")>=0; // FRICTION_FIX_V1: flag [6] too
+        var isAegisUnread = (l.indexOf("AEGIS")>=0 && l.indexOf("UNREAD")>=0) || l.indexOf("INTRUDER ALERT")>=0 || l.indexOf("\u271a")>=0; // FRICTION_FIX_V1 + IDLE_DAILY_V1
         return ch.then(function(){ return typeLine(l,{cls:isAegisUnread?"saTerm-flash":"saTerm-menukey",speed:5}); });
       }, Promise.resolve());
     });
@@ -33120,22 +33175,43 @@ var SA_TUT_AVATARS = {
     var v=(val||"").trim().toUpperCase();
     hideInput(); busy=true;
     if(v==="V"){ typeLine("> NATIONAL VAULTS", {cls:"saTerm-dim", instant:true}).then(vaultsList); }
-    else if(v==="M"){ typeLine("> NEW MARKETS", {cls:"saTerm-dim", instant:true}).then(marketsList); }
+    else if(v==="M"){ marketsReturnTo="bank"; typeLine("> NEW MARKETS", {cls:"saTerm-dim", instant:true}).then(marketsList); } // IDLE_DAILY_V1
     else if(v==="B"){ typeLine("> BACK", {cls:"saTerm-dim", instant:true}).then(function(){ return wait(120); }).then(backToMenu); }
     else { typeLine("Enter V, M or B.", {cls:"saTerm-warn", speed:8}).then(function(){ busy=false; askInput("BANK [V / M / B] >", {mode:"bank", maxlength:2}); }); }
   }
 
-  /* ---- NEW MARKETS flow (LOCAL_ECONOMY_V1) -----------------------------
+  /* ---- NEW MARKETS flow (LOCAL_ECONOMY_V1 / IDLE_DAILY_V1) ---------------
      Five markets, five fixed currencies, one shared finite fuse pool. Every
      screen is a menu; no keyboard shortcuts a player can miss. Prices, yields
      and starter grants are configuration knobs (see LOCAL_ECONOMY_V1_START). */
   var mSel = null; // currently selected market id
+  var marketsReturnTo = "bank"; // IDLE_DAILY_V1: "bank" or "network"
 
   function fmtMoney(n){
     if(!isFinite(n)) return "0";
     var r = Math.round(n*100)/100;
     return String(r).replace(/\B(?=(\d{3})+(?!\d))/g,",");
   }
+  function fmtHM(s){ // IDLE_DAILY_V1: consistent "5h 12m" / "12m" duration formatter
+    s = Math.max(0, Math.floor(s||0));
+    var h = Math.floor(s/3600), m = Math.floor((s%3600)/60);
+    if(h>0) return h+"h "+m+"m";
+    if(m>0) return m+"m";
+    return s>0 ? "<1m" : "0m";
+  }
+  function fmtCurrencyMap(map){ // IDLE_DAILY_V1: format { USD:75, XRP:75 } -> "75 USD, 75 XRP"
+    if(!map) return "";
+    var parts = [];
+    for(var k in map){
+      if(Object.prototype.hasOwnProperty.call(map, k) && map[k]>0){
+        parts.push(fmtMoney(map[k])+" "+k);
+      }
+    }
+    return parts.join(", ");
+  }
+  function econHasDividend(){ return (typeof ECON!=="undefined" && typeof ECON.hasDividend==="function") ? !!ECON.hasDividend() : false; }
+  function econWireReady(){ return (typeof ECON!=="undefined" && typeof ECON.wireReady==="function") ? !!ECON.wireReady() : false; }
+  function econDays(){ return (typeof ECON!=="undefined" && typeof ECON.daysSurvived==="function") ? (ECON.daysSurvived()+1) : 1; }
 
   function walletLine(){
     var w = ECON.wallet;
@@ -33149,42 +33225,54 @@ var SA_TUT_AVATARS = {
            "  held:"+i.heldByPlayer+"  destroyed:"+i.destroyed+"  / total:"+i.totalSupply;
   }
 
-  function marketsList(){
+  function marketsList(){ // IDLE_DAILY_V1
+    var restock = (typeof ECON.restockEtaSecs==="function") ? ECON.restockEtaSecs() : -1;
     var head = [
       {t:"", instant:true},
-      {t:"// NEW MARKETS \u2014 FUSE ECONOMY //", cls:"saTerm-amber", speed:0},
-      {t:"Fuses are scarce. Buy from the market with the right currency.", cls:"saTerm-dim", speed:0},
+      {t:"// NEW MARKETS \u2014 FUSE ECONOMY //   DAY "+econDays()+" IN THE BUNKER", cls:"saTerm-amber", speed:0},
+      {t:"Markets pay a dividend once per real day. Collect it, buy a fuse, keep the bunker alive.", cls:"saTerm-dim", speed:0},
       {t:"-------------------------------------------------", cls:"saTerm-dim", instant:true},
       {t: walletLine(),    cls:"saTerm-dim",  speed:0},
-      {t: inventoryLine(), cls:"saTerm-dim",  speed:0},
-      {t:"-------------------------------------------------", cls:"saTerm-dim", instant:true}
+      {t: inventoryLine(), cls:"saTerm-dim",  speed:0}
     ];
+    if(restock>=0){
+      head.push({t:"  SALVAGE: 1 fuse back in stock in "+fmtHM(restock), cls:"saTerm-amber", speed:0});
+    }
+    head.push({t:"-------------------------------------------------", cls:"saTerm-dim", instant:true});
     return runSeq(head).then(function(){
       return ECON.markets.reduce(function(ch, m, idx){
         return ch.then(function(){
           var q = ECON.quote(m.id);
-          var line = "  ["+(idx+1)+"] "+((m.label+"          ").slice(0,14))+
-                     "  currency: "+m.currency+
-                     "   position: "+fmtMoney(m.position)+
-                     "   fuse: "+fmtMoney(q.price)+" "+m.currency;
+          var pend = (typeof ECON.pendingDividend==="function") ? ECON.pendingDividend(m.id) : 0;
+          var line = "  ["+(idx+1)+"] "+((m.label+"            ").slice(0,12))+
+                     "  pos:"+fmtMoney(m.position)+
+                     "  div:+"+fmtMoney(pend)+
+                     "  fuse:"+fmtMoney(q.price)+" "+m.currency;
           return typeLine(line, {cls:"saTerm-menukey", speed:0});
         });
       }, Promise.resolve());
     }).then(function(){
+      var hasDiv = econHasDividend();
       return runSeq([
         {t:"-------------------------------------------------", cls:"saTerm-dim", instant:true},
+        {t:"  [C] COLLECT ALL DIVIDENDS"+(hasDiv?"   \u271a READY":""), cls:hasDiv?"saTerm-flash":"saTerm-menukey", speed:0},
         {t:"  [V] CLAIM OLD-WORLD VAULT SEED (optional bonus, password-gated)", cls:"saTerm-menukey", speed:0},
         {t:"  [B] BACK", cls:"saTerm-menukey", speed:0}
       ]);
     }).then(function(){
-      busy=false; askInput("MARKETS [1-5 / V / B] >", {mode:"markets", maxlength:2});
+      busy=false; askInput("MARKETS [1-5 / C / V / B] >", {mode:"markets", maxlength:2});
     });
   }
 
-  function onMarkets(val){
+  function onMarkets(val){ // IDLE_DAILY_V1
     var v = (val||"").trim().toUpperCase();
     hideInput(); busy=true;
     if(v==="B"){
+      if(marketsReturnTo==="network"){
+        typeLine("> BACK", {cls:"saTerm-dim", instant:true})
+          .then(function(){ return wait(120); }).then(bunkerNetwork);
+        return;
+      }
       typeLine("> BACK", {cls:"saTerm-dim", instant:true})
         .then(function(){ return wait(120); })
         .then(function(){
@@ -33195,56 +33283,99 @@ var SA_TUT_AVATARS = {
         });
       return;
     }
+    if(v==="C"){
+      var paid = ECON.collectAll();
+      var summary = fmtCurrencyMap(paid);
+      if(summary){
+        typeLine("Collected: "+summary+".", {cls:"saTerm-bright", speed:0})
+          .then(function(){ return wait(250); }).then(marketsList);
+      } else {
+        var maxFill = -1;
+        for(var i=0;i<ECON.markets.length;i++){
+          var mk = ECON.markets[i];
+          if(mk.position>0){
+            var f = ECON.dividendFill(mk.id);
+            if(f>maxFill) maxFill = f;
+          }
+        }
+        var msg = (maxFill>=0)
+          ? ("Nothing to collect yet. Next full bucket in ~"+fmtHM(Math.max(0, Math.round((1-maxFill)*86400)))+".")
+          : "Nothing to collect yet. Invest in a market to start earning.";
+        typeLine(msg, {cls:"saTerm-warn", speed:0})
+          .then(function(){ return wait(250); }).then(marketsList);
+      }
+      return;
+    }
     if(v==="V"){ return void vaultSeedList(); }
     var idx = parseInt(v,10);
     if(idx>=1 && idx<=ECON.markets.length){
       mSel = ECON.markets[idx-1].id;
       return void marketDetail();
     }
-    typeLine("Enter 1-5, V or B.", {cls:"saTerm-warn", speed:8})
-      .then(function(){ busy=false; askInput("MARKETS [1-5 / V / B] >", {mode:"markets", maxlength:2}); });
+    typeLine("Enter 1-5, C, V or B.", {cls:"saTerm-warn", speed:8})
+      .then(function(){ busy=false; askInput("MARKETS [1-5 / C / V / B] >", {mode:"markets", maxlength:2}); });
   }
 
-  function marketDetail(){
+  function marketDetail(){ // IDLE_DAILY_V1
     var m = ECON.marketById(mSel); if(!m){ return marketsList(); }
     var q = ECON.quote(m.id);
     var bal = ECON.wallet[m.currency]||0;
+    var yieldDay = ECON.dailyYield(m.id);
+    var waiting = ECON.pendingDividend(m.id);
+    var fillPct = Math.round(Math.max(0, Math.min(1, ECON.dividendFill(m.id)))*100);
     var seq = [
       {t:"", instant:true},
       {t:"// "+m.label.toUpperCase()+" \u2014 "+m.currency+" //", cls:"saTerm-amber", speed:0},
       {t:"-------------------------------------------------", cls:"saTerm-dim", instant:true},
-      {t:"  Position:  "+fmtMoney(m.position)+" "+m.currency, cls:"saTerm-dim", speed:0},
-      {t:"  Wallet:    "+fmtMoney(bal)+" "+m.currency, cls:"saTerm-dim", speed:0},
-      {t:"  Fuse cost: "+fmtMoney(q.price)+" "+m.currency+"   stock: "+ECON.inventory.availableStock, cls:"saTerm-dim", speed:0},
+      {t:"  Position:     "+fmtMoney(m.position)+" "+m.currency, cls:"saTerm-dim", speed:0},
+      {t:"  Pays per day: "+fmtMoney(yieldDay)+" "+m.currency, cls:"saTerm-dim", speed:0},
+      {t:"  Waiting:      "+fmtMoney(waiting)+" "+m.currency+" (bucket "+fillPct+"% full)", cls:(waiting>0?"saTerm-bright":"saTerm-dim"), speed:0},
+      {t:"  Wallet:       "+fmtMoney(bal)+" "+m.currency, cls:"saTerm-dim", speed:0},
+      {t:"  Fuse cost:    "+fmtMoney(q.price)+" "+m.currency+"   stock: "+ECON.inventory.availableStock, cls:"saTerm-dim", speed:0},
       {t:"-------------------------------------------------", cls:"saTerm-dim", instant:true},
-      {t:"  [R] REINVEST (spend "+m.currency+" to grow position)", cls:"saTerm-menukey", speed:0},
-      {t:"  [P] PAYOUT (cash position out in "+m.currency+")", cls:"saTerm-menukey", speed:0},
+      {t:"  [R] INVEST (move wallet money into this market to raise its daily dividend)", cls:"saTerm-menukey", speed:0},
+      {t:"  [P] WITHDRAW (returns position plus anything waiting)", cls:"saTerm-menukey", speed:0},
+      {t:"  [C] COLLECT DIVIDEND", cls:(waiting>0?"saTerm-flash":"saTerm-menukey"), speed:0},
       {t:"  [Y] BUY ONE FUSE", cls:"saTerm-menukey", speed:0},
-      {t:"  [I] INSTALL A HELD FUSE INTO A SYSTEM", cls:"saTerm-menukey", speed:0},
+      {t:"  [I] INSTALL A HELD FUSE", cls:"saTerm-menukey", speed:0},
       {t:"  [B] BACK", cls:"saTerm-menukey", speed:0}
     ];
     return runSeq(seq).then(function(){
-      busy=false; askInput("MARKET [R / P / Y / I / B] >", {mode:"market", maxlength:2});
+      busy=false; askInput("MARKET [R / P / C / Y / I / B] >", {mode:"market", maxlength:2});
     });
   }
 
-  function onMarket(val){
+  function onMarket(val){ // IDLE_DAILY_V1
     var v = (val||"").trim().toUpperCase();
     hideInput(); busy=true;
     if(v==="B"){ return void marketsList(); }
     var m = ECON.marketById(mSel); if(!m){ return void marketsList(); }
     if(v==="R"){
-      typeLine("Amount of "+m.currency+" to reinvest?", {cls:"saTerm-dim", speed:0})
-        .then(function(){ busy=false; askInput("AMOUNT "+m.currency+" > ", {mode:"marketReinvest", maxlength:12}); });
+      typeLine("Amount of "+m.currency+" to invest? (B = back)", {cls:"saTerm-dim", speed:0})
+        .then(function(){ busy=false; askInput("AMOUNT "+m.currency+" [B=back] > ", {mode:"marketReinvest", maxlength:12}); });
       return;
     }
     if(v==="P"){
       var paid = ECON.payout(m.id);
       if(paid>0){
-        typeLine("Payout: +"+fmtMoney(paid)+" "+m.currency, {cls:"saTerm-bright", speed:0})
+        typeLine("Withdrew +"+fmtMoney(paid)+" "+m.currency+" to wallet.", {cls:"saTerm-bright", speed:0})
           .then(function(){ return wait(200); }).then(marketDetail);
       } else {
-        typeLine("No position to cash out.", {cls:"saTerm-warn", speed:0})
+        typeLine("Nothing in this market to withdraw.", {cls:"saTerm-warn", speed:0})
+          .then(function(){ return wait(200); }).then(marketDetail);
+      }
+      return;
+    }
+    if(v==="C"){
+      var got = ECON.collect(m.id);
+      if(got>0){
+        typeLine("Collected +"+fmtMoney(got)+" "+m.currency+" to wallet.", {cls:"saTerm-bright", speed:0})
+          .then(function(){ return wait(200); }).then(marketDetail);
+      } else {
+        var msg = (m.position>0)
+          ? ("Nothing to collect yet. Bucket full in ~"+fmtHM(Math.max(0, Math.round((1-ECON.dividendFill(m.id))*86400)))+".")
+          : ("Nothing to collect yet. Invest "+m.currency+" first.");
+        typeLine(msg, {cls:"saTerm-warn", speed:0})
           .then(function(){ return wait(200); }).then(marketDetail);
       }
       return;
@@ -33270,35 +33401,43 @@ var SA_TUT_AVATARS = {
           .then(function(){ return wait(200); }).then(marketDetail);
         return;
       }
-      typeLine("Install into which system? [1] air  [2] water  [3] thermal  [4] defense  [5] power  [6] comms", {cls:"saTerm-dim", speed:0})
-        .then(function(){ busy=false; askInput("INSTALL [1-6] > ", {mode:"marketInstall", maxlength:2}); });
+      typeLine("Install into which system? [1] air  [2] water  [3] thermal  [4] defense  [5] power  [6] comms  [B] back", {cls:"saTerm-dim", speed:0})
+        .then(function(){ busy=false; askInput("INSTALL [1-6 / B] > ", {mode:"marketInstall", maxlength:2}); });
       return;
     }
-    typeLine("Enter R, P, Y, I or B.", {cls:"saTerm-warn", speed:8})
-      .then(function(){ busy=false; askInput("MARKET [R / P / Y / I / B] >", {mode:"market", maxlength:2}); });
+    typeLine("Enter R, P, C, Y, I or B.", {cls:"saTerm-warn", speed:8})
+      .then(function(){ busy=false; askInput("MARKET [R / P / C / Y / I / B] >", {mode:"market", maxlength:2}); });
   }
 
-  function onMarketReinvest(val){
+  function onMarketReinvest(val){ // IDLE_DAILY_V1
     var m = ECON.marketById(mSel); if(!m){ hideInput(); return void marketsList(); }
     hideInput(); busy=true;
-    var amt = parseFloat((val||"").trim());
+    var raw = (val||"").trim().toUpperCase();
+    if(raw==="" || raw==="B" || raw==="BACK"){ return void marketDetail(); }
+    var amt = parseFloat(raw);
     if(!(amt>0)){
       typeLine("Invalid amount.", {cls:"saTerm-warn", speed:0})
         .then(function(){ return wait(150); }).then(marketDetail);
       return;
     }
+    var wasZero = !(m.position>0);
     var ok = ECON.reinvest(m.id, amt);
-    typeLine(ok? ("Reinvested "+fmtMoney(amt)+" "+m.currency+".") : ("Reinvest failed \u2014 not enough "+m.currency+"."),
+    var okMsg = wasZero
+      ? ("Invested "+fmtMoney(amt)+" "+m.currency+". First dividend builds over the next 24h.")
+      : ("Invested "+fmtMoney(amt)+" "+m.currency+". Daily dividend now "+fmtMoney(ECON.dailyYield(m.id))+" "+m.currency+" (builds over 24h).");
+    typeLine(ok ? okMsg : ("Invest failed \u2014 not enough "+m.currency+"."),
       {cls: ok?"saTerm-bright":"saTerm-warn", speed:0})
       .then(function(){ return wait(200); }).then(marketDetail);
   }
 
   var INSTALL_KEY_MAP = {"1":"air","2":"water","3":"thermal","4":"defense","5":"power","6":"comms"};
-  function onMarketInstall(val){
+  function onMarketInstall(val){ // IDLE_DAILY_V1
     hideInput(); busy=true;
-    var key = INSTALL_KEY_MAP[(val||"").trim()];
+    var raw = (val||"").trim().toUpperCase();
+    if(raw==="B" || raw==="X"){ return void marketDetail(); }
+    var key = INSTALL_KEY_MAP[raw];
     if(!key){
-      typeLine("Enter 1-6.", {cls:"saTerm-warn", speed:0})
+      typeLine("Enter 1-6 or B.", {cls:"saTerm-warn", speed:0})
         .then(function(){ return wait(150); }).then(marketDetail);
       return;
     }
@@ -33404,12 +33543,20 @@ var SA_TUT_AVATARS = {
     ];
   }
 
-  function openVault(d){
+  function vaultWireCurrency(cur){ // IDLE_DAILY_V1: BTC -> BTC, GEARS -> GEARS, any vault fiat -> USD
+    return (cur==="BTC") ? "BTC" : (cur==="GEARS" ? "GEARS" : "USD");
+  }
+  function openVault(d){ // IDLE_DAILY_V1: show daily wire status
     vSel=d; vCur=null; vCeil=0.10;
     // WELCOME BACK, APEX ECHO \u2014 always your codename, whatever name the player typed at login.
     // (A quiet clue for players who invented their own handle: the vault knows who really holds the key.)
+    var wireLine = econWireReady()
+      ? ("DAILY WIRE: ready. Your first reroute today also sends +"+fmtMoney(ECON.wireAmount("BTC"))+" BTC / +"+fmtMoney(ECON.wireAmount("USD"))+" USD / +"+fmtMoney(ECON.wireAmount("GEARS"))+" GEARS to your NEW MARKETS wallet.")
+      : ("DAILY WIRE: used. Next in "+fmtHM((typeof ECON.wireEtaSecs==="function") ? ECON.wireEtaSecs() : 0)+".");
     return typeLine("WELCOME BACK, APEX ECHO", {cls:"saTerm-bright", speed:14}).then(function(){
       return runSeq(vaultBalanceLines(d));
+    }).then(function(){
+      return typeLine(wireLine, {cls:econWireReady()?"saTerm-bright":"saTerm-dim", speed:4});
     }).then(function(){
       return typeLine("DECLARE EMERGENCY FUNDING \u2014 reroute from which reserve?", {cls:"saTerm-bright", speed:6});
     }).then(function(){
@@ -33458,10 +33605,15 @@ var SA_TUT_AVATARS = {
     if(map[v]){
       vCur=map[v];
       var bal=vSel[vCur];
+      var wCur=vaultWireCurrency(vCur); // IDLE_DAILY_V1
+      var wireNote = econWireReady()
+        ? ("DAILY WIRE: ready. Your first reroute today also sends +"+fmtMoney(ECON.wireAmount(wCur))+" "+wCur+" to your NEW MARKETS wallet.")
+        : null;
       typeLine("Selected: "+vCur+"   available: "+CUR_SYM[vCur]+fmtN(bal), {cls:"saTerm-dim", speed:5})
         // FRICTION_FIX_V1: state exact reroute thresholds (<=10% auto, 10-15% auth, 15% hard cap).
         .then(function(){ return typeLine("Up to 10% clears automatically; 10\u201315% needs authorisation.", {cls:"saTerm-dim", speed:4}); })
         .then(function(){ return typeLine("Hard cap: 15% per action.", {cls:"saTerm-dim", speed:4}); })
+        .then(function(){ return wireNote ? typeLine(wireNote, {cls:"saTerm-bright", speed:4}) : null; })
         .then(function(){ busy=false; askInput("AMOUNT ("+vCur+") ([B] = back) >", {mode:"vaultAmt", maxlength:20}); });
     } else {
       typeLine("Enter 1, 2, 3, A or B.", {cls:"saTerm-warn", speed:8}).then(function(){ busy=false; askInput("REROUTE FROM [1-3 / A / B] >", {mode:"vaultCur", maxlength:2}); });
@@ -33480,15 +33632,18 @@ var SA_TUT_AVATARS = {
     return n*mult;
   }
 
-  function doExtract(amount){
+  function doExtract(amount){ // IDLE_DAILY_V1: trigger once-a-day wire stipend to NEW MARKETS wallet
     // move amount of vCur from vSel -> ME (foreign fiat goes to the FX pile), clamp, confirm.
     var bal=vSel[vCur]; amount=Math.min(amount, bal);
     vSel[vCur]=bal-amount; creditME(vCur, amount); saveVaults();
+    var wCur = vaultWireCurrency(vCur);
+    var wired = (typeof ECON!=="undefined" && typeof ECON.claimWire==="function") ? ECON.claimWire(wCur) : 0;
     var flavour=["reroute masked \u2014 trace scrubbed","funds laundered through 9 shells","transfer signed as \u2018humanitarian relief\u2019","ledger backdated 72 hours","nobody will notice until it's gone"];
     var fl=flavour[Math.floor(Math.random()*flavour.length)];
     return typeLine("EMERGENCY FUNDING AUTHORISED \u2014 "+CUR_SYM[vCur]+fmtN(amount)+" rerouted.", {cls:"saTerm-bright", speed:7})
       .then(function(){ return typeLine("  ("+fl+")", {cls:"saTerm-dim", speed:4}); })
       .then(function(){ return typeLine("  "+vSel.key+" "+vCur+" now: "+CUR_SYM[vCur]+fmtN(vSel[vCur])+"   \u00b7   YOUR "+vCur+": "+CUR_SYM[vCur]+fmtN(myBal(vCur)), {cls:"saTerm-amber", speed:4}); })
+      .then(function(){ return wired>0 ? typeLine("DAILY WIRE: +"+fmtMoney(wired)+" "+wCur+" sent to your NEW MARKETS wallet.", {cls:"saTerm-bright", speed:5}) : null; })
       .then(function(){ return wait(250); })
       .then(function(){ return openVault(vSel); }); // reopen with fresh balances
   }
@@ -34405,16 +34560,20 @@ var SA_TUT_AVATARS = {
      Unbuilt nodes are reported the way the machine would report them — NO
      CARRIER, no link — rather than a "coming soon" notice. The player is
      looking at a dead mesh, not an unfinished menu. */
-  function networkLines(){
+  function networkLines(){ // IDLE_DAILY_V1: format HOME sleep as h/m + add [M] MARKETS shortcut
     var comms=FUSE.comms.lit;
     // HOME_NODE_V1: Home now answers. Line label reflects sleep state.
     var homeLine;
     if(HOME.isAsleep()){
       var rs = Math.round(HOME.sleepRemaining());
-      homeLine = "  [2] HOME ..... ASLEEP \u00b7 "+rs+"s left \u00b7 sabotage frozen";
+      homeLine = "  [2] HOME ..... ASLEEP \u00b7 "+fmtHM(rs)+" left \u00b7 sabotage frozen";
     } else {
       homeLine = "  [2] HOME ..... ONLINE \u00b7 sleep + medical";
     }
+    var mktAlert = econHasDividend() || econWireReady();
+    var mktLine = mktAlert
+      ? {t:"  [M] MARKETS .. buy fuses \u00b7 daily dividend   \u271a READY", cls:"saTerm-flash", speed:0}
+      : {t:"  [M] MARKETS .. buy fuses \u00b7 daily dividend", cls:"saTerm-menukey", speed:16};
     return [
       {t:"", instant:true},
       {t:"// BUNKER NETWORK \u00b7 LOCAL MESH //", cls:"saTerm-amber", speed:22},
@@ -34428,6 +34587,7 @@ var SA_TUT_AVATARS = {
       {t:"  [3] DEPOT .... NO CARRIER \u00b7 workers + security", cls:"saTerm-red", speed:16},
       {t:"  [4] COMMS .... "+comms+"/4 \u00b7 outside link \u00b7 sensor layer", cls:(comms>0?"saTerm-menukey":"saTerm-red"), speed:16},
       {t:"", instant:true},
+      mktLine,
       {t:"  [S] SITE FILE . recovered plates \u00b7 where you actually are", cls:"saTerm-menukey", speed:16},
       {t:"  [B] BACK ..... command menu \u00b7 mail, bank, departments", cls:"saTerm-menukey", speed:16},
       {t:"-------------------------------------------------", cls:"saTerm-dim", instant:true}
@@ -34436,7 +34596,7 @@ var SA_TUT_AVATARS = {
   function bunkerNetwork(){
     clearScreen();
     return runSeq(networkLines()).then(function(){
-      busy=false; askInput("NETWORK [1-4 / S / B] >", {mode:"network", maxlength:2});
+      busy=false; askInput("NETWORK [1-4 / M / S / B] >", {mode:"network", maxlength:2});
     });
   }
 
@@ -34577,6 +34737,7 @@ var SA_TUT_AVATARS = {
        NOT go to the doors \u2014 those are a one-time choice screen and are gone once used.
        [H] is kept as a silent alias so an old habit doesn't hit an error. */
     if(v==="B" || v==="H"){ return void backToMenu(); }
+    if(v==="M"){ marketsReturnTo="network"; typeLine("> NEW MARKETS", {cls:"saTerm-dim", instant:true}).then(marketsList); return; } // IDLE_DAILY_V1
     if(v==="S"){ return void siteFile(); }   // SITE_FILE_V1
     if(v==="1"){
       typeLine("> LOCAL \u2014 NODE 7", {cls:"saTerm-dim", instant:true})
@@ -34608,8 +34769,8 @@ var SA_TUT_AVATARS = {
         .then(gotoBunkerControls);
       return;
     }
-    typeLine("Enter 1-4, S or B.", {cls:"saTerm-warn", speed:20})
-      .then(function(){ busy=false; askInput("NETWORK [1-4 / S / B] >", {mode:"network", maxlength:2}); });
+    typeLine("Enter 1-4, M, S or B.", {cls:"saTerm-warn", speed:20})
+      .then(function(){ busy=false; askInput("NETWORK [1-4 / M / S / B] >", {mode:"network", maxlength:2}); });
   }
 
   // dest==="bunker" lands on LOCAL SYSTEMS; dest==="network" on the mesh select.
@@ -34712,6 +34873,7 @@ var SA_TUT_AVATARS = {
       else if(mode==="bunkerpass") onBunkerPass(v);
       else if(mode==="bunker") onBunker(v);
       else if(mode==="fuse") onFuse(v);
+      else if(mode==="fuseInstall") onFuseInstall(v); // IDLE_DAILY_V1
       else if(mode==="commsAssign") onCommsAssign(v);
       else if(mode==="fuseFrom") onFuseFrom(v);
       else if(mode==="fuseTo") onFuseTo(v);
