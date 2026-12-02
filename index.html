@@ -2602,8 +2602,8 @@
   .lead-card.primary:hover{box-shadow:0 12px 30px rgba(0,0,0,.6),0 0 22px rgba(96,150,230,.35)}
   .lead-card.secondary:hover{box-shadow:0 12px 30px rgba(0,0,0,.6),0 0 22px rgba(170,110,210,.35)}
   /* Portrait header */
-  .lead-hero{position:relative;height:148px;overflow:hidden}
-  .lead-hero img{width:100%;height:100%;object-fit:cover;object-position:center 22%;
+  .lead-hero{position:relative;height:196px;overflow:hidden}
+  .lead-hero img{width:100%;height:100%;object-fit:cover;object-position:center 16%;
     display:block;transition:transform .4s ease}
   .lead-card:hover .lead-hero img{transform:scale(1.06)}
   .lead-hero::after{content:"";position:absolute;inset:0;
@@ -2847,7 +2847,7 @@
   .ldempty{color:var(--muted);font-size:12px;font-style:italic;padding:18px 0;text-align:center}
   /* status pill + flip control + reserve/dead cards */
   .ldcardhead{display:flex;align-items:center;gap:10px;flex-wrap:nowrap}
-  .ldportrait{width:64px;height:64px;border-radius:8px;object-fit:cover;flex:0 0 auto;border:2px solid var(--gold);box-shadow:0 2px 6px #000}
+  .ldportrait{width:64px;height:64px;border-radius:8px;object-fit:cover;object-position:center 16%;flex:0 0 auto;border:2px solid var(--gold);box-shadow:0 2px 6px #000}
   .ldcard.science .ldportrait{border-color:#2f6a6a}
   .ldcard.faction .ldportrait{border-color:#a8842e}
   .ldportrait.facedown{filter:grayscale(1) brightness(.5);opacity:.7}
@@ -3174,7 +3174,7 @@
       <button id="saIntroRules" class="sa-intro-htp-link" type="button">New here? How to Play</button>
     </div>
   </div>
-  <div class="sa-intro-foot">The Civilisation Rebuild Board · v8.91 · Solo &amp; hot-seat playtest</div>
+  <div class="sa-intro-foot">The Civilisation Rebuild Board · v8.92 · Solo &amp; hot-seat playtest</div>
 </div>
 
 <div class="wrap">
@@ -3186,7 +3186,7 @@
        chess.com). The live faction/status #banner is MOVED into the left Players column as a slim
        bar (see #leftCol) so it no longer dominates the top. The DEV button moved down by the Log. -->
   <div class="titlebar">
-    <span class="buildtag" style="opacity:.3;font-size:9px;letter-spacing:.3px">v8.91</span>
+    <span class="buildtag" style="opacity:.3;font-size:9px;letter-spacing:.3px">v8.92</span>
     <!-- HELP_BUTTON_MERGE_V1 (v7.74l): the standalone "? How to Play" header button was removed
          because it duplicated the "How to Play" item already inside the docked Guide menu. The
          single Guide button in the header now owns all help entry points (tour, Phase 2 guide,
@@ -4377,6 +4377,7 @@ function applyFactionTheme(theme){
   try{
     var MAPS=[];
     if(typeof FACTION_PORTRAIT!=="undefined") MAPS.push(FACTION_PORTRAIT);
+    if(typeof FACTION_LEADER_PORTRAIT!=="undefined") MAPS.push(FACTION_LEADER_PORTRAIT);
     if(typeof FACTION_KEY!=="undefined") MAPS.push(FACTION_KEY);
     if(typeof FACTION_LEADER_NAMES!=="undefined") MAPS.push(FACTION_LEADER_NAMES);
     if(typeof FACTION_LEADER_ABILITIES!=="undefined") MAPS.push(FACTION_LEADER_ABILITIES);
@@ -4476,8 +4477,22 @@ const FACTION_KEY = {
   "The Bloom":"bloom",
   "Ironworks Union":"ironworks",
 };
+// FACTION_LEADER_PORTRAITS_V1 (v8.92): each of the 12 Faction Leaders has their own painted portrait
+// (Primary = Phase-2 leader, Secondary = Wasteland / Phase-1 leader). Keyed by faction NAME so the
+// Nations / Domestic themes alias to the same faces (applyFactionTheme adds this map to its alias list).
+const FACTION_LEADER_PORTRAIT = {};
+Object.keys(FACTION_KEY).forEach(function(f){
+  FACTION_LEADER_PORTRAIT[f] = {
+    primary:   "leaders/leader_"+FACTION_KEY[f]+"_primary.webp",
+    secondary: "leaders/leader_"+FACTION_KEY[f]+"_secondary.webp"
+  };
+});
+function factionLeaderPortrait(faction, slot){
+  var m = FACTION_LEADER_PORTRAIT[faction];
+  return (m && m[slot]) || FACTION_PORTRAIT[faction] || "";
+}
 function leaderPortrait(p, isFaction){
-  if(isFaction) return FACTION_PORTRAIT[p.faction] || "";
+  if(isFaction) return factionLeaderPortrait(p.faction, p.factionLeaderSlot);
   const k = FACTION_KEY[p.faction];
   if(p.pathway==="Military") return k ? ("leaders/mil_"+k+".png") : "leaders/path_military.png";
   if(p.pathway==="Science")  return k ? ("leaders/sci_"+k+".png") : "leaders/path_science.png";
@@ -15742,6 +15757,11 @@ function renderLeadership(p){
       var canActivate = !p.factionLeader; // only activatable if no active faction leader
       ensureReserveGroup();
       var card=document.createElement("div"); card.className="ldcard reserve";
+      var rimg=document.createElement("img"); rimg.className="ldportrait facedown";   // FACTION_LEADER_PORTRAITS_V1
+      rimg.style.cssText="width:44px;height:44px;float:left;margin:0 10px 4px 0";
+      rimg.src=factionLeaderPortrait(p.faction, rslot); rimg.alt=rname; rimg.loading="lazy";
+      rimg.onerror=function(){ this.style.display="none"; };
+      card.appendChild(rimg);
       var nm=document.createElement("div"); nm.className="ldname dim"; nm.textContent="\ud83d\udc51 "+rname;
       var note=document.createElement("div"); note.className="ldmeta";
       note.textContent = canActivate
@@ -16694,7 +16714,6 @@ const LEADER_ABILITY_ICON = {
 function openFactionLeaderModal(p){
   const names = FACTION_LEADER_NAMES[p.faction];
   const A = FACTION_LEADER_ABILITIES[p.faction] || FACTION_LEADER_ABILITIES["The Old Republic"]; // v7.34: per-faction
-  const portrait = FACTION_PORTRAIT[p.faction] || "leaders/faction_ironworks.png";
   modalTitle.textContent = `${p.name} — Faction Leaders`;
   modalSub.innerHTML = `Pick ONE leader of <b style="color:var(--ink)">${p.faction}</b> as your active Layer-1 leader. ` +
     `The other becomes your Reserve (activatable mid-game if your active leader falls or you decline now).`;
@@ -16715,6 +16734,7 @@ function openFactionLeaderModal(p){
   const mk = (slotClass,tag,name,abil)=>{
     const el=document.createElement("div");
     el.className=`lead-card ${slotClass}`;
+    const portrait = factionLeaderPortrait(p.faction, slotClass);   // FACTION_LEADER_PORTRAITS_V1
     el.innerHTML =
       `<div class="lead-hero">`+
         `<img src="${portrait}" alt="${name}" loading="eager" onerror="window.saPortraitFallback(this)">`+
@@ -34458,7 +34478,7 @@ var SA_TUT_AVATARS = {
 
 <script>
 /* ============================================================
-   SA_FACTION_TOKENS_V1 (v8.91) — every faction gets its own token SILHOUETTE on the board and in
+   SA_FACTION_TOKENS_V1 (v8.92) — every faction gets its own token SILHOUETTE on the board and in
    the player list, so you can read who is where at a glance (not just by colour).
      slot 1 star  · slot 2 gear · slot 3 shield · slot 4 arrowhead · slot 5 flower · slot 6 bolt-nut
    Keyed on faction SLOT id (1-6), so it follows every theme (Classic / Nations / Domestic).

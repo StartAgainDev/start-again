@@ -9,7 +9,7 @@ https://start-again.pplx.app/
 ## Current build
 
 **Version:**  
-v8.91
+v8.92
 
 **Entry point:**  
 `index.html`
@@ -18,7 +18,7 @@ v8.91
 Single self-contained HTML file (all scripts, styles, and assets inlined — no build step
 required; just open `index.html` in a browser to play).
 
-## Systems included (v8.91)
+## Systems included (v8.92)
 
 - **Claims & Siege** — faucet economy and Territory-card siege loop.
 - **World Ring conquest** — ring-gate ownership drives VP (`RING_GATES`,
@@ -35,6 +35,7 @@ required; just open `index.html` in a browser to play).
   the district and World Ring tiers, never here — see
   [`docs/bunker-loss-condition.md`](docs/bunker-loss-condition.md).
 - **Juice** — synthesized sound, token hops, floating gain/loss numbers and conquest effects; presentation only, see [`docs/juice-v1.md`](docs/juice-v1.md).
+- **Faction Leader portraits** — 12 painted leaders, one per Primary/Secondary slot; see [`docs/faction-leader-portraits.md`](docs/faction-leader-portraits.md).
 - **Milestones**, **Remnant March**, **State of the World (SOTW)** deck.
 - **Science Hand**, **Occupying Forces**, **Zone of Control**.
 
@@ -56,7 +57,7 @@ for scope, save compatibility, required static files, and the browser release ga
 ## Versioning notes
 
 The prior playtester snapshots topped out at v7.7 ("Digital Playtester" title).  
-This build (v8.91, "The Civilisation Rebuild Board") supersedes them and is the authoritative source.
+This build (v8.92, "The Civilisation Rebuild Board") supersedes them and is the authoritative source.
 
 ## Roadmap / Next steps
 
