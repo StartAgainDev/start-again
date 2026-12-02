@@ -3103,8 +3103,11 @@
            intrigue). Placeholder for now: clicking shows a gentle "coming soon" note via
            saIntroSinglePlayer(); the real destination (and Vance's return) is wired later. The art
            is inlined as a WebP data-URI on the .sa-intro-sp-btn background (single-file build). -->
-      <button id="saIntroSingleBtn" class="sa-intro-sp-btn" type="button" aria-label="Enter the world">
+      <!-- FRICTION_FIX_V1 (v8.94): playtesters could not tell this picture was the single-player entry.
+           The art stays the hero; one quiet caption strip along the bottom edge names it. -->
+      <button id="saIntroSingleBtn" class="sa-intro-sp-btn" type="button" aria-label="Single player: enter the world">
         <span class="sa-intro-sp-sheen" aria-hidden="true"></span>
+        <span class="sa-intro-sp-cap" aria-hidden="true">Single Player &middot; Enter the Terminal &#9656;</span>
       </button>
 
       <div class="sa-intro-or"><span>or set up a local game</span></div>
@@ -3174,7 +3177,7 @@
       <button id="saIntroRules" class="sa-intro-htp-link" type="button">New here? How to Play</button>
     </div>
   </div>
-  <div class="sa-intro-foot">The Civilisation Rebuild Board · v8.93 · Solo &amp; hot-seat playtest</div>
+  <div class="sa-intro-foot">The Civilisation Rebuild Board · v8.94 · Solo &amp; hot-seat playtest</div>
 </div>
 
 <div class="wrap">
@@ -3186,7 +3189,7 @@
        chess.com). The live faction/status #banner is MOVED into the left Players column as a slim
        bar (see #leftCol) so it no longer dominates the top. The DEV button moved down by the Log. -->
   <div class="titlebar">
-    <span class="buildtag" style="opacity:.3;font-size:9px;letter-spacing:.3px">v8.93</span>
+    <span class="buildtag" style="opacity:.3;font-size:9px;letter-spacing:.3px">v8.94</span>
     <!-- HELP_BUTTON_MERGE_V1 (v7.74l): the standalone "? How to Play" header button was removed
          because it duplicated the "How to Play" item already inside the docked Guide menu. The
          single Guide button in the header now owns all help entry points (tour, Phase 2 guide,
@@ -27034,6 +27037,15 @@ var SA_TUT_AVATARS = {
     filter:brightness(1.06) saturate(1.05);
   }
   #saIntro .sa-intro-sp-btn:active{ transform:translateY(0); }
+  /* FRICTION_FIX_V1 (v8.94): caption strip naming the single-player entry. */
+  #saIntro .sa-intro-sp-cap{
+    position:absolute; left:0; right:0; bottom:0; z-index:1; pointer-events:none;
+    padding:34px 12px 12px; text-align:center; border-radius:0 0 10px 10px;
+    background:linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(4,7,10,.82) 70%);
+    color:var(--gold2); font-weight:700; font-size:13px; letter-spacing:3px; text-transform:uppercase;
+    text-shadow:0 1px 6px rgba(0,0,0,.9);
+  }
+  @media (max-width:640px){ #saIntro .sa-intro-sp-cap{ font-size:11px; letter-spacing:2px; padding:26px 8px 9px; } }
 
   /* "or set up a local game" divider between the SP button and the guide/setup block. */
   #saIntro .sa-intro-or{
@@ -29828,7 +29840,8 @@ var SA_TUT_AVATARS = {
   <div class="saTerm-wrap">
     <div class="saTerm-clock" id="saTermClock" aria-hidden="true"></div>
     <div class="saTerm-screen" id="saTermScreen"></div>
-    <form class="saTerm-inputline" id="saTermForm" autocomplete="off" style="display:none">
+    <form class="saTerm-inputline" id="saTermForm" autocomplete="off" style="display:none"
+          onclick="var i=document.getElementById('saTermInput'); if(i &amp;&amp; document.activeElement!==i) i.focus();">
       <span class="saTerm-prompt" id="saTermPrompt">&gt;</span>
       <input class="saTerm-input" id="saTermInput" type="text" spellcheck="false"
              autocomplete="off" autocapitalize="characters" aria-label="Terminal input" />
@@ -30212,18 +30225,20 @@ var SA_TUT_AVATARS = {
     box-shadow:inset 0 0 140px rgba(0,40,20,.6);
   }
   #saTerm .saTerm-wrap{
+    /* FRICTION_FIX_V1 (v8.94): 30px header band (clock + DISCONNECT on one row) so scrolled text can
+       no longer run underneath the controls; max-height raised 640 -> 660 to give that space back. */
     position:relative; z-index:4; width:100%; max-width:820px; height:100%;
-    max-height:640px; display:flex; flex-direction:column;
+    max-height:660px; display:flex; flex-direction:column; padding-top:30px; box-sizing:border-box;
     text-shadow:0 0 6px rgba(60,255,150,.55); filter:brightness(1.02);
   }
   #saTerm .saTerm-screen{
     flex:1 1 auto; min-height:0; overflow-y:auto; white-space:pre-wrap; word-break:break-word;
-    font-size:18px; line-height:1.6; letter-spacing:.4px; padding:26px 4px 2px;
+    font-size:18px; line-height:1.6; letter-spacing:.4px; padding:4px 4px 2px;
   }
   /* v8.87: compact mode for the one dense screen \u2014 the combined opening-assault + grid
      view (report kept above the grid). Tightens line-height + top padding just for that
      view so it fits one screen (was ~34px over). Cleared on the next genuine panel entry. */
-  #saTerm .saTerm-screen.saTerm-compact{ line-height:1.42; padding-top:14px; }
+  #saTerm .saTerm-screen.saTerm-compact{ line-height:1.42; padding-top:0; }
   #saTerm .saTerm-screen::-webkit-scrollbar{ width:8px; }
   #saTerm .saTerm-screen::-webkit-scrollbar-thumb{ background:rgba(60,255,150,.3); border-radius:4px; }
   #saTerm .saTerm-line{ margin:0; }
@@ -30258,13 +30273,14 @@ var SA_TUT_AVATARS = {
   @keyframes saTermGodGlitch{ 0%{transform:translate(0,0)} 25%{transform:translate(-2px,1px)} 50%{transform:translate(2px,-1px)} 75%{transform:translate(-1px,-1px)} 100%{transform:translate(1px,1px)} }
   /* signature — cold, quiet, no glitch; fades in a beat after the shout. */
   #saTerm .saTerm-god-sig{
-    color:#cfd6d2; font-family:"Courier New",Courier,monospace; font-weight:400;
-    font-size:clamp(15px,2.4vw,24px); letter-spacing:2px; line-height:1.5; text-align:center;
-    text-transform:none; text-shadow:0 0 8px rgba(200,210,205,.4);
+    /* FRICTION_FIX_V1 (v8.94): brighter + heavier so the signature reads on a dim screen. */
+    color:#eef2ef; font-family:"Courier New",Courier,monospace; font-weight:700;
+    font-size:clamp(16px,2.4vw,24px); letter-spacing:2px; line-height:1.5; text-align:center;
+    text-transform:none; text-shadow:0 0 10px rgba(225,235,230,.55);
     opacity:0; animation:saTermSig .8s ease forwards; animation-delay:1.2s;
   }
   #saTerm .saTerm-god-sig br{ line-height:1.7; }
-  @keyframes saTermSig{ from{opacity:0} to{opacity:.9} }
+  @keyframes saTermSig{ from{opacity:0} to{opacity:1} }
 
   /* DEATH screen — YOU DIED (matches the GOD glitch treatment) + Matriarch termination email. */
   /* SITE_FILE_V1 — archive plate viewer. Sits inside the CRT frame so the player is still
@@ -30380,12 +30396,21 @@ var SA_TUT_AVATARS = {
     text-shadow:0 0 8px rgba(160,255,210,.7);
   }
   #saTerm .saTerm-caret{ flex:0 0 auto; color:#b9ffd6; animation:saTermBlink 1s steps(2) infinite; }
+  /* FRICTION_FIX_V1 (v8.94): the field shrinks to its text so the block cursor follows what is typed
+     (it used to sit at the far right edge). Browsers without field-sizing keep the old layout. */
+  @media (min-width:641px){
+    @supports (field-sizing:content){
+      #saTerm .saTerm-input{ field-sizing:content; flex:0 1 auto; min-width:1px; max-width:100%; }
+      #saTerm .saTerm-inputline{ cursor:text; }
+    }
+  }
   @keyframes saTermBlink{ 0%,49%{opacity:1} 50%,100%{opacity:0} }
   /* Persistent real-time clock \u2014 fixed in the terminal chrome, ticks live, independent of the
      page content (so it survives screen clears). Top-left, mirroring the DISCONNECT button. */
   #saTerm .saTerm-clock{
     /* v8.88: moved from top-left corner down into the header box, right-aligned under DISCONNECT */
-    position:absolute; top:34px; right:0; z-index:5; font-family:inherit;
+    /* FRICTION_FIX_V1 (v8.94): same row as DISCONNECT, to its left (room for the confirm label). */
+    position:absolute; top:-1px; right:176px; z-index:5; font-family:inherit;
     color:#2fd47a; font-size:11px; letter-spacing:1px; padding:5px 10px;
     text-shadow:0 0 6px rgba(60,255,150,.45); pointer-events:none; white-space:nowrap;
     opacity:.85;
@@ -30414,7 +30439,7 @@ var SA_TUT_AVATARS = {
     #saTerm .saTerm-input:focus{ outline:1px solid #33ff88; outline-offset:1px; }
     #saTerm .saTerm-caret{ display:none; }
     #saTerm .saTerm-disconnect{ top:0; min-height:44px; font-size:12px; }
-    #saTerm .saTerm-clock{ top:44px; font-size:12px; padding:4px 0; }
+    #saTerm .saTerm-clock{ top:44px; right:0; font-size:12px; padding:4px 0; }
   }
 </style>
 
