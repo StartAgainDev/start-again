@@ -9,7 +9,7 @@ https://start-again.pplx.app/
 ## Current build
 
 **Version:**  
-v8.90
+v8.91
 
 **Entry point:**  
 `index.html`
@@ -18,7 +18,7 @@ v8.90
 Single self-contained HTML file (all scripts, styles, and assets inlined — no build step
 required; just open `index.html` in a browser to play).
 
-## Systems included (v8.90)
+## Systems included (v8.91)
 
 - **Claims & Siege** — faucet economy and Territory-card siege loop.
 - **World Ring conquest** — ring-gate ownership drives VP (`RING_GATES`,
@@ -56,7 +56,7 @@ for scope, save compatibility, required static files, and the browser release ga
 ## Versioning notes
 
 The prior playtester snapshots topped out at v7.7 ("Digital Playtester" title).  
-This build (v8.90, "The Civilisation Rebuild Board") supersedes them and is the authoritative source.
+This build (v8.91, "The Civilisation Rebuild Board") supersedes them and is the authoritative source.
 
 ## Roadmap / Next steps
 

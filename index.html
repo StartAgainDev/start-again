@@ -3174,7 +3174,7 @@
       <button id="saIntroRules" class="sa-intro-htp-link" type="button">New here? How to Play</button>
     </div>
   </div>
-  <div class="sa-intro-foot">The Civilisation Rebuild Board · v8.90 · Solo &amp; hot-seat playtest</div>
+  <div class="sa-intro-foot">The Civilisation Rebuild Board · v8.91 · Solo &amp; hot-seat playtest</div>
 </div>
 
 <div class="wrap">
@@ -3186,7 +3186,7 @@
        chess.com). The live faction/status #banner is MOVED into the left Players column as a slim
        bar (see #leftCol) so it no longer dominates the top. The DEV button moved down by the Log. -->
   <div class="titlebar">
-    <span class="buildtag" style="opacity:.3;font-size:9px;letter-spacing:.3px">v8.90</span>
+    <span class="buildtag" style="opacity:.3;font-size:9px;letter-spacing:.3px">v8.91</span>
     <!-- HELP_BUTTON_MERGE_V1 (v7.74l): the standalone "? How to Play" header button was removed
          because it duplicated the "How to Play" item already inside the docked Guide menu. The
          single Guide button in the header now owns all help entry points (tour, Phase 2 guide,
@@ -14156,14 +14156,19 @@ function drawTokens(){
     const arr=bySquare[pos];
     arr.forEach((p,i)=>{
       const n=arr.length;
-      const ox = (i%2)*16 - 8 + (n===1?8:0);
-      const oy = Math.floor(i/2)*16 - 6 + (n<=2?6:0);
-      const cx=x+CELL/2+ox, cy=y+CELL/2+oy, r=8;
-      ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2);
-      ctx.fillStyle=p.color; ctx.fill();
-      ctx.lineWidth=2; ctx.strokeStyle = (G.players[G.cur]===p)?"#ffe8b8":"#000"; ctx.stroke();
-      ctx.fillStyle="#000"; ctx.font="bold 9px Verdana"; ctx.textAlign="center"; ctx.textBaseline="middle";
-      ctx.fillText(p.id.replace("P",""), cx, cy+0.5);
+      const ox = (i%2)*20 - 10 + (n===1?10:0);
+      const oy = Math.floor(i/2)*20 - 8 + (n<=2?8:0);
+      const cx=x+CELL/2+ox, cy=y+CELL/2+oy;
+      if(typeof saDrawToken==="function"){
+        saDrawToken(ctx,cx,cy,10,p,G.players[G.cur]===p);   // SA_FACTION_TOKENS_V1: faction silhouette
+      } else {
+        const r=8;
+        ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2);
+        ctx.fillStyle=p.color; ctx.fill();
+        ctx.lineWidth=2; ctx.strokeStyle = (G.players[G.cur]===p)?"#ffe8b8":"#000"; ctx.stroke();
+        ctx.fillStyle="#000"; ctx.font="bold 9px Verdana"; ctx.textAlign="center"; ctx.textBaseline="middle";
+        ctx.fillText(p.id.replace("P",""), cx, cy+0.5);
+      }
       if(p.isArchitect){ ctx.fillStyle="#ffe8b8"; ctx.font="9px Verdana"; ctx.fillText("☢", cx, cy-13); }
     });
   });
@@ -14406,6 +14411,7 @@ function addPlayer(){
 // (v7.92 revert) Player marker is the plain faction-colour dot for every theme. The v7.90/7.90b nation
 // flag markers were removed — at 14px neither emoji nor CSS gradients read as real flags.
 function playerMarkerHTML(p){
+  if(typeof saTokenSVG==="function") return saTokenSVG(p,18);   // SA_FACTION_TOKENS_V1
   return `<span class="dot" style="background:${p.color}"></span>`;
 }
 function renderPills(){
@@ -34452,6 +34458,71 @@ var SA_TUT_AVATARS = {
 
 <script>
 /* ============================================================
+   SA_FACTION_TOKENS_V1 (v8.91) — every faction gets its own token SILHOUETTE on the board and in
+   the player list, so you can read who is where at a glance (not just by colour).
+     slot 1 star  · slot 2 gear · slot 3 shield · slot 4 arrowhead · slot 5 flower · slot 6 bolt-nut
+   Keyed on faction SLOT id (1-6), so it follows every theme (Classic / Nations / Domestic).
+   Before a faction is chosen a player is the plain numbered disc. Cosmetic only: fill stays the
+   player's colour, the rim is the faction colour, the current player gets the warm halo.
+   Exposes window.saTokenKind(p), window.saDrawToken(ctx,cx,cy,r,p,isCur), window.saTokenSVG(p,px).
+   ============================================================ */
+(function(){
+  "use strict";
+  function poly(pts){ return "M"+pts.map(function(q){ return q[0].toFixed(2)+" "+q[1].toFixed(2); }).join(" L")+" Z"; }
+  function star(n,ro,ri,rot){ var pts=[]; for(var i=0;i<n*2;i++){ var a=rot+i*Math.PI/n, r=(i%2===0)?ro:ri; pts.push([Math.cos(a)*r,Math.sin(a)*r]); } return poly(pts); }
+  function gear(){ var pts=[]; for(var i=0;i<8;i++){ var a=i*Math.PI/4, d=function(deg){ return a+deg*Math.PI/180; };
+      pts.push([Math.cos(d(-13))*7.6,Math.sin(d(-13))*7.6],[Math.cos(d(-9))*10.4,Math.sin(d(-9))*10.4],[Math.cos(d(9))*10.4,Math.sin(d(9))*10.4],[Math.cos(d(13))*7.6,Math.sin(d(13))*7.6]); }
+    return poly(pts); }
+  function hex(){ var pts=[]; for(var i=0;i<6;i++){ var a=Math.PI/6+i*Math.PI/3; pts.push([Math.cos(a)*10.6,Math.sin(a)*10.6]); } return poly(pts); }
+  function flower(){ var d="", k; for(var i=0;i<5;i++){ var a=-Math.PI/2+i*2*Math.PI/5, cx=Math.cos(a)*6, cy=Math.sin(a)*6, r=4.7;
+      d+="M"+(cx-r).toFixed(2)+" "+cy.toFixed(2)+"a"+r+" "+r+" 0 1 0 "+(2*r)+" 0a"+r+" "+r+" 0 1 0 "+(-2*r)+" 0Z"; }
+    return d+"M-5 0a5 5 0 1 0 10 0a5 5 0 1 0 -10 0Z"; }
+  var KINDS=[null,"star","gear","shield","arrow","flower","nut"];
+  var D={
+    star:star(5,11.4,5.3,-Math.PI/2),
+    gear:gear(),
+    shield:"M-9.5 -8.5 L9.5 -8.5 L9.5 1 Q9.5 8 0 11.4 Q-9.5 8 -9.5 1 Z",
+    arrow:poly([[0,-11.4],[10.5,9.5],[0,4.2],[-10.5,9.5]]),
+    flower:flower(),
+    nut:hex()
+  };
+  var DY={arrow:3.2,star:1,shield:-0.5};          // where the player digit sits inside each shape
+  var PATH={}; try{ Object.keys(D).forEach(function(k){ PATH[k]=new Path2D(D[k]); }); }catch(e){}
+  function kindOf(p){
+    if(!p) return null;
+    var id=p.factionId;
+    if(!id && p.faction && typeof FACTIONS!=="undefined"){ for(var i=0;i<FACTIONS.length;i++) if(FACTIONS[i].name===p.faction){ id=FACTIONS[i].id; break; } }
+    return KINDS[id|0]||null;
+  }
+  window.saTokenKind=kindOf;
+  window.saDrawToken=function(c,cx,cy,r,p,isCur){
+    var kind=kindOf(p), digit=String(p.id||"").replace("P","");
+    c.save(); c.translate(cx,cy);
+    if(isCur){ c.shadowColor="#ffe8b8"; c.shadowBlur=9; }
+    if(!kind||!PATH[kind]){
+      c.beginPath(); c.arc(0,0,r,0,Math.PI*2); c.fillStyle=p.color; c.fill();
+      c.lineWidth=2; c.strokeStyle=isCur?"#ffe8b8":"#000"; c.stroke();
+    } else {
+      var s=r/10; c.scale(s,s); var pa=PATH[kind];
+      c.lineJoin="round"; c.fillStyle=p.color; c.fill(pa);
+      c.shadowBlur=0; c.lineWidth=3; c.strokeStyle=isCur?"#ffe8b8":"#000"; c.stroke(pa);
+      var rim=p.factionColour; if(rim&&rim!==p.color){ c.lineWidth=1.1; c.strokeStyle=rim; c.stroke(pa); }
+      c.restore(); c.save(); c.translate(cx,cy+(DY[kind]||0)*(r/10));
+    }
+    c.shadowBlur=0; c.font="bold 9px Verdana"; c.textAlign="center"; c.textBaseline="middle";
+    c.lineWidth=2.4; c.strokeStyle="rgba(255,255,255,.85)"; c.strokeText(digit,0,0.5); c.fillStyle="#000"; c.fillText(digit,0,0.5);
+    c.restore();
+  };
+  window.saTokenSVG=function(p,px){
+    var kind=kindOf(p), n=px||16;
+    if(!kind) return '<span class="dot" style="background:'+p.color+'"></span>';
+    return '<svg class="saTokSvg" width="'+n+'" height="'+n+'" viewBox="-12.5 -12.5 25 25" style="flex:none;vertical-align:middle;filter:drop-shadow(0 0 1px #000)">'+
+      '<path d="'+D[kind]+'" fill="'+p.color+'" stroke="'+(p.factionColour&&p.factionColour!==p.color?p.factionColour:"#000")+'" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+  };
+})();
+</script>
+<script>
+/* ============================================================
    SA_JUICE_V1 (v8.90) — "juice" for the board: synthesized sound effects, token hops, floating
    gain/loss numbers, landing rings, claim stamps, conquest bursts and confetti.
    PRESENTATION ONLY. It never writes to game state. It observes the game (player fields, the
@@ -34734,7 +34805,7 @@ var SA_TUT_AVATARS = {
   function snapOf(p){
     return {gear:p.gear|0, heart:p.heart|0, vp:p.vp|0, claims:(p.claims||[]).length, camps:(p.camps||[]).length,
       terr:(p.territories||[]).length, alive:p.alive!==false, mil:(p.mil||[]).length, hand:(p.hand||[]).length,
-      phase2:!!p.phase2, crossed:!!p.crossedCollapse, tech:(p.tech||[]).length};
+      phase2:!!p.phase2, crossed:!!p.crossedCollapse, tech:(p.tech||[]).length, faction:p.faction||""};
   }
   function detectState(){
     var g=getG(); if(!g||!g.started||!g.players){ snap={}; snapPlayers=null; lastCur=-1; lastOver=false; return; }
@@ -34757,6 +34828,7 @@ var SA_TUT_AVATARS = {
       else if(cur.camps<old.camps) later(function(){ sfx("claimLost",{quiet:q}); var a=at(); burst(a.x,a.y,"#8a8f96",14,1.6,0.09); });
       if(cur.terr>old.terr) later(function(){ sfx("conquest",{quiet:q}); screenFlash("#ffe8b8",420); confetti(70); if(!q) shake(9,520);
         var a=at(); floater(280,250,"TERRITORY CAPTURED",p.color,true); ring(a.x,a.y,p.color,90,900,5); });
+      if(!old.faction&&cur.faction) later(function(){ sfx("claim",{quiet:q}); sfx("sparkle",{quiet:q}); var a=at(); ring(a.x,a.y,p.color,48,700,4); burst(a.x,a.y,p.color,16,2); floater(a.x,a.y-6,cur.faction,p.color,true); });
       if(old.alive&&!cur.alive) later(function(){ sfx("death",{quiet:q}); var a=at(); floater(a.x,a.y,"\u2620","#e8e8e8",true); burst(a.x,a.y,"#cccccc",14,1.6,0.08); });
       if(!old.phase2&&cur.phase2) later(function(){ sfx("phase2",{quiet:q}); var a=at(); ring(a.x,a.y,p.color,140,1100,6); ring(a.x,a.y,"#ffe8b8",90,900,3); screenFlash("#ffffff",320); if(!q) shake(7,420); floater(280,250,"PHASE II","#ffe8b8",true); });
       if(!old.crossed&&cur.crossed) later(function(){ sfx("rumble",{quiet:q}); if(!q) shake(8,700); });
