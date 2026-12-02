@@ -188,7 +188,8 @@ test('REINVEST spends the market currency and grows the market position', () => 
   const after  = h.ev('JSON.parse(JSON.stringify({usd: ECON.wallet.USD, pos: ECON.marketById("USA").position}))');
   eq(ok, true, 'reinvest must succeed when funds are sufficient');
   eq(after.usd, before.usd - 400, 'USD wallet must debit by the reinvested amount');
-  assert(after.pos > before.pos, `position must grow (before=${before.pos}, after=${after.pos})`);
+  // IDLE_DAILY_V1: no instant bonus. The position grows by exactly the amount; yield needs time.
+  eq(after.pos, before.pos + 400, 'position must grow by exactly the reinvested amount (no instant bonus)');
 });
 
 test('REINVEST fails cleanly when the market currency balance is insufficient', () => {
@@ -314,7 +315,7 @@ test('installFuse consumes a held fuse and adds it to a chosen slot in the live 
     FUSE.air.lit = 2;   // AIR is down two fuses
     reconcileAll();
     ECON.inventory.heldByPlayer = 1;
-    ECON.inventory.installed = 3;   // arbitrary sane start
+    ECON.syncGrid();   // IDLE_DAILY_V1 ledger v2: installed tracks the lit grid
   `);
   const beforeHeld = h.ev('ECON.inventory.heldByPlayer');
   const beforeInstalled = h.ev('ECON.inventory.installed');

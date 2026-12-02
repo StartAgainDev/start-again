@@ -31464,6 +31464,9 @@ var SA_TUT_AVATARS = {
     } else if(sabInt===null) {
       sabotageAccum = 0; // SECURE -> reset the bank so re-degrading starts fresh
     }
+    // IDLE_DAILY_V1: dividends, salvage and days-survived ride the same wall-clock delta as
+    // baseline decay, so live, offline and frozen behave identically.
+    if(fullDt>0){ try{ if(typeof ECON!=="undefined") ECON.accrue(fullDt); }catch(e){} }
     // ---- BASELINE DECAY: a random fuse blows by itself on a steady interval (always on).
     if(BASELINE_SECS>0){
       baselineAccum += fullDt;   // OBLIGATION: full rate, always
@@ -31554,11 +31557,32 @@ var SA_TUT_AVATARS = {
   var ECON_TOTAL_SUPPLY = 24; // fixed physical fuse count (all states must sum to this)
 
   // TBD tuning: unplaytested placeholders. Do NOT quote as approved balance.
-  var ECON_FUSE_BASE_PRICE   = 100;   // vendor base price per fuse
-  var ECON_FUSE_PRICE_GROWTH = 0.08;  // +8% per purchase (compound)
-  var ECON_REINVEST_BONUS    = 0.15;  // 15% growth on reinvest
+  var ECON_FUSE_BASE_PRICE   = 100;   // fallback vendor base price per fuse (currencies not listed below)
+  var ECON_FUSE_PRICE_GROWTH = 0.08;  // +8% per purchase (compound, shared across every vendor)
+  var ECON_REINVEST_BONUS    = 0;     // IDLE_DAILY_V1: was 0.15 (instant +15% = R/P money printer). No instant profit.
   var ECON_PAYOUT_FRACTION   = 1.00;  // payout returns 100% of position (v1 simplest rule)
   var ECON_STARTER_GRANT = { BTC: 50, XRP: 500, USD: 500, ETH: 5, GEARS: 100 };
+
+  /* IDLE_DAILY_V1 (2026-12-03): the daily loop. "Markets pay a dividend once per real
+     day. Collect it, buy a fuse, keep the bunker alive." Every value is a knob chosen by
+     simulation on the real advanceBy() code (docs/idle-daily-loop.md); TBD balance.
+       - DIVIDEND: each market accrues position x ECON_DAILY_RATE per 24h of WALL-CLOCK
+         time into its own pending bucket, capped at one day's worth (then it just stops).
+         Accrual rides the same wall-clock path as baseline decay (_advanceOne), so live,
+         offline and frozen (SINGLE) behave exactly like the bunker clocks.
+       - SALVAGE: one blown fuse returns to vendor stock per ECON_RESTOCK_SECS of wall time.
+       - WIRE: once per ECON_WIRE_COOLDOWN_S, a National Vault reroute also wires a fixed
+         stipend into the markets wallet (BTC -> BTC, any fiat -> USD, GEARS -> GEARS).
+       - PRICE: each currency has its own base fuse price (proportional to its starter
+         grant: 5 base fuses of each), sharing the +8% per purchase growth. */
+  var ECON_FUSE_BASE = { USD: 100, XRP: 100, BTC: 10, ETH: 1, GEARS: 20 };
+  var ECON_DAILY_RATE      = 0.12;      // dividend per full day, as a fraction of the position (sim: daily player ~6 weeks)
+  var ECON_DAY_S           = 24*3600;   // accrual day (wall clock)
+  var ECON_RESTOCK_SECS    = 24*3600;   // one salvaged fuse back to stock per day
+  var ECON_WIRE_COOLDOWN_S = 20*3600;   // rolling window between daily wires
+  var ECON_WIRE_STIPEND    = { BTC: 10, USD: 100, GEARS: 20 }; // = one base fuse each
+  var ECON_DIVIDEND_SHOW   = 0.01;      // hasDividend(): pending >= 1% of that currency's base fuse price
+  var ECON_GRID_FUSES      = 24;        // 6 systems x 4 slots: the grid's own fuses join the ledger (v2)
 
   var ECON_MARKETS_DEF = [
     { id: "ELSALVADOR", label: "El Salvador",   currency: "BTC"   },
@@ -31590,7 +31614,7 @@ var SA_TUT_AVATARS = {
     }
     function freshMarkets(){
       return ECON_MARKETS_DEF.map(function(m){
-        return { id:m.id, label:m.label, currency:m.currency, position:0 };
+        return { id:m.id, label:m.label, currency:m.currency, position:0, pending:0 }; // IDLE_DAILY_V1: pending dividend bucket
       });
     }
     function freshVaults(){
@@ -31599,25 +31623,37 @@ var SA_TUT_AVATARS = {
       });
     }
     function freshInventory(){
-      // At game start: no fuses have been installed by ECON, all sit in stock.
-      // The FUSE grid's initial 4/4 allocation is treated as the game's baseline
-      // state and is NOT double-counted against the stock. Only ECON-driven
-      // buys/installs move fuses between availableStock <-> heldByPlayer <-> installed.
+      // IDLE_DAILY_V1 ledger v2: the WHOLE bunker's fuses are booked, not only ECON buys.
+      //   totalSupply = vendor stock (ECON_TOTAL_SUPPLY) + the grid's own 24 fuses.
+      //   installed   = fuses lit on the grid right now (== sum of FUSE[*].lit, see syncGrid)
+      //   destroyed   = blown / consumed fuses waiting for salvage (the restock source)
+      // Invariant: availableStock + heldByPlayer + installed + destroyed === totalSupply,
+      // and availableStock <= ECON_TOTAL_SUPPLY. Salvage only moves destroyed -> stock,
+      // so no fuse can ever appear that was not previously blown.
       return {
-        totalSupply: ECON_TOTAL_SUPPLY,
+        totalSupply: ECON_TOTAL_SUPPLY + ECON_GRID_FUSES,
         availableStock: ECON_TOTAL_SUPPLY,
-        installed: 0,
+        installed: ECON_GRID_FUSES,
         heldByPlayer: 0,
         destroyed: 0,
-        purchaseCount: 0 // used to compound the vendor price curve
+        purchaseCount: 0, // used to compound the vendor price curve
+        ledger: 2
       };
     }
+    // IDLE_DAILY_V1: daily-loop clocks (all wall-clock seconds billed through accrue()).
+    function freshDaily(){ return { restockAccum:0, wireTs:0, survivedSecs:0 }; }
+    function gridLit(){
+      var n=0; for(var k in FUSE){ if(FUSE.hasOwnProperty(k)) n += (FUSE[k].lit|0); } return n;
+    }
+    function basePrice(cur){ return ECON_FUSE_BASE.hasOwnProperty(cur) ? ECON_FUSE_BASE[cur] : ECON_FUSE_BASE_PRICE; }
+    function marketCap(m){ return Math.max(0, m.position) * ECON_DAILY_RATE; }
 
     var api = {
       wallet:    freshWallet(),
       markets:   freshMarkets(),
       vaults:    freshVaults(),
       inventory: freshInventory(),
+      daily:     freshDaily(),   // IDLE_DAILY_V1
       log:       [],
 
       marketById: function(id){
@@ -31630,8 +31666,9 @@ var SA_TUT_AVATARS = {
       },
 
       // REINVEST: spend `amount` of the market's fixed currency to grow its position.
-      // Growth: position += amount * (1 + REINVEST_BONUS). Failure returns false and
-      // does NOT touch the wallet.
+      // IDLE_DAILY_V1: REINVEST_BONUS is 0, so position += amount exactly; the only yield is
+      // the daily dividend, which needs real time. Failure returns false and does NOT
+      // touch the wallet.
       reinvest: function(marketId, amount){
         var m = this.marketById(marketId);
         if(!m || !(amount>0)) return false;
@@ -31643,13 +31680,13 @@ var SA_TUT_AVATARS = {
       },
 
       // PAYOUT: cash out the current position in the market's fixed currency.
-      // v1: returns 100% of the position (the reinvest bonus is the yield).
-      // Zero-position payout is a no-op.
+      // IDLE_DAILY_V1: returns the principal plus any pending dividend; R then P is
+      // zero-sum at any speed. Nothing to cash out = no-op.
       payout: function(marketId){
         var m = this.marketById(marketId);
-        if(!m || !(m.position>0)) return 0;
-        var paid = m.position * ECON_PAYOUT_FRACTION;
-        m.position = 0;
+        if(!m || !(m.position>0 || m.pending>0)) return 0;
+        var paid = Math.max(0, m.position) * ECON_PAYOUT_FRACTION + Math.max(0, m.pending||0);
+        m.position = 0; m.pending = 0;
         this.wallet[m.currency] = (this.wallet[m.currency]||0) + paid;
         this.log.push({ t: Date.now(), kind:"payout", market:marketId, amount:paid });
         return paid;
@@ -31669,7 +31706,8 @@ var SA_TUT_AVATARS = {
       quote: function(marketId){
         var m = this.marketById(marketId);
         if(!m) return null;
-        var price = ECON_FUSE_BASE_PRICE * Math.pow(1 + ECON_FUSE_PRICE_GROWTH, this.inventory.purchaseCount);
+        // IDLE_DAILY_V1: per-currency base price, shared +8%/purchase growth.
+        var price = basePrice(m.currency) * Math.pow(1 + ECON_FUSE_PRICE_GROWTH, this.inventory.purchaseCount);
         return { currency: m.currency, price: Math.round(price*100)/100 };
       },
 
@@ -31696,6 +31734,7 @@ var SA_TUT_AVATARS = {
         if(!FUSE[system]) return false;
         if(FUSE[system].lit >= 4) return false;
         if(this.inventory.heldByPlayer <= 0) return false;
+        this.syncGrid(); // IDLE_DAILY_V1: book any grid change first, then +1 installed
         this.inventory.heldByPlayer -= 1;
         this.inventory.installed    += 1;
         FUSE[system].lit += 1;
@@ -31705,24 +31744,122 @@ var SA_TUT_AVATARS = {
         return true;
       },
 
-      // Called by the fuse module when a fuse blows. v1 rule: blown fuses are
-      // DESTROYED (not returned to stock). The lifecycle question is unresolved
-      // and this is the conservative choice; a future rule may add a repair path.
-      onFuseBlown: function(){
-        if(this.inventory.installed > 0){
-          this.inventory.installed -= 1;
-          this.inventory.destroyed += 1;
+      // Called by the fuse module when a fuse blows. IDLE_DAILY_V1: every blown grid fuse
+      // (opening assault, sabotage, baseline decay) is booked installed -> destroyed by
+      // syncGrid(), and salvage (accrue) refurbishes destroyed -> stock one per day.
+      onFuseBlown: function(){ this.syncGrid(); },
+
+      // IDLE_DAILY_V1: reconcile the ledger with the grid. Fuses can leave the grid by
+      // direct decrement (the opening assault does not call onFuseBlown), so the grid
+      // itself is the source of truth for `installed`. A drop books installed ->
+      // destroyed. A rise not made by installFuse (debug/test edits) is drawn from
+      // destroyed, then stock; only if both are empty does totalSupply grow, so the
+      // invariant always holds.
+      syncGrid: function(){
+        var inv=this.inventory, g=gridLit(), d=g-inv.installed;
+        if(d<0){ inv.destroyed += -d; }
+        else if(d>0){
+          var a=Math.min(d, inv.destroyed); inv.destroyed-=a; d-=a;
+          var b=Math.min(d, inv.availableStock); inv.availableStock-=b; d-=b;
+          if(d>0) inv.totalSupply += d;
         }
+        inv.installed = g;
+      },
+
+      // ---- IDLE_DAILY_V1: time. Called ONLY from _advanceOne with wall-clock seconds,
+      // so it runs live and offline through one path and never while the bunker is frozen.
+      accrue: function(dtSecs){
+        if(!(dtSecs>0) || !isFinite(dtSecs)) return;
+        this.syncGrid();
+        var dy=this.daily, inv=this.inventory;
+        dy.survivedSecs += dtSecs;
+        for(var i=0;i<this.markets.length;i++){
+          var m=this.markets[i], cap=marketCap(m);
+          if(!(cap>0)) continue;
+          var p=(m.pending||0);
+          if(p>=cap) continue;                              // full bucket: stops, no loss
+          m.pending=Math.min(cap, p + cap*dtSecs/ECON_DAY_S);
+        }
+        // Salvage: only while a blown fuse waits and the vendor has room.
+        if(inv.destroyed>0 && inv.availableStock<ECON_TOTAL_SUPPLY){
+          dy.restockAccum += dtSecs;
+          while(dy.restockAccum>=ECON_RESTOCK_SECS && inv.destroyed>0 && inv.availableStock<ECON_TOTAL_SUPPLY){
+            dy.restockAccum -= ECON_RESTOCK_SECS;
+            inv.destroyed -= 1; inv.availableStock += 1;
+            this.log.push({ t: Date.now(), kind:"restock" });
+          }
+          if(!(inv.destroyed>0 && inv.availableStock<ECON_TOTAL_SUPPLY)) dy.restockAccum=0;
+        } else {
+          dy.restockAccum=0;
+        }
+      },
+      pendingDividend: function(marketId){ var m=this.marketById(marketId); return m ? Math.max(0, m.pending||0) : 0; },
+      pendingTotals: function(){
+        var out={};
+        for(var i=0;i<this.markets.length;i++){
+          var m=this.markets[i]; if((m.pending||0)>0) out[m.currency]=(out[m.currency]||0)+m.pending;
+        }
+        return out;
+      },
+      hasDividend: function(){
+        for(var i=0;i<this.markets.length;i++){
+          var m=this.markets[i]; if((m.pending||0) >= basePrice(m.currency)*ECON_DIVIDEND_SHOW) return true;
+        }
+        return false;
+      },
+      dividendFill: function(marketId){
+        var m=this.marketById(marketId); if(!m) return 0;
+        var cap=marketCap(m); if(!(cap>0)) return 0;
+        return Math.max(0, Math.min(1, (m.pending||0)/cap));
+      },
+      dailyYield: function(marketId){ var m=this.marketById(marketId); return m ? marketCap(m) : 0; },
+      collect: function(marketId){
+        var m=this.marketById(marketId); if(!m || !((m.pending||0)>0)) return 0;
+        var paid=m.pending; m.pending=0;
+        this.wallet[m.currency]=(this.wallet[m.currency]||0)+paid;
+        this.log.push({ t: Date.now(), kind:"dividend", market:marketId, amount:paid });
+        return paid;
+      },
+      collectAll: function(){
+        var out={};
+        for(var i=0;i<this.markets.length;i++){
+          var m=this.markets[i], c=m.currency, paid=this.collect(m.id);
+          if(paid>0) out[c]=(out[c]||0)+paid;
+        }
+        return out;
+      },
+      // Daily wire: rolling real-time window (Date.now), independent of the bunker clocks.
+      wireReady: function(){ return this.wireEtaSecs()<=0; },
+      wireEtaSecs: function(){
+        var ts=this.daily.wireTs||0; if(!ts) return 0;
+        return Math.max(0, Math.ceil((ts + ECON_WIRE_COOLDOWN_S*1000 - Date.now())/1000));
+      },
+      wireAmount: function(currency){ return ECON_WIRE_STIPEND.hasOwnProperty(currency) ? ECON_WIRE_STIPEND[currency] : 0; },
+      claimWire: function(currency){
+        var amt=this.wireAmount(currency);
+        if(!(amt>0) || !this.wireReady()) return 0;
+        this.wallet[currency]=(this.wallet[currency]||0)+amt;
+        this.daily.wireTs=Date.now();
+        this.log.push({ t: Date.now(), kind:"wire", currency:currency, amount:amt });
+        return amt;
+      },
+      daysSurvived: function(){ return Math.floor((this.daily.survivedSecs||0)/ECON_DAY_S); },
+      restockEtaSecs: function(){
+        var inv=this.inventory;
+        if(!(inv.destroyed>0) || inv.availableStock>=ECON_TOTAL_SUPPLY) return -1;
+        return Math.max(0, Math.ceil(ECON_RESTOCK_SECS - (this.daily.restockAccum||0)));
       },
 
       // Persistence hooks. Called from saveBunkerState()/restoreBunkerRun().
       _serialize: function(){
+        try{ this.syncGrid(); }catch(e){}
         return {
-          v: 1,
+          v: 1,   // IDLE_DAILY_V1: still v1; new fields are additive and default sanely
           wallet: this.wallet,
-          markets: this.markets.map(function(m){ return { id:m.id, position:m.position }; }),
+          markets: this.markets.map(function(m){ return { id:m.id, position:m.position, pending:m.pending||0 }; }),
           vaults:  this.vaults.map(function(v){ return { id:v.id, claimed:v.claimed }; }),
-          inv: this.inventory
+          inv: this.inventory,
+          daily: this.daily
         };
       },
       _restore: function(s){
@@ -31731,7 +31868,7 @@ var SA_TUT_AVATARS = {
         if(Array.isArray(s.markets)){
           for(var i=0;i<s.markets.length;i++){
             var mm = this.marketById(s.markets[i].id);
-            if(mm) mm.position = s.markets[i].position||0;
+            if(mm){ mm.position = s.markets[i].position||0; mm.pending = Math.max(0, +s.markets[i].pending||0); } // IDLE_DAILY_V1
           }
         }
         if(Array.isArray(s.vaults)){
@@ -31740,13 +31877,38 @@ var SA_TUT_AVATARS = {
             if(vv) vv.claimed = !!s.vaults[j].claimed;
           }
         }
-        if(s.inv) this.inventory = Object.assign(freshInventory(), s.inv);
+        if(s.inv){
+          var oldLedger = (s.inv.ledger !== 2);
+          this.inventory = Object.assign(freshInventory(), s.inv);
+          if(oldLedger){
+            // IDLE_DAILY_V1 migration of a ledger-v1 save (vendor-only, totalSupply 24): keep
+            // stock / held / purchaseCount, book the grid as `installed`, and treat every
+            // other fuse of the 48 as already blown (salvageable). Runs after restoreBunkerRun
+            // has put FUSE back, so gridLit() is the saved grid.
+            var inv=this.inventory;
+            inv.totalSupply = ECON_TOTAL_SUPPLY + ECON_GRID_FUSES;
+            inv.availableStock = Math.max(0, Math.min(ECON_TOTAL_SUPPLY, inv.availableStock|0));
+            inv.heldByPlayer = Math.max(0, inv.heldByPlayer|0);
+            inv.installed = gridLit();
+            inv.destroyed = Math.max(0, inv.totalSupply - inv.availableStock - inv.heldByPlayer - inv.installed);
+            inv.totalSupply = inv.availableStock + inv.heldByPlayer + inv.installed + inv.destroyed;
+            inv.ledger = 2;
+          }
+        }
+        var d = freshDaily();
+        if(s.daily){
+          d.restockAccum = Math.max(0, +s.daily.restockAccum||0);
+          d.wireTs       = Math.max(0, +s.daily.wireTs||0);
+          d.survivedSecs = Math.max(0, +s.daily.survivedSecs||0);
+        }
+        this.daily = d;
       },
       _reset: function(){
         this.wallet    = freshWallet();
         this.markets   = freshMarkets();
         this.vaults    = freshVaults();
         this.inventory = freshInventory();
+        this.daily     = freshDaily();   // IDLE_DAILY_V1
         this.log       = [];
       }
     };
@@ -34327,7 +34489,7 @@ var SA_TUT_AVATARS = {
       return;
     }
     // Non-critical: restore the engine if anything is still degraded, then report normally.
-    if(FUSE.power.lit<4 || FUSE.defense.lit<4 || anyLethalTicking()) armClocks();
+    armClocks(); // IDLE_DAILY_V1: always tick a resumed run (was: only if degraded), so dividends, salvage and baseline decay also run live at 4/4
     var lines=offlineReportLines(res);
     var p=Promise.resolve();
     lines.forEach(function(l){ p=p.then(function(){ return typeLine(l.t, l); }); });
