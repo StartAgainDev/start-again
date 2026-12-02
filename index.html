@@ -33122,7 +33122,7 @@ var SA_TUT_AVATARS = {
         if(!el || el._saScreenEpoch !== tapScreenEpoch || el._saPromptEpoch !== targetEpoch || el._saAllowFmt) continue;
         var raw = (el._saRawText != null) ? el._saRawText : (el.textContent || "");
         var toks = parseLineOptions(raw).filter(function(t){ return !!liveSet[t.key]; });
-        if(toks.length) matched.push({ el: el, toks: toks });
+        if(toks.length){ el._saOwnerMode = m; matched.push({ el: el, toks: toks }); }
       }
       // Sub-prompt / error-reprompt fallback: walk back to most recent matching epoch in same screen
       if(!matched.length){
@@ -33132,7 +33132,11 @@ var SA_TUT_AVATARS = {
           if(!el2 || el2._saScreenEpoch !== tapScreenEpoch || el2._saAllowFmt) continue;
           if(bestEpoch >= 0 && el2._saPromptEpoch < bestEpoch) break;
           var raw2 = (el2._saRawText != null) ? el2._saRawText : (el2.textContent || "");
-          var toks2 = parseLineOptions(raw2).filter(function(t){ return !!liveSet[t.key]; });
+          // Older lines are reused only (a) when the same menu is asked again after a bad entry, or
+          // (b) for numbered rows a sub-prompt picks from (MOVE FROM [1-6] reuses the fuse rows).
+          // A leftover "[B] BACK" from the previous menu must not stay live under a different prompt.
+          var sameMenu = (el2._saOwnerMode === m);
+          var toks2 = parseLineOptions(raw2).filter(function(t){ return !!liveSet[t.key] && (sameMenu || /^\d+$/.test(t.key)); });
           if(toks2.length){
             bestEpoch = el2._saPromptEpoch;
             matched.unshift({ el: el2, toks: toks2 });
@@ -33145,6 +33149,11 @@ var SA_TUT_AVATARS = {
           var tk = row.toks[t];
           if(tk.label && !labelMap[tk.key]) labelMap[tk.key] = tk.label;
         }
+        // Only menu-style lines (the line starts with its first option) become tap targets. Options
+        // named inside a sentence or a route ("Check [6] BUNKER NETWORK > [1] LOCAL") stay plain text:
+        // they would repeat a choice, or name a key that means something else on this screen.
+        var rawRow = (row.el._saRawText != null) ? row.el._saRawText : (row.el.textContent || "");
+        if(!/^\s*$/.test(rawRow.slice(0, row.toks[0].start))) continue;
         decorateLineOptions(row.el, row.toks, liveSet);
       }
     }
@@ -35069,7 +35078,7 @@ var SA_TUT_AVATARS = {
     out.push(fc
       ? {t:"  FIRST CLOCK TO RUN OUT: "+FUSE[fc.key].name+" in "+fmtDur(fc.secs)+".", cls:(fc.secs<6*3600)?"saTerm-red":"saTerm-warn", speed:0}
       : {t:"  No clock is running. Expect about one fuse to blow each day.", cls:"saTerm-dim", speed:0});
-    out.push({t:"  [A] DO ALL THREE", cls:todayHasWork()||!!spare?"saTerm-flash":"saTerm-menukey", speed:0});
+    out.push({t:"  [A] DO ALL THREE", cls:todayHasWork()||!!spare?"saTerm-amber":"saTerm-menukey", speed:0});
     out.push({t:"  [C] COLLECT   [R] REPAIR"+(weak?(" "+FUSE[weak].name):"")+"   [I] INVEST SPARE   [B] BACK", cls:"saTerm-menukey", speed:0});
     return out;
   }
