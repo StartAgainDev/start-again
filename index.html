@@ -32004,8 +32004,14 @@ var SA_TUT_AVATARS = {
           var refund = Math.floor(state.spentCost * HOME_EARLY_RETURN_REFUND);
           if(refund > 0){
             // Refund goes back to heldByPlayer (returned to the shared pool via 'destroyed' rollback).
-            ECON.inventory.heldByPlayer += refund;
-            ECON.inventory.destroyed    -= refund;
+            // IDLE_DAILY_V1: salvage may already have moved some of those fuses back to vendor
+            // stock, so take the refund from the salvage bin first, then stock, never below zero.
+            var invR = ECON.inventory;
+            var fromBin = Math.min(refund, Math.max(0, invR.destroyed|0));
+            var fromStock = Math.min(refund - fromBin, Math.max(0, invR.availableStock|0));
+            invR.destroyed      -= fromBin;
+            invR.availableStock -= fromStock;
+            invR.heldByPlayer   += (fromBin + fromStock);
           }
         }
         _reset();
