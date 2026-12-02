@@ -29840,6 +29840,8 @@ var SA_TUT_AVATARS = {
   <div class="saTerm-wrap">
     <div class="saTerm-clock" id="saTermClock" aria-hidden="true"></div>
     <div class="saTerm-screen" id="saTermScreen"></div>
+    <!-- TAP_CONTROLS_V1: generic choice bar built from the active prompt spec -->
+    <div class="saTerm-bar" id="saTermBar" role="group" aria-label="Choices" style="display:none"></div>
     <form class="saTerm-inputline" id="saTermForm" autocomplete="off" style="display:none">
       <span class="saTerm-prompt" id="saTermPrompt">&gt;</span>
       <input class="saTerm-input" id="saTermInput" type="text" spellcheck="false"
@@ -30466,6 +30468,56 @@ var SA_TUT_AVATARS = {
       pointer-events:none; user-select:none;
     }
     #saTerm .saTerm-inputline.saTerm-hold-mode .saTerm-input{ display:none; }
+  }
+  /* TAP_CONTROLS_V1: inline tappable options + prompt choice bar (CRT palette, 44px touch targets) */
+  #saTerm .saTerm-opt{
+    display:inline; font:inherit; color:inherit; background:transparent; border:0; padding:0 3px; margin:0;
+    cursor:default; text-align:left; text-shadow:inherit; border-radius:2px; letter-spacing:inherit;
+    line-height:inherit; pointer-events:none;
+  }
+  #saTerm .saTerm-opt.saTerm-opt-live{ cursor:pointer; pointer-events:auto; transition:background .12s ease, color .12s ease; }
+  #saTerm .saTerm-opt.saTerm-opt-live:hover,
+  #saTerm .saTerm-opt.saTerm-opt-live:focus-visible{
+    background:rgba(60,255,150,.18); color:#e6fff0; outline:1px solid rgba(60,255,150,.6); outline-offset:1px;
+  }
+  #saTerm .saTerm-bar{
+    flex:0 0 auto; display:flex; flex-wrap:wrap; align-items:center; gap:6px;
+    padding:6px 4px; border-top:1px solid rgba(60,255,150,.18);
+  }
+  #saTerm .saTerm-chip{
+    display:inline-flex; align-items:center; justify-content:center;
+    min-height:28px; padding:3px 9px; font-family:inherit; font-size:13px; letter-spacing:.6px;
+    background:rgba(60,255,150,.06); border:1px solid rgba(60,255,150,.38); color:#b9ffd6;
+    border-radius:3px; cursor:pointer; text-shadow:0 0 6px rgba(60,255,150,.45);
+    transition:background .12s ease, border-color .12s ease, color .12s ease;
+    white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis;
+  }
+  #saTerm .saTerm-chip:hover,
+  #saTerm .saTerm-chip:focus-visible{
+    background:rgba(60,255,150,.2); border-color:#33ff88; color:#e6fff0;
+    outline:2px solid #33ff88; outline-offset:1px;
+  }
+  #saTerm .saTerm-chip:active{ background:rgba(60,255,150,.3); }
+  #saTerm .saTerm-chip.saTerm-chip-hold{
+    width:100%; font-weight:700; letter-spacing:1.4px;
+    border-color:rgba(255,191,71,.65); color:#ffbf47; background:rgba(255,191,71,.08);
+  }
+  #saTerm .saTerm-chip.saTerm-chip-hold:hover,
+  #saTerm .saTerm-chip.saTerm-chip-hold:focus-visible{
+    background:rgba(255,191,71,.2); border-color:#ffbf47; color:#fff2cc; outline-color:#ffbf47;
+  }
+  @media (hover:none) and (pointer:coarse), (max-width:640px){
+    #saTerm .saTerm-bar{ gap:6px; padding:6px 2px; max-height:112px; overflow-y:auto; }
+    #saTerm .saTerm-chip{ min-height:44px; padding:6px 12px; font-size:14px; }
+    #saTerm .saTerm-opt.saTerm-opt-live{
+      display:inline-block; padding:4px 6px; margin:2px 2px 2px 0;
+      border:1px solid rgba(60,255,150,.24); background:rgba(60,255,150,.05);
+    }
+    #saTerm .saTerm-death-ack{ min-height:44px; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    #saTerm .saTerm-caret, #saTerm .saTerm-flash, #saTerm.saTerm-shake{ animation:none !important; }
+    #saTerm .saTerm-chip, #saTerm .saTerm-opt, #saTerm .saTerm-disconnect{ transition:none !important; }
   }
 </style>
 
@@ -32356,7 +32408,9 @@ var SA_TUT_AVATARS = {
   }
   function myBal(cur){ if(cur==="BTC"||cur==="GEARS"||cur==="USD") return ME[cur]||0; return (ME.FX&&ME.FX[cur])||0; }
 
-  var term, screen, form, input, promptEl, disc, touchHint;
+  var term, screen, bar, form, input, promptEl, disc, touchHint;
+  var tapScreenEpoch = 0, tapPromptEpoch = 0; // TAP_CONTROLS_V1: scope live tap targets to active screen/prompt
+  var lastPointerType = ""; // TAP_CONTROLS_V1: shared so askInput avoids popping mobile keyboard after taps
   // ---- persistent real-time clock (terminal chrome, ticks live, independent of page content) ----
   var saClockEl=null, saClockTimer=null;
   function renderClock(){
@@ -32385,12 +32439,18 @@ var SA_TUT_AVATARS = {
   }
   function addLine(cls){
     var p=document.createElement("div"); p.className="saTerm-line"+(cls?(" "+cls):"");
+    p._saScreenEpoch = tapScreenEpoch; p._saPromptEpoch = tapPromptEpoch; // TAP_CONTROLS_V1
     screen.appendChild(p); return p;
   }
   function scrollEnd(){ screen.scrollTop = screen.scrollHeight; }
   // Wipe the screen buffer so the next view fills a FRESH screen (real-PC feel, no endless scroll).
   // Call at the top of a page-render (fuse panel, controls, mail, etc.) \u2014 NOT mid-page.
-  function clearScreen(){ screen.innerHTML=""; panelLineEls=[]; try{ screen.classList.remove("saTerm-compact"); }catch(e){} } // v8.87: drop compact mode on genuine fresh entry
+  function clearScreen(){
+    tapScreenEpoch++; tapPromptEpoch++; // TAP_CONTROLS_V1
+    clearTapControls();
+    screen.innerHTML=""; panelLineEls=[];
+    try{ screen.classList.remove("saTerm-compact"); }catch(e){} // v8.87: drop compact mode on genuine fresh entry
+  }
 
   // type one line char-by-char; returns a promise
   /* READABILITY_V1 (2026-08-03): `speed` is MILLISECONDS PER CHARACTER \u2014 lower is
@@ -32427,6 +32487,7 @@ var SA_TUT_AVATARS = {
     var speed = (emergencyRender || opts.speed === 0 || skipTyping) ? 0 : Math.max(Math.round((opts.speed||16)*TYPE_SCALE), TYPE_FLOOR);
     return new Promise(function(res){
       var p=addLine(cls); var i=0; var raw=String(text);
+      p._saRawText = raw; p._saAllowFmt = !!allowFmt; // TAP_CONTROLS_V1
       if(opts.instant || speed===0){ p.innerHTML = allowFmt?fmt(raw):esc(raw); scrollEnd(); return res(); }
       var done=false, timer=null;
       function finish(){
@@ -32473,6 +32534,292 @@ var SA_TUT_AVATARS = {
   }
   function blank(n){ n=n||1; for(var i=0;i<n;i++) addLine().innerHTML="&nbsp;"; scrollEnd(); }
 
+  // ---- TAP_CONTROLS_V1: generic one-finger tap controls -------------------
+  // Driven purely by printed option lines ("[X] label") and the active prompt spec.
+  var liveOptButtons = []; // currently active inline option <button> elements
+
+  function extractShortLabel(after){
+    var s = String(after||"").replace(/^\s+/, "");
+    s = s.replace(/^[\u2605\u26a0\u271a\u25cf\u25cb\u25b8\u2192]+\s*/, "");
+    s = s.split(/\s{2,}|\s+[\u2014\u2013\u00b7]\s*|\s*\.{2,}\s*|\s+\.\s+|\s*\(|\s*[\u2588\u2591\u2592\u2593]/)[0] || "";
+    s = s.replace(/[:.\-\u2013\u2014\u00b7\s]+$/, "").trim();
+    if(s.length > 22) s = s.slice(0, 21).trim() + "\u2026";
+    return s;
+  }
+
+  // Parse a printed terminal line into option tokens: [{ key, label, start, end, text }]
+  function parseLineOptions(lineText){
+    var raw = String(lineText||"");
+    if(!raw || raw.indexOf("[") < 0) return [];
+    var re = /(^|\s)\[([A-Za-z0-9]{1,3})\](?=\s+\S)/g;
+    var hits = [], m;
+    while((m = re.exec(raw)) !== null){
+      var brStart = m.index + m[1].length;
+      if(brStart > 0 && raw.charAt(brStart - 1) === "[") continue; // ignore [[PASSWORD]]
+      hits.push({ key: m[2].toUpperCase(), start: brStart, afterIdx: m.index + m[0].length });
+    }
+    var out = [];
+    for(var i=0;i<hits.length;i++){
+      var h = hits[i];
+      var nextStart = (i + 1 < hits.length) ? hits[i+1].start : raw.length;
+      var seg = raw.slice(h.start, nextStart).replace(/\s+$/, "");
+      var after = raw.slice(h.afterIdx, h.start + seg.length);
+      var lbl = extractShortLabel(after);
+      out.push({ key: h.key, label: lbl, start: h.start, end: h.start + seg.length, text: seg });
+    }
+    return out;
+  }
+
+  // Parse a prompt string into ordered choices: [{ key, label }]
+  function parsePromptSpec(promptText){
+    var s = String(promptText||"");
+    var out = [], seen = {};
+    function pushKey(k, lbl){
+      k = String(k||"").trim().toUpperCase();
+      if(!k || k.length > 3) return;
+      lbl = lbl ? String(lbl).replace(/\s+/g, " ").replace(/[>\s]+$/, "").trim().toUpperCase() : "";
+      if(seen[k]){
+        if(lbl && !seen[k].label) seen[k].label = lbl;
+        return;
+      }
+      var item = { key: k, label: lbl };
+      seen[k] = item;
+      out.push(item);
+    }
+    // 1. Bracketed specs: [1-6 / S], [P1-P3 / 1-5 / B], [Y/N / 1-3], [B=back], [D] DELETE, [K] = recall key
+    var brRe = /\[([^\]]+)\]/g, m;
+    while((m = brRe.exec(s)) !== null){
+      var inner = m[1].trim();
+      var after = s.slice(m.index + m[0].length);
+      var parts = inner.split(/\s*[/,]\s*/);
+      var isSingle = (parts.length === 1);
+      for(var i=0;i<parts.length;i++){
+        var part = parts[i].trim();
+        if(!part) continue;
+        var rng = /^([A-Za-z]*)(\d+)\s*[\-\u2013]\s*([A-Za-z]*)(\d+)$/.exec(part);
+        if(rng){
+          var p1 = rng[1].toUpperCase(), p2 = rng[3].toUpperCase();
+          var a = parseInt(rng[2], 10), b = parseInt(rng[4], 10);
+          if((!p2 || p1 === p2) && a <= b && (b - a) <= 20){
+            for(var n=a; n<=b; n++) pushKey(p1 + String(n), "");
+          }
+          continue;
+        }
+        var eq = /^([A-Za-z0-9]{1,3})\s*=\s*(.+)$/.exec(part);
+        if(eq){ pushKey(eq[1], eq[2]); continue; }
+        if(/^[A-Za-z0-9]{1,3}$/.test(part)){
+          var lbl = "";
+          if(isSingle){
+            var eqAfter = /^\s*=\s*([^/)\]>]+)/.exec(after);
+            if(eqAfter){
+              lbl = eqAfter[1];
+            } else {
+              var wordAfter = /^\s+([A-Za-z][A-Za-z0-9 _\-]{0,20})/.exec(after);
+              if(wordAfter) lbl = wordAfter[1];
+            }
+          }
+          pushKey(part, lbl);
+        }
+      }
+    }
+    // 2. Parenthesized key=label outside brackets: (X=cancel), (B = back)
+    var parRe = /\(([^)]+)\)/g, pm;
+    while((pm = parRe.exec(s)) !== null){
+      if(pm[1].indexOf("[") >= 0) continue; // already handled above
+      var pparts = pm[1].split(/\s*[/,]\s*/);
+      for(var j=0;j<pparts.length;j++){
+        var peq = /^\s*([A-Za-z0-9]{1,3})\s*=\s*(.+?)\s*$/.exec(pparts[j]);
+        if(peq) pushKey(peq[1], peq[2]);
+      }
+    }
+    return out;
+  }
+
+  function isCoarseTouch(){
+    if(lastPointerType === "touch") return true;
+    try{ return !!(window.matchMedia && window.matchMedia("(hover:none) and (pointer:coarse)").matches); }catch(e){ return false; }
+  }
+
+  function fmtChipAmt(n){
+    if(!isFinite(n) || n <= 0) return "";
+    if(n >= 100) return String(Math.floor(n));
+    var r = Math.floor(n * 100) / 100;
+    return r > 0 ? String(r) : "";
+  }
+
+  function clearTapControls(){
+    for(var i=0;i<liveOptButtons.length;i++){
+      var btn = liveOptButtons[i];
+      try{
+        btn.disabled = true;
+        btn.setAttribute("tabindex", "-1");
+        if(btn.classList) btn.classList.remove("saTerm-opt-live");
+      }catch(e){}
+    }
+    liveOptButtons = [];
+    if(bar){ bar.innerHTML = ""; bar.style.display = "none"; }
+  }
+
+  function decorateLineOptions(el, tokens, liveSet){
+    if(!el || !tokens || !tokens.length || typeof document.createTextNode !== "function") return;
+    var raw = (el._saRawText != null) ? el._saRawText : (el.textContent || "");
+    el.innerHTML = "";
+    var cursor = 0;
+    for(var i=0;i<tokens.length;i++){
+      var tok = tokens[i];
+      if(!liveSet[tok.key]) continue;
+      if(tok.start > cursor){
+        el.appendChild(document.createTextNode(raw.slice(cursor, tok.start)));
+      }
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "saTerm-opt saTerm-opt-live";
+      btn.textContent = tok.text;
+      if(btn.setAttribute){
+        btn.setAttribute("data-sa-key", tok.key);
+        btn.setAttribute("aria-label", tok.label ? (tok.key + ": " + tok.label) : ("Select " + tok.key));
+      }
+      if(btn.addEventListener){
+        (function(keyVal){
+          btn.addEventListener("click", function(ev){
+            if(ev){ ev.preventDefault(); ev.stopPropagation(); }
+            if(busy) return;
+            submitChoice(keyVal);
+          }, false);
+        })(tok.key);
+      }
+      el.appendChild(btn);
+      liveOptButtons.push(btn);
+      cursor = tok.end;
+    }
+    if(cursor < raw.length){
+      el.appendChild(document.createTextNode(raw.slice(cursor)));
+    }
+  }
+
+  function makeBarChip(text, ariaLabel, onClickFn, extraCls){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "saTerm-chip" + (extraCls ? (" " + extraCls) : "");
+    b.textContent = text;
+    if(b.setAttribute) b.setAttribute("aria-label", ariaLabel || text);
+    if(b.addEventListener){
+      b.addEventListener("click", function(ev){
+        if(ev){ ev.preventDefault(); ev.stopPropagation(); }
+        if(busy) return;
+        onClickFn();
+      }, false);
+    }
+    return b;
+  }
+
+  function renderTapControls(promptSym, opts){
+    clearTapControls();
+    var m = (opts && opts.mode) || mode || "input";
+    var specs = parsePromptSpec(promptSym);
+    // Filter out hidden hub option [5] PROCEED once a door is chosen
+    if(m === "hub" && typeof doorChosen === "function" && doorChosen()){
+      specs = specs.filter(function(sp){ return sp.key !== "5"; });
+    }
+    var liveSet = {};
+    for(var i=0;i<specs.length;i++) liveSet[specs[i].key] = true;
+
+    // Scan printed lines in current screenEpoch to find option tokens & screen labels
+    var labelMap = {};
+    if(screen && screen.children && specs.length){
+      var kids = screen.children;
+      var targetEpoch = tapPromptEpoch;
+      var matched = [];
+      // First pass: lines from the current prompt epoch
+      for(var a=0;a<kids.length;a++){
+        var el = kids[a];
+        if(!el || el._saScreenEpoch !== tapScreenEpoch || el._saPromptEpoch !== targetEpoch || el._saAllowFmt) continue;
+        var raw = (el._saRawText != null) ? el._saRawText : (el.textContent || "");
+        var toks = parseLineOptions(raw).filter(function(t){ return !!liveSet[t.key]; });
+        if(toks.length) matched.push({ el: el, toks: toks });
+      }
+      // Sub-prompt / error-reprompt fallback: walk back to most recent matching epoch in same screen
+      if(!matched.length){
+        var bestEpoch = -1;
+        for(var b=kids.length-1;b>=0;b--){
+          var el2 = kids[b];
+          if(!el2 || el2._saScreenEpoch !== tapScreenEpoch || el2._saAllowFmt) continue;
+          if(bestEpoch >= 0 && el2._saPromptEpoch < bestEpoch) break;
+          var raw2 = (el2._saRawText != null) ? el2._saRawText : (el2.textContent || "");
+          var toks2 = parseLineOptions(raw2).filter(function(t){ return !!liveSet[t.key]; });
+          if(toks2.length){
+            bestEpoch = el2._saPromptEpoch;
+            matched.unshift({ el: el2, toks: toks2 });
+          }
+        }
+      }
+      for(var c=0;c<matched.length;c++){
+        var row = matched[c];
+        for(var t=0;t<row.toks.length;t++){
+          var tk = row.toks[t];
+          if(tk.label && !labelMap[tk.key]) labelMap[tk.key] = tk.label;
+        }
+        decorateLineOptions(row.el, row.toks, liveSet);
+      }
+    }
+
+    if(!bar) return;
+    var count = 0;
+
+    // Hold mode: one prominent CONTINUE button
+    if(m === "hold"){
+      bar.appendChild(makeBarChip("CONTINUE", "Continue", function(){
+        try{ if(window.saTermSfx){ window.saTermSfx.unlock(); window.saTermSfx.enter(); } }catch(e){}
+        onHold();
+      }, "saTerm-chip-hold"));
+      bar.style.display = "flex";
+      return;
+    }
+
+    // Amount prompts: 25%, 50%, ALL quick-pick chips when max is known
+    if(m === "marketReinvest" || m === "vaultAmt"){
+      var maxAmt = 0;
+      try{
+        if(m === "marketReinvest" && typeof ECON !== "undefined" && mSel){
+          var mk = ECON.marketById(mSel);
+          if(mk) maxAmt = ECON.wallet[mk.currency] || 0;
+        } else if(m === "vaultAmt" && vSel && vCur && vSel[vCur] > 0){
+          maxAmt = vSel[vCur] * (vCeil || 0.10);
+        }
+      }catch(e){ maxAmt = 0; }
+      if(maxAmt > 0){
+        var pcts = [{ lbl:"25%", f:0.25 }, { lbl:"50%", f:0.50 }, { lbl:"ALL", f:1.0 }];
+        for(var p=0;p<pcts.length;p++){
+          var valStr = fmtChipAmt(maxAmt * pcts[p].f);
+          if(!valStr) continue;
+          (function(lbl, vStr){
+            bar.appendChild(makeBarChip(lbl, lbl + " (" + vStr + ")", function(){ submitChoice(vStr); }));
+            count++;
+          })(pcts[p].lbl, valStr);
+        }
+      }
+    }
+
+    // Operator name prompt: empty allowed -> offer ANONYMOUS button
+    if(m === "name"){
+      bar.appendChild(makeBarChip("ANONYMOUS", "Continue as anonymous", function(){ submitChoice(""); }));
+      count++;
+    }
+
+    // Standard choices & helper keys parsed from the prompt spec
+    for(var sIdx=0;sIdx<specs.length;sIdx++){
+      (function(sp){
+        var lbl = labelMap[sp.key] || sp.label || "";
+        var text = lbl ? (sp.key + " \u00b7 " + lbl) : sp.key;
+        var aria = lbl ? (sp.key + ": " + lbl) : ("Select " + sp.key);
+        bar.appendChild(makeBarChip(text, aria, function(){ submitChoice(sp.key); }));
+        count++;
+      })(specs[sIdx]);
+    }
+
+    bar.style.display = count > 0 ? "flex" : "none";
+  }
+
   // ---- input line ---------------------------------------------------------
   function askInput(promptSym, opts){
     opts=opts||{};
@@ -32484,15 +32831,19 @@ var SA_TUT_AVATARS = {
     var isHold = (opts.mode==="hold");
     if(form && form.classList) form.classList.toggle("saTerm-hold-mode", isHold);
     if(touchHint) touchHint.textContent = isHold ? "tap to continue" : "tap to type";
+    mode = opts.mode||"input";
+    renderTapControls(promptSym, opts); // TAP_CONTROLS_V1: activate inline options + build choice bar
     form.style.display="flex";
     // MOBILE_PROMPT_SCROLL_V1 (2026-10-03): showing the prompt shrinks the screen, which hid
     // the last menu lines (e.g. [5] and [6] on the hub) on phones. Re-scroll once it is shown.
     scrollEnd(); try{ requestAnimationFrame(scrollEnd); }catch(e){}
-    input.focus();
-    mode = opts.mode||"input";
+    // TAP_CONTROLS_V1: do not auto-focus on coarse touch devices or hold mode (avoids popping phone keyboard)
+    if(!isHold && !isCoarseTouch()) input.focus();
     input.setAttribute("maxlength", opts.maxlength||40);
   }
   function hideInput(){
+    tapPromptEpoch++; // TAP_CONTROLS_V1: retire previous screen's tap targets
+    clearTapControls();
     form.style.display="none";
     // FRICTION_FIX_V1: blur & disable input while hidden so skip keys cannot leak into it.
     if(input){ if(input.blur) input.blur(); input.disabled=true; }
@@ -34994,8 +35345,50 @@ var SA_TUT_AVATARS = {
   window.saEnterBunkerLayer = function(){ reEnterTerminal("network"); };
 
   // ---- wire ---------------------------------------------------------------
+  function dispatchInputValue(v){ // TAP_CONTROLS_V1: shared submit path for keyboard and tap controls
+    if(mode==="hold") onHold();
+    else if(mode==="sitefile") onSiteFile(v);
+    else if(mode==="name") onName(v);
+    else if(mode==="hub") onHub(v);
+    else if(mode==="network") onNetwork(v);
+    else if(mode==="dept") onDept(v);
+    else if(mode==="deptview") onDeptView(v);
+    else if(mode==="bunkerpass") onBunkerPass(v);
+    else if(mode==="bunker") onBunker(v);
+    else if(mode==="fuse") onFuse(v);
+    else if(mode==="fuseInstall") onFuseInstall(v); // IDLE_DAILY_V1
+    else if(mode==="commsAssign") onCommsAssign(v);
+    else if(mode==="fuseFrom") onFuseFrom(v);
+    else if(mode==="fuseTo") onFuseTo(v);
+    else if(mode==="defenseAll") onDefenseAll(v);
+    else if(mode==="defense") onDefense(v);
+    else if(mode==="aegis") onAegis(v);
+    else if(mode==="mailview") onMailView(v);
+    else if(mode==="bank") onBank(v);
+    else if(mode==="markets") onMarkets(v);
+    else if(mode==="market") onMarket(v);
+    else if(mode==="marketReinvest") onMarketReinvest(v);
+    else if(mode==="marketInstall") onMarketInstall(v);
+    else if(mode==="vaultSeed") onVaultSeed(v);
+    else if(mode==="vaultSeedPw") onVaultSeedPw(v);
+    else if(mode==="home") onHome(v);
+    else if(mode==="vaults") onVaults(v);
+    else if(mode==="vaultCur") onVaultCur(v);
+    else if(mode==="vaultAmt") onVaultAmt(v);
+    else if(mode==="vaultAuthYN") onVaultAuthYN(v);
+    else if(mode==="vaultAuthCode") onVaultAuthCode(v);
+    else if(mode==="password") onPassword(v);
+  }
+  function submitChoice(val){ // TAP_CONTROLS_V1: submit tapped choice without focusing text input
+    if(busy || !form || form.style.display==="none") return;
+    try{ if(window.saTermSfx){ window.saTermSfx.unlock(); window.saTermSfx.enter(); } }catch(err){}
+    var v = String(val==null ? "" : val);
+    if(input) input.value = v;
+    dispatchInputValue(v);
+  }
+
   function boot(){
-    term=$("saTerm"); screen=$("saTermScreen"); form=$("saTermForm");
+    term=$("saTerm"); screen=$("saTermScreen"); bar=$("saTermBar"); form=$("saTermForm");
     input=$("saTermInput"); promptEl=$("saTermPrompt"); disc=$("saTermDisconnect");
     touchHint=$("saTermTouchHint");
     // SITE_FILE_V1: clicking/tapping an open plate closes it (touch has no Enter key).
@@ -35005,7 +35398,7 @@ var SA_TUT_AVATARS = {
     // FRICTION_FIX_V1: clear skip-key repeat guard when Space/Enter is released.
     document.addEventListener("keyup", function(e){ if(isSkipKey(e)) skipKeyHeld=false; }, true);
     // TERMINAL_PACING_V1 + FRICTION_FIX_V1: tap while printing finishes text; track touch vs scroll for hold() & keyboard focus.
-    var lastPointerType="", touchStartX=0, touchStartY=0, touchMoved=false;
+    var touchStartX=0, touchStartY=0, touchMoved=false;
     if(screen){
       screen.addEventListener("pointerdown", function(e){
         lastPointerType = (e && e.pointerType) || "";
@@ -35019,6 +35412,11 @@ var SA_TUT_AVATARS = {
         }
       }, false);
     }
+    if(bar){
+      bar.addEventListener("pointerdown", function(e){
+        lastPointerType = (e && e.pointerType) || "";
+      }, false);
+    }
     if(form){
       form.addEventListener("pointerdown", function(e){
         lastPointerType = (e && e.pointerType) || "";
@@ -35028,58 +35426,25 @@ var SA_TUT_AVATARS = {
     }
     // Keystroke click + audio unlock (first key resumes the AudioContext under a user gesture).
     input.addEventListener("keydown", function(e){
+      lastPointerType = "";
       try{ if(window.saTermSfx){ window.saTermSfx.unlock(); if(e.key && e.key.length===1) window.saTermSfx.key(); } }catch(err){}
     });
     form.addEventListener("submit", function(e){
       e.preventDefault();
       if(busy) return;
       try{ if(window.saTermSfx) window.saTermSfx.enter(); }catch(err){} // confirm blip
-      var v=input.value;
-      if(mode==="hold") onHold();
-      else if(mode==="sitefile") onSiteFile(v);
-      else if(mode==="name") onName(v);
-      else if(mode==="hub") onHub(v);
-      else if(mode==="network") onNetwork(v);
-      else if(mode==="dept") onDept(v);
-      else if(mode==="deptview") onDeptView(v);
-      else if(mode==="bunkerpass") onBunkerPass(v);
-      else if(mode==="bunker") onBunker(v);
-      else if(mode==="fuse") onFuse(v);
-      else if(mode==="fuseInstall") onFuseInstall(v); // IDLE_DAILY_V1
-      else if(mode==="commsAssign") onCommsAssign(v);
-      else if(mode==="fuseFrom") onFuseFrom(v);
-      else if(mode==="fuseTo") onFuseTo(v);
-      else if(mode==="defenseAll") onDefenseAll(v);
-      else if(mode==="defense") onDefense(v);
-      else if(mode==="aegis") onAegis(v);
-      else if(mode==="mailview") onMailView(v);
-      else if(mode==="bank") onBank(v);
-      else if(mode==="markets") onMarkets(v);
-      else if(mode==="market") onMarket(v);
-      else if(mode==="marketReinvest") onMarketReinvest(v);
-      else if(mode==="marketInstall") onMarketInstall(v);
-      else if(mode==="vaultSeed") onVaultSeed(v);
-      else if(mode==="vaultSeedPw") onVaultSeedPw(v);
-      else if(mode==="home") onHome(v);
-      else if(mode==="vaults") onVaults(v);
-      else if(mode==="vaultCur") onVaultCur(v);
-      else if(mode==="vaultAmt") onVaultAmt(v);
-      else if(mode==="vaultAuthYN") onVaultAuthYN(v);
-      else if(mode==="vaultAuthCode") onVaultAuthCode(v);
-      else if(mode==="password") onPassword(v);
+      dispatchInputValue(input.value);
     });
-    // keep focus in the field while the terminal is up; on touch, tap continues hold() or opens keyboard in-gesture.
+    // keep focus in the field while the terminal is up; click/tap continues hold() on both desktop and touch.
     function onScreenTap(e){
       if(busy || !form || form.style.display==="none") return;
-      // FRICTION_FIX_V1: touch tap continues hold() (ignoring scroll drags) or focuses input in user gesture.
-      if(lastPointerType==="touch"){
-        if(touchMoved) return;
-        if(mode==="hold"){
-          if(e) e.preventDefault();
-          try{ if(window.saTermSfx) window.saTermSfx.enter(); }catch(err){}
-          onHold();
-          return;
-        }
+      if(e && e.target && e.target.closest && e.target.closest(".saTerm-opt, .saTerm-bar, .saTerm-chip, button")) return; // TAP_CONTROLS_V1: never focus input on choice tap
+      if(lastPointerType==="touch" && touchMoved) return;
+      if(mode==="hold"){ // TAP_CONTROLS_V1: click anywhere continues hold on desktop as well as touch
+        if(e) e.preventDefault();
+        try{ if(window.saTermSfx){ window.saTermSfx.unlock(); window.saTermSfx.enter(); } }catch(err){}
+        onHold();
+        return;
       }
       input.disabled=false;
       input.focus();
