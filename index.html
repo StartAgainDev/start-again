@@ -29836,7 +29836,8 @@ var SA_TUT_AVATARS = {
     </form>
     <button type="button" class="saTerm-disconnect" id="saTermDisconnect">&#9664; DISCONNECT</button>
   </div>
-  <!-- GOD cold-open: full-screen judgement shown once on first open, ~5s, then fades into boot. -->
+  <!-- GOD cold-open: full-screen judgement shown on every FRESH run (not on resume), ~5s, then fades into boot.
+       FRICTION_FIX_V1: skippable by any key / click / tap once it has been up ~1s. -->
   <div class="saTerm-god" id="saTermGod" aria-hidden="true">
     <div class="saTerm-god-stack">
       <span class="saTerm-god-text">YOU FUCKED UP</span>
@@ -29884,8 +29885,8 @@ var SA_TUT_AVATARS = {
      severs terminal access. It has no win condition of its own beyond continued
      survival. Conquest and overthrow belong to the district and World Ring
      tiers and are resolved there, never here.
-     Neither game exists yet \u2014 each door shows a themed "being
-     prepared" note for now and returns here so both stay explorable.
+     FRICTION_FIX_V1: both doors are wired now \u2014 SINGLE PLAYER opens the
+     national vault select, IDLE opens the bunker mesh (no placeholder notes).
      ============================================================ -->
 <div id="saDoors" class="sa-doors-hidden" role="dialog" aria-modal="true" aria-label="Choose your game">
   <div class="sa-doors-bg" id="saDoorsBg" aria-hidden="true"></div>
@@ -30579,10 +30580,11 @@ var SA_TUT_AVATARS = {
 
   /* ============================================================
      BUNKER DEFENSE \u2014 THE SILENT OPENING (v8.49). The instant the HUB appears
-     the player is (unknowingly) already being hunted: a silent 60s clock runs.
-     They must find [6] BUNKER CONTROLS -> BUNKER DEFENSE on their own \u2014 no cue.
+     the player is already being hunted: a 90s clock (SA_HUNT_SECS) runs.
+     FRICTION_FIX_V1: no longer silent \u2014 the hub, mesh and controls menus flag the
+     threat (no numeric countdown) so the player can follow [6] -> [1] -> [D].
      Opening it reveals an INTRUDER ALERT. What they can still do about it, and
-     what it costs them, depends on how much of the 60s remains:
+     what it costs them, depends on how much of the 90s remains:
        GUARDS  \u2014 only bites early: kills + CAPTURES one alive (a CLUE). If too
                  late: "INEFFECTIVE", clock keeps running.
        AUTO    \u2014 mid window: kills + disposes, NO clue. If too late: "INEFFECTIVE".
@@ -30598,6 +30600,13 @@ var SA_TUT_AVATARS = {
   var huntTimeout = null;      // the setTimeout that fires the assassination
   var bunkerCleared = false;   // true once BUNKER DEFENSE has been resolved (any way)
   var termActive = false;      // true only while the terminal is open (gates arming vs. a late close race)
+  // FRICTION_FIX_V1: the hunt PAUSES while the CHOOSE YOUR DOOR screen is up (it can no
+  // longer kill the player there) and resumes on re-entry; a one-time escalation line is
+  // appended at the half-way mark if the player is sitting at a prompt.
+  var huntPaused = false, huntPausedAt = 0;
+  var huntWarned = false, huntWarnTimeout = null;
+  var HUNT_WARN_AT_MS = 45000; // half of SA_HUNT_SECS
+  function huntThreat(){ return huntArmed && !huntResolved; }
   // Bunker Control password gate: a rotating 4-char code, REGENERATED every session and
   // printed on the HUB (so telling the player is harmless). Unlimited attempts; the key is
   // always recallable at the prompt (KEY_RECALL_V1), so the gate can never dead-end a run.
@@ -30637,17 +30646,18 @@ var SA_TUT_AVATARS = {
     }
   }
   function huntElapsedMs(){
-    var now=Date.now();
+    var now=huntPaused ? huntPausedAt : Date.now(); // FRICTION_FIX_V1: frozen while paused
     var printing=(typingDepth>0) ? Math.max(0, now-Math.max(typingSince, huntStart)) : 0;
     return Math.max(0, now-huntStart-huntCreditMs-printing);
   }
   function huntRemain(){ return Math.max(0, SA_HUNT_SECS - Math.floor(huntElapsedMs()/1000)); }
   function scheduleHunt(){
     if(huntTimeout){ clearTimeout(huntTimeout); huntTimeout=null; }
-    if(!huntArmed || huntResolved) return;
+    if(!huntArmed || huntResolved || huntPaused) return; // FRICTION_FIX_V1: paused on the doors
+    scheduleHuntWarn();
     huntTimeout=setTimeout(function(){
       huntTimeout=null;
-      if(!huntArmed || huntResolved) return;
+      if(!huntArmed || huntResolved || huntPaused) return;
       // Printing time may have been credited since this was scheduled: re-check first.
       if(SA_HUNT_SECS*1000-huntElapsedMs()>25){ scheduleHunt(); return; }
       assassinationDeath();
@@ -30657,10 +30667,43 @@ var SA_TUT_AVATARS = {
     // Never arm if the terminal has since closed, or if already armed/resolved.
     if(!termActive || huntArmed || huntResolved) return;
     huntArmed=true; huntStart=Date.now(); huntCreditMs=0;
+    huntPaused=false; huntWarned=false; // FRICTION_FIX_V1
     scheduleHunt();
   }
   function disarmHunt(){
     huntArmed=false; if(huntTimeout){ clearTimeout(huntTimeout); huntTimeout=null; }
+    huntPaused=false; if(huntWarnTimeout){ clearTimeout(huntWarnTimeout); huntWarnTimeout=null; } // FRICTION_FIX_V1
+  }
+  /* FRICTION_FIX_V1: pause/resume the hunt around the CHOOSE YOUR DOOR screen. Paused
+     time is credited back exactly like printing time, so the budget resumes where it left. */
+  function pauseHunt(){
+    if(!huntThreat() || huntPaused) return;
+    huntPausedAt=Date.now(); huntPaused=true;
+    if(huntTimeout){ clearTimeout(huntTimeout); huntTimeout=null; }
+    if(huntWarnTimeout){ clearTimeout(huntWarnTimeout); huntWarnTimeout=null; }
+  }
+  function resumeHunt(){
+    if(!huntPaused) return;
+    huntCreditMs += Math.max(0, Date.now()-huntPausedAt);
+    huntPaused=false;
+    if(huntThreat()) scheduleHunt();
+  }
+  /* FRICTION_FIX_V1: one escalation line at the half-way mark. Only appended while the
+     player is parked at a prompt (form visible, not printing), so it never splices into a
+     line being typed and never touches the input/mode state; otherwise it retries. */
+  var HUNT_WARN_LINE = "\u26a0 MOVEMENT ON YOUR LEVEL \u2014 hostiles closing on this room. [6] BUNKER NETWORK > [1] LOCAL > [D] DEFENSE.";
+  function scheduleHuntWarn(){
+    if(huntWarned || huntWarnTimeout) return;
+    huntWarnTimeout=setTimeout(function(){
+      huntWarnTimeout=null;
+      if(huntWarned || !huntThreat() || huntPaused || !termActive) return;
+      if(huntElapsedMs() < HUNT_WARN_AT_MS){ scheduleHuntWarn(); return; }
+      var atPrompt = !busy && form && form.style.display!=="none" && !platePending;
+      if(!atPrompt){ huntWarnTimeout=setTimeout(function(){ huntWarnTimeout=null; scheduleHuntWarn(); }, 1000); return; }
+      huntWarned=true;
+      try{ var l=addLine("saTerm-red"); l.textContent=HUNT_WARN_LINE; scrollEnd(); }catch(e){}
+      try{ if(window.saTermSfx) window.saTermSfx.blow(); }catch(e){}
+    }, Math.max(25, HUNT_WARN_AT_MS-huntElapsedMs()));
   }
 
   /* ==== BUNKER FUSE MINI-GAME (Spec v1) =============================
@@ -32124,7 +32167,7 @@ var SA_TUT_AVATARS = {
     opts=opts||{};
     skipTyping=false;   // TERMINAL_PACING_V1: a skip lasts until the next prompt
     promptEl.textContent = promptSym||">";
-    input.value=""; input.type = opts.password?"text":"text";
+    input.value=""; input.type = opts.password?"password":"text"; // FRICTION_FIX_V1: mask the PASSWORD field
     form.style.display="flex";
     // MOBILE_PROMPT_SCROLL_V1 (2026-10-03): showing the prompt shrinks the screen, which hid
     // the last menu lines (e.g. [5] and [6] on the hub) on phones. Re-scroll once it is shown.
@@ -32169,7 +32212,7 @@ var SA_TUT_AVATARS = {
       {t:"Choose a nation. Wear it like a glove. Take the rest.", cls:"saTerm-bright", speed:12},
       {t:"", instant:true},
       {t:"The others rebuild what was. You will build what comes", speed:9},
-      {t:"next. There is only one word for what people like us do", speed:9},
+      {t:"next. There are only two words for what people like us do", speed:9},
       {t:"when the world burns down. We [[START AGAIN]].", speed:14, fmt:true},
       {t:"", instant:true},
       {t:"\u2014 The Principals", cls:"saTerm-amber", speed:12},
@@ -32192,9 +32235,16 @@ var SA_TUT_AVATARS = {
     var cb=holdCb; holdCb=null;
     if(cb) cb();
   }
+  /* FRICTION_FIX_V1: RUN TOKEN. open() and close() bump runToken; a sequence started
+     under an older token halts (never resolves) at its next line, so a stale chain can
+     never print into, or prompt on, a closed or newer terminal session. */
+  var runToken = 0;
+  function halt(){ return new Promise(function(){}); }
   function runSeq(lines){
+    var tok = runToken; // FRICTION_FIX_V1
     return lines.reduce(function(chain, ln){
       return chain.then(function(){
+        if(tok!==runToken) return halt(); // FRICTION_FIX_V1: stale chain stops here
         return typeLine(ln.t, {cls:ln.cls, speed:ln.speed, instant:ln.instant, fmt:ln.fmt}).then(function(){
           // Capture the just-printed system row so the live tick can rewrite it in place.
           if(ln.sysKey && screen && screen.lastChild){ panelLineEls.push({key:ln.sysKey, el:screen.lastChild}); }
@@ -32205,8 +32255,11 @@ var SA_TUT_AVATARS = {
 
   // ---- flow ---------------------------------------------------------------
   function start(){
+    var tok = runToken; // FRICTION_FIX_V1: bail out of every step if the session changed
+    function stale(){ return tok!==runToken; }
     screen.innerHTML=""; hideInput(); busy=true; mode="boot";
     runSeq(BOOT).then(function(){
+      if(stale()) return halt();
       // Site identity + rotating LOCAL DEFENSE KEY, hidden in the boot log \u2014 the player must
       // catch it here to unlock BUNKER CONTROLS later. Themed: jungle bunker "AZTEC", Brazil.
       return runSeq([
@@ -32216,11 +32269,14 @@ var SA_TUT_AVATARS = {
     }).then(function(){
       return wait(350);
     }).then(function(){
+      if(stale()) return halt();
       blank(1);
       return typeLine("IDENTIFY OPERATOR.", {cls:"saTerm-bright", speed:14});
     }).then(function(){
+      if(stale()) return halt();
       return typeLine("(Enter your name, or leave blank to remain anonymous.)", {cls:"saTerm-dim", speed:6});
     }).then(function(){
+      if(stale()) return;
       busy=false;
       askInput("OPERATOR NAME >", {mode:"name", maxlength:24});
     });
@@ -32372,14 +32428,21 @@ var SA_TUT_AVATARS = {
       {t:"Select a channel. Everything here is yours.", cls:"saTerm-dim", speed:8},
       {t:"", instant:true}
     ];
+    // FRICTION_FIX_V1: visible threat cue above the menu while the hunt is live (no countdown).
+    if(huntThreat()){
+      out.push({t:(huntWarned ? HUNT_WARN_LINE : HUNT_CUE_LINE), cls:"saTerm-red", speed:0});
+      out.push({t:"", instant:true});
+    }
     return out;
   }
 
+  var HUB_PROMPT = "SELECT [1-6 / S] >"; // FRICTION_FIX_V1: [S] SOUND is a valid key too
+  var HUNT_CUE_LINE = "\u26a0 PERIMETER SENSORS TRIPPED \u2014 movement inside the bunker. Check [6] BUNKER NETWORK."; // FRICTION_FIX_V1
   function printMenu(){
     return runSeq(hubMenuLines()).then(function(){
       var unread = MAIL_PRIORITY.filter(function(m,i){ return !readP[i]; }).length;
       var aegisLabel = unread>0 ? ("  [4] AEGIS \u2014 secure mail  (\u26a0 "+unread+" PRIORITY UNREAD)") : "  [4] AEGIS \u2014 secure mail";
-      var bunkerLine = "  [6] BUNKER NETWORK \u2014 local mesh";
+      var bunkerLine = "  [6] BUNKER NETWORK \u2014 local mesh"+(huntThreat()?"   \u26a0 INTRUDER ALERT":""); // FRICTION_FIX_V1
       var lines=[
         "  [1] HIERARCHY \u2014 the order of things",
         "  [2] BANK \u2014 private holdings & ledger",
@@ -32396,7 +32459,7 @@ var SA_TUT_AVATARS = {
       //  save-management command reads wrong on an in-fiction terminal. A persisted run
       //  ends the way the bunker ends it \u2014 you die, and death clears the save.)
       return lines.reduce(function(ch,l){
-        var isAegisUnread = l.indexOf("AEGIS")>=0 && l.indexOf("UNREAD")>=0;
+        var isAegisUnread = (l.indexOf("AEGIS")>=0 && l.indexOf("UNREAD")>=0) || l.indexOf("INTRUDER ALERT")>=0; // FRICTION_FIX_V1: flag [6] too
         return ch.then(function(){ return typeLine(l,{cls:isAegisUnread?"saTerm-flash":"saTerm-menukey",speed:5}); });
       }, Promise.resolve());
     });
@@ -32406,8 +32469,10 @@ var SA_TUT_AVATARS = {
     return typeLine("AUTHENTICATING PRINCIPAL....... [OK]", {cls:"saTerm-dim", speed:6})
       .then(function(){ return typeLine("LOADING PRIVATE PROFILE........ [OK]", {cls:"saTerm-dim", speed:6}); })
       .then(function(){ return wait(300); })
-      .then(function(){ return printMenu(); })
-      .then(function(){ busy=false; armHunt(); askInput("SELECT [1-6] >", {mode:"hub", maxlength:2}); });
+      // FRICTION_FIX_V1: arm BEFORE the first print so the threat cue shows on the very first
+      // hub (printing time is credited back, so this costs the player nothing).
+      .then(function(){ armHunt(); return printMenu(); })
+      .then(function(){ busy=false; armHunt(); askInput(HUB_PROMPT, {mode:"hub", maxlength:2}); });
   }
 
   function departmentsList(){
@@ -33395,7 +33460,9 @@ var SA_TUT_AVATARS = {
     return runSeq(head).then(function(){
       // The defense action line: shows the live threat status / RESOLVED once handled.
       var lbl = bunkerCleared ? "  [D] BUNKER DEFENSE ........ RESOLVED" : "  [D] BUNKER DEFENSE ........ respond to threat";
-      return typeLine(lbl, {cls: bunkerCleared?"saTerm-dim":"saTerm-warn", speed:3});
+      // FRICTION_FIX_V1: the end of the threat trail \u2014 flag [D] while the hunt is live.
+      if(!bunkerCleared && huntThreat()){ lbl = "  [D] BUNKER DEFENSE ........ \u26a0 HOSTILES INSIDE \u2014 respond now"; }
+      return typeLine(lbl, {cls: bunkerCleared?"saTerm-dim":(huntThreat()?"saTerm-flash":"saTerm-warn"), speed:3});
     }).then(function(){
       return typeLine("  [F] FUSE PANEL ............ manage the grid", {cls:"saTerm-menukey", speed:3});
     }).then(function(){
@@ -33609,7 +33676,7 @@ var SA_TUT_AVATARS = {
   // Ran out the clock (or never found it): ASSASSINATED. Reuses the death overlay + CRT power-off.
   function assassinationDeath(){
     // The hunt can strike in the terminal OR on the game-doors screen (both are inside the bunker).
-    if(huntResolved || !huntArmed || (!termActive && !bunkerLive)) return; // safety: never fire after resolution/close
+    if(huntResolved || !huntArmed || huntPaused || (!termActive && !bunkerLive)) return; // safety: never fire after resolution/close, or while paused on the doors (FRICTION_FIX_V1)
     disarmFuseTrigger(); disarmClocks(); bunkerLive=false;
     clearBunkerSave(); // death is final even when life support had already started
     // Bring the terminal frame back so the death overlay renders, and close the doors if open.
@@ -33643,7 +33710,7 @@ var SA_TUT_AVATARS = {
     flashMatriarch(showDeathOverlay);
   }
 
-  function backToMenu(){ return printMenu().then(function(){ busy=false; askInput("SELECT [1-6] >", {mode:"hub", maxlength:2}); }); }
+  function backToMenu(){ return printMenu().then(function(){ busy=false; askInput(HUB_PROMPT, {mode:"hub", maxlength:2}); }); }
 
   // Sound helpers: reflect the shared saTermSfx mute on the HUB and let [S] toggle it.
   function soundIsOn(){ try{ return !window.saTermSfx || window.saTermSfx.isOn(); }catch(e){ return true; } }
@@ -33677,13 +33744,13 @@ var SA_TUT_AVATARS = {
       typeLine("> AEGIS", {cls:"saTerm-dim", instant:true}).then(aegisList);
     } else if(v==="5" && doorChosen()){
       typeLine("That decision is already made.", {cls:"saTerm-warn", speed:8})
-        .then(function(){ busy=false; askInput("SELECT [1-6] >", {mode:"hub", maxlength:2}); });
+        .then(function(){ busy=false; askInput(HUB_PROMPT, {mode:"hub", maxlength:2}); });
     } else if(v==="5"){
       typeLine("> PROCEED", {cls:"saTerm-dim", instant:true})
         .then(function(){ return wait(300); })
         .then(function(){ return runSeq(letterLines(opName)); })
         .then(function(){ return wait(300); })
-        .then(function(){ busy=false; askInput("PASSWORD >", {mode:"password", maxlength:32}); });
+        .then(askPassword); // FRICTION_FIX_V1
     } else if(v==="6"){
       if(bunkerLocked){
         typeLine("> BUNKER CONTROLS", {cls:"saTerm-dim", instant:true})
@@ -33697,8 +33764,8 @@ var SA_TUT_AVATARS = {
         .then(function(){ return wait(120); })
         .then(bunkerNetwork);
     } else {
-      typeLine("Unknown selection. Enter 1\u20136.", {cls:"saTerm-warn", speed:8})
-        .then(function(){ busy=false; askInput("SELECT [1-6] >", {mode:"hub", maxlength:2}); });
+      typeLine("Unknown selection. Enter 1\u20136 or S.", {cls:"saTerm-warn", speed:8}) // FRICTION_FIX_V1
+        .then(function(){ busy=false; askInput(HUB_PROMPT, {mode:"hub", maxlength:2}); });
     }
   }
 
@@ -33709,7 +33776,7 @@ var SA_TUT_AVATARS = {
       typeLine("> BACK", {cls:"saTerm-dim", instant:true})
         .then(function(){ return wait(150); })
         .then(function(){ return printMenu(); })
-        .then(function(){ busy=false; askInput("SELECT [1-6] >", {mode:"hub", maxlength:2}); });
+        .then(function(){ busy=false; askInput(HUB_PROMPT, {mode:"hub", maxlength:2}); });
       return;
     }
     var n=parseInt(v,10);
@@ -33722,11 +33789,24 @@ var SA_TUT_AVATARS = {
   }
 
   var fails=0;
+  /* FRICTION_FIX_V1: the PASSWORD prompt has a way back ([B]/BACK -> hub, no strike), an
+     empty Enter is ignored (no strike), and the answer is compared on LETTERS ONLY, so
+     STARTAGAIN / "START AGAIN." / start-again all match. */
+  var PASSWORD_PROMPT = "PASSWORD ([B] = back) >";
+  function askPassword(){ busy=false; askInput(PASSWORD_PROMPT, {mode:"password", maxlength:32, password:true}); }
+  function pwLetters(v){ return String(v||"").toUpperCase().replace(/[^A-Z]/g,""); }
   function onPassword(val){
-    var guess=(val||"").trim().toUpperCase().replace(/\s+/g," ");
+    var raw=(val||"").trim();
+    if(!raw){ input.value=""; try{ input.focus(); }catch(e){} return; } // FRICTION_FIX_V1: empty Enter = no-op
+    var guess=pwLetters(raw);
     hideInput(); busy=true;
+    if(guess==="B" || guess==="BACK"){
+      typeLine("> BACK", {cls:"saTerm-dim", instant:true})
+        .then(function(){ return wait(120); }).then(backToMenu);
+      return;
+    }
     typeLine("PASSWORD > "+"*".repeat(Math.max(1,(val||"").length)), {cls:"saTerm-dim", instant:true}).then(function(){
-      if(guess===PASSWORD){
+      if(guess===pwLetters(PASSWORD)){
         return granted();
       } else {
         fails++;
@@ -33740,16 +33820,17 @@ var SA_TUT_AVATARS = {
     // THREE STRIKES: 1st/2nd = ACCESS DENIED (escalating), 3rd = TERMINAL LOCKED -> death -> shutdown.
     if(fails>=3){ return terminalDeath(); }
     return typeLine("ACCESS DENIED.", {cls:"saTerm-red", speed:14}).then(function(){
+      // FRICTION_FIX_V1: one-line nudge on the first miss.
+      if(fails===1){
+        return typeLine("HINT: the memorandum names the password \u2014 the words in [BRACKETS].", {cls:"saTerm-dim", speed:8});
+      }
       if(fails===2){
         return typeLine("SECOND FAILURE LOGGED. ONE ATTEMPT REMAINS.", {cls:"saTerm-warn", speed:8});
       }
       return Promise.resolve();
     }).then(function(){
       return wait(250);
-    }).then(function(){
-      busy=false;
-      askInput("PASSWORD >", {mode:"password", maxlength:32});
-    });
+    }).then(askPassword); // FRICTION_FIX_V1
   }
 
   // 3rd failure: lock, kill, and shut the terminal down (CRT power-off back to the main page).
@@ -33799,17 +33880,37 @@ var SA_TUT_AVATARS = {
     setTimeout(function(){ mat.classList.remove("on","fade"); }, 1950);
   }
   // Show the death overlay (title + mail already set by the caller) and wire acknowledgement.
+  /* FRICTION_FIX_V1: the death letter can no longer be dismissed by a stray keystroke meant
+     for another prompt. The input is cleared and hidden, ALL acknowledge input is ignored for
+     DEATH_ACK_DELAY_MS, the acknowledge button only appears after that, and then only Y or a
+     click/tap on the button acknowledges (Enter no longer does; the button is not focused). */
+  var DEATH_ACK_DELAY_MS = 2000;
+  var deathShowing = false, deathArmAt = 0, deathAckTimer = null;
+  function deathAckReady(){ return deathShowing && Date.now()>=deathArmAt; }
   function showDeathOverlay(){
+    try{ if(input){ input.value=""; input.blur(); } }catch(e){}
+    hideInput();
+    deathShowing=true; deathArmAt=Date.now()+DEATH_ACK_DELAY_MS;
     var death=$("saTermDeath"); if(death){ death.classList.add("on"); }
-    var ack=$("saTermDeathAck"); if(ack){ ack.style.display="block"; ack.onclick=confirmDeath; ack.focus(); }
+    var ack=$("saTermDeathAck");
+    if(ack){
+      ack.style.display="none";
+      ack.onclick=function(ev){ try{ if(ev && ev.preventDefault) ev.preventDefault(); }catch(e){} if(deathAckReady()) confirmDeath(); };
+    }
+    if(deathAckTimer){ clearTimeout(deathAckTimer); }
+    deathAckTimer=setTimeout(function(){ deathAckTimer=null; if(deathShowing && ack) ack.style.display="block"; }, DEATH_ACK_DELAY_MS);
     busy=false;
     document.addEventListener("keydown", deathKey, true);
   }
   function deathKey(e){
     var k=(e.key||"").toLowerCase();
-    if(k==="y"||k==="enter"){ e.preventDefault(); confirmDeath(); }
+    if(k==="y"||k==="enter"||k===" "||k==="spacebar"){ e.preventDefault(); e.stopPropagation(); }
+    if(k==="y" && deathAckReady()){ confirmDeath(); }
   }
   function confirmDeath(){
+    if(!deathShowing) return; // FRICTION_FIX_V1: acknowledge once
+    deathShowing=false; if(deathAckTimer){ clearTimeout(deathAckTimer); deathAckTimer=null; }
+    try{ window.saDoorChosen=null; }catch(e){} // FRICTION_FIX_V1: a new run after death always offers [5] PROCEED
     document.removeEventListener("keydown", deathKey, true);
     var ack=$("saTermDeathAck"); if(ack){ ack.onclick=null; ack.style.display="none"; }
     var mat=$("saTermMatriarch"); if(mat) mat.classList.remove("on","fade");
@@ -33857,10 +33958,11 @@ var SA_TUT_AVATARS = {
         if(po) po.classList.remove("on");
         termActive=false;        // the CRT is no longer the active screen...
         bunkerLive=true;         // ...but the bunker is still running (clocks tick on the doors).
+        pauseHunt();             // FRICTION_FIX_V1: the assassins wait while CHOOSE YOUR DOOR is up
         fusePanelOpen=false;
-        // Do NOT disarm the hunt OR the fuse clocks \u2014 the game-doors screen is still INSIDE the
-        // bunker. If the player skipped BUNKER DEFENSE, the assassins are still coming; if the fuse
-        // clocks are running, they still drain. Both can kill on the doors. (Nothing changes in the story.)
+        // Do NOT disarm the fuse clocks \u2014 the game-doors screen is still INSIDE the bunker.
+        // FRICTION_FIX_V1: the HUNT is paused (not disarmed) here and resumes on re-entry
+        // (TERMINAL button or IDLE); SINGLE PLAYER disarms it via saFreezeBunker.
         busy=false;
       }, 650);
     });
@@ -33943,10 +34045,60 @@ var SA_TUT_AVATARS = {
   }
 
   // ---- open / close -------------------------------------------------------
+  /* FRICTION_FIX_V1: GOD cold-open state. The timeout handle is kept so close() can cancel
+     it (the old anonymous timer fired start() after an Esc and doubled the boot log), and
+     the overlay can be skipped by any key / click / tap once it has been up GOD_SKIP_AFTER_MS. */
+  var GOD_SHOW_MS = 5000, GOD_FADE_MS = 650, GOD_SKIP_AFTER_MS = 1000;
+  var godTimer = null, godActive = false, godShownAt = 0;
+  function clearGod(){
+    if(godTimer){ clearTimeout(godTimer); godTimer=null; }
+    godActive=false;
+  }
+  function endGod(tok){
+    if(!godActive || tok!==runToken) return;
+    clearGod();
+    var god=$("saTermGod"); if(god) god.classList.add("fade");
+    godTimer=setTimeout(function(){
+      godTimer=null;
+      if(tok!==runToken) return;          // closed or reopened meanwhile: never start a stale boot
+      if(god) god.classList.remove("on","fade");
+      start();
+    }, GOD_FADE_MS);
+  }
+  function skipGod(){
+    if(!godActive || Date.now()-godShownAt < GOD_SKIP_AFTER_MS) return false;
+    endGod(runToken); return true;
+  }
+  /* FRICTION_FIX_V1: DISCONNECT / Esc confirmation. When closing would DISCARD the run (no
+     save yet and not heading back to the doors) the first press only arms a 3s confirm
+     window; a second press inside it closes. Paths that already preserve the run close at once. */
+  var DISC_CONFIRM_MS = 3000;
+  var discArmedUntil = 0, discTimer = null, discNote = null;
+  var DISC_LABEL = "\u25c0 DISCONNECT", DISC_CONFIRM_LABEL = "CONFIRM DISCONNECT?";
+  var DISC_NOTE_TEXT = "PRESS ESC AGAIN (or click CONFIRM) TO DISCONNECT \u2014 this run will be lost";
+  function closeWouldDiscard(){ return !(bunkerLive && !doorChosen()) && !runIsPersistable(); }
+  function resetDiscConfirm(){
+    discArmedUntil=0;
+    if(discTimer){ clearTimeout(discTimer); discTimer=null; }
+    try{ if(disc) disc.textContent=DISC_LABEL; }catch(e){}
+    try{ if(discNote) discNote.style.display="none"; }catch(e){}
+  }
+  function requestClose(){
+    if(deathShowing) return;                       // the death letter owns the screen
+    if(!closeWouldDiscard()){ resetDiscConfirm(); close(); return; }
+    if(discArmedUntil && Date.now()<discArmedUntil){ resetDiscConfirm(); close(); return; }
+    discArmedUntil=Date.now()+DISC_CONFIRM_MS;
+    try{ if(disc) disc.textContent=DISC_CONFIRM_LABEL; }catch(e){}
+    try{ if(discNote){ discNote.textContent=DISC_NOTE_TEXT; discNote.style.display="block"; } }catch(e){}
+    if(discTimer) clearTimeout(discTimer);
+    discTimer=setTimeout(resetDiscConfirm, DISC_CONFIRM_MS);
+  }
   function open(){
     if(!term) return;
+    runToken++; clearGod(); resetDiscConfirm(); // FRICTION_FIX_V1: new session token
     // OFFLINE_DRAIN_V1: an unfinished run outranks a new one.
     if(hasResumableSave()){ resumeRun(); return; }
+    try{ window.saDoorChosen=null; }catch(e){} // FRICTION_FIX_V1: a fresh run always offers [5] PROCEED again
     resetVaultState(); readP={}; fails=0; // fresh holdings/vaults + unread priority mail + strike count
     purgedP={}; delInbox={}; viewingP=-1; clearAllPriorityTimers(); // fresh mail state each open
     // Remove any injected opening alerts (air-loss + perimeter) from a prior run so they don't stack.
@@ -33979,16 +34131,18 @@ var SA_TUT_AVATARS = {
     if(god){
       screen.innerHTML=""; hideInput(); busy=true;
       god.classList.remove("fade"); god.classList.add("on");
-      setTimeout(function(){
-        god.classList.add("fade");
-        setTimeout(function(){ god.classList.remove("on","fade"); start(); }, 650);
-      }, 5000);
+      // FRICTION_FIX_V1: tracked handle + run token (see endGod / skipGod / close).
+      var tok=runToken;
+      godActive=true; godShownAt=Date.now();
+      godTimer=setTimeout(function(){ godTimer=null; endGod(tok); }, GOD_SHOW_MS);
     } else {
       start();
     }
   }
   function close(){
     if(!term) return;
+    runToken++; clearGod(); resetDiscConfirm(); // FRICTION_FIX_V1: kill pending GOD timer + stale chains
+    deathShowing=false; if(deathAckTimer){ clearTimeout(deathAckTimer); deathAckTimer=null; }
     // If the bunker is still live (player came from the GAME DOORS), DISCONNECT/BACK returns them
     // to the doors with the bunker still running \u2014 not out to the main page. They're still inside.
     // DOORS_ARE_ONE_TIME_V1: but only until a door is CHOSEN. After that the doors are spent;
@@ -33998,6 +34152,7 @@ var SA_TUT_AVATARS = {
       term.classList.add("sa-term-hidden");
       hideInput(); screen.innerHTML=""; busy=false; mode="boot"; stopClock();
       termActive=false; fusePanelOpen=false; // clocks keep running (bunkerLive stays true)
+      pauseHunt(); // FRICTION_FIX_V1: the doors are a safe screen; the hunt resumes on re-entry
       document.removeEventListener("keydown", onKey, true);
       try{ if(window.saOpenGameDoors) window.saOpenGameDoors(); }catch(e){}
       return;
@@ -34035,6 +34190,14 @@ var SA_TUT_AVATARS = {
     return true;
   }
   function onKey(e){
+    // FRICTION_FIX_V1: the death letter owns the keyboard (see deathKey).
+    if(deathShowing) return;
+    // FRICTION_FIX_V1: GOD cold-open \u2014 Esc asks to disconnect, any other key skips it
+    // once it has been up ~1s (earlier keys are swallowed, so they can't pre-skip the boot).
+    if(godActive){
+      if(e.key==="Escape"){ e.preventDefault(); requestClose(); return; }
+      e.preventDefault(); e.stopPropagation(); skipGod(); return;
+    }
     if(platePending){
       var k=e.key;
       if(k==="Enter" || k==="Escape" || k===" " || k==="Spacebar"){
@@ -34046,7 +34209,7 @@ var SA_TUT_AVATARS = {
     if(busy && form && form.style.display==="none" && (e.key==="Enter" || e.key===" " || e.key==="Spacebar")){
       e.preventDefault(); skipTyping=true; return;
     }
-    if(e.key==="Escape"){ e.preventDefault(); close(); }
+    if(e.key==="Escape"){ e.preventDefault(); requestClose(); } // FRICTION_FIX_V1: confirm when the run would be lost
   }
 
   // STABLE RE-ENTRY from the GAME DOORS: the player is already inside the computer, so there is
@@ -34101,7 +34264,10 @@ var SA_TUT_AVATARS = {
       {t:"// BUNKER NETWORK \u00b7 LOCAL MESH //", cls:"saTerm-amber", speed:22},
       {t:"Three sites on the mesh. Depot is still dark.", cls:"saTerm-dim", speed:18},
       {t:"-------------------------------------------------", cls:"saTerm-dim", instant:true},
-      {t:"  [1] LOCAL .... NODE 7 \u00b7 ONLINE \u00b7 life support grid", cls:"saTerm-menukey", speed:16},
+      // FRICTION_FIX_V1: carry the threat trail from the hub into the mesh.
+      (huntThreat()
+        ? {t:"  [1] LOCAL .... NODE 7 \u00b7 \u26a0 INTRUDERS DETECTED \u00b7 defence + life support", cls:"saTerm-flash", speed:0}
+        : {t:"  [1] LOCAL .... NODE 7 \u00b7 ONLINE \u00b7 life support grid", cls:"saTerm-menukey", speed:16}),
       {t:homeLine, cls:(HOME.isAsleep()?"saTerm-bright":"saTerm-menukey"), speed:16},
       {t:"  [3] DEPOT .... NO CARRIER \u00b7 workers + security", cls:"saTerm-red", speed:16},
       {t:"  [4] COMMS .... "+comms+"/4 \u00b7 outside link \u00b7 sensor layer", cls:(comms>0?"saTerm-menukey":"saTerm-red"), speed:16},
@@ -34298,6 +34464,7 @@ var SA_TUT_AVATARS = {
     term.classList.remove("sa-term-hidden");
     startClock(); // resume the live clock on re-entry
     termActive=true; bunkerLive=true;   // active screen again; bunker keeps running (no reset)
+    resumeHunt(); // FRICTION_FIX_V1: the hunt was paused while the doors were up
     var _po=$("saTermPowerOff"); if(_po) _po.classList.remove("on");
     var _d=$("saTermDeath"); if(_d) _d.classList.remove("on");
     document.addEventListener("keydown", onKey, true);
@@ -34327,7 +34494,7 @@ var SA_TUT_AVATARS = {
       if(dest==="network") return bunkerNetwork();
       if(dest==="bunker") return gotoBunkerControls();
       return printMenu().then(function(){
-        busy=false; askInput("SELECT [1-6] >", {mode:"hub", maxlength:2});
+        busy=false; askInput(HUB_PROMPT, {mode:"hub", maxlength:2});
       });
     });
   }
@@ -34390,7 +34557,19 @@ var SA_TUT_AVATARS = {
     });
     // keep focus in the field while the terminal is up
     screen.addEventListener("click", function(){ if(form.style.display!=="none") input.focus(); });
-    disc.addEventListener("click", close);
+    disc.addEventListener("click", requestClose); // FRICTION_FIX_V1: confirm before discarding a run
+    // FRICTION_FIX_V1: GOD cold-open skip by click/tap, and the disconnect-confirm notice line.
+    try{
+      var godEl=$("saTermGod");
+      if(godEl) godEl.addEventListener("pointerdown", function(ev){ if(skipGod() && ev && ev.preventDefault) ev.preventDefault(); }, false);
+    }catch(e){}
+    try{
+      discNote=document.createElement("div");
+      discNote.id="saTermDiscNote"; discNote.className="saTerm-line saTerm-red";
+      discNote.setAttribute("role","alert");
+      discNote.style.display="none";
+      if(form && form.parentNode && form.parentNode.insertBefore) form.parentNode.insertBefore(discNote, form);
+    }catch(e){}
     window.saOpenTerminal = open;
     window.saCloseTerminal = close;
   }
