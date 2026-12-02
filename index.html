@@ -31002,6 +31002,7 @@ var SA_TUT_AVATARS = {
     if(ECON.inventory.heldByPlayer<=0){ typeLine("No held fuse to install.", {cls:"saTerm-warn", speed:7}).then(function(){ return wait(150); }).then(fusePanel); return; }
     var ok = ECON.installFuse(toKey);
     if(ok){
+      saveBunkerState(); // IDLE_DAILY_V1: write grid + ledger together, straight away
       try{ if(window.saTermSfx) window.saTermSfx.move(); }catch(e){}
       typeLine("\u2192 Installed 1 fuse into "+FUSE[toKey].name+" ("+FUSE[toKey].lit+"/4). Held: "+ECON.inventory.heldByPlayer, {cls:"saTerm-bright", speed:5})
         .then(function(){ return wait(300); }).then(fusePanel);
@@ -31048,6 +31049,7 @@ var SA_TUT_AVATARS = {
     if(FUSE.power.lit<4 || FUSE.defense.lit<4 || anyLethalTicking()) armClocks(); // POWER drop, DEFENSE drop (sabotage), or any lethal clock -> engine runs
     var msg="\u2192 Moved 1 fuse: "+FUSE[fromKey].name+" ("+FUSE[fromKey].lit+"/4)  \u2192  "+FUSE[toKey].name+" ("+FUSE[toKey].lit+"/4)";
     moveFrom=-1;
+    saveBunkerState(); // IDLE_DAILY_V1: a move is saved at once, not on the next heartbeat
     typeLine(msg, {cls:"saTerm-bright", speed:5}).then(function(){ return wait(300); }).then(fusePanel);
   }
   /* ---- LIVE CLOCK ENGINE (Spec v1 step 3) --------------------------
@@ -33452,7 +33454,7 @@ var SA_TUT_AVATARS = {
       return;
     }
     if(v==="C"){
-      var paid = ECON.collectAll();
+      var paid = ECON.collectAll(); saveBunkerState();
       var summary = fmtCurrencyMap(paid);
       if(summary){
         typeLine("Collected: "+summary+".", {cls:"saTerm-bright", speed:0})
@@ -33524,7 +33526,7 @@ var SA_TUT_AVATARS = {
       return;
     }
     if(v==="P"){
-      var paid = ECON.payout(m.id);
+      var paid = ECON.payout(m.id); saveBunkerState();
       if(paid>0){
         typeLine("Withdrew +"+fmtMoney(paid)+" "+m.currency+" to wallet.", {cls:"saTerm-bright", speed:0})
           .then(function(){ return wait(200); }).then(marketDetail);
@@ -33535,7 +33537,7 @@ var SA_TUT_AVATARS = {
       return;
     }
     if(v==="C"){
-      var got = ECON.collect(m.id);
+      var got = ECON.collect(m.id); saveBunkerState();
       if(got>0){
         typeLine("Collected +"+fmtMoney(got)+" "+m.currency+" to wallet.", {cls:"saTerm-bright", speed:0})
           .then(function(){ return wait(200); }).then(marketDetail);
@@ -33550,7 +33552,7 @@ var SA_TUT_AVATARS = {
     }
     if(v==="Y"){
       var q = ECON.quote(m.id);
-      var ok = ECON.buyFuse(m.id);
+      var ok = ECON.buyFuse(m.id); saveBunkerState();
       if(ok){
         typeLine("Purchased 1 fuse for "+fmtMoney(q.price)+" "+m.currency+". Held: "+ECON.inventory.heldByPlayer, {cls:"saTerm-bright", speed:0})
           .then(function(){ return wait(200); }).then(marketDetail);
@@ -33569,7 +33571,7 @@ var SA_TUT_AVATARS = {
           .then(function(){ return wait(200); }).then(marketDetail);
         return;
       }
-      typeLine("Install into which system? [1] air  [2] water  [3] thermal  [4] defense  [5] power  [6] comms  [B] back", {cls:"saTerm-dim", speed:0})
+      typeLine("Install into which system? [1] defense  [2] air  [3] power  [4] water  [5] thermal  [6] comms  [B] back", {cls:"saTerm-dim", speed:0})
         .then(function(){ busy=false; askInput("INSTALL [1-6 / B] > ", {mode:"marketInstall", maxlength:2}); });
       return;
     }
@@ -33589,7 +33591,7 @@ var SA_TUT_AVATARS = {
       return;
     }
     var wasZero = !(m.position>0);
-    var ok = ECON.reinvest(m.id, amt);
+    var ok = ECON.reinvest(m.id, amt); saveBunkerState();
     var okMsg = wasZero
       ? ("Invested "+fmtMoney(amt)+" "+m.currency+". First dividend builds over the next 24h.")
       : ("Invested "+fmtMoney(amt)+" "+m.currency+". Daily dividend now "+fmtMoney(ECON.dailyYield(m.id))+" "+m.currency+" (builds over 24h).");
@@ -33598,7 +33600,7 @@ var SA_TUT_AVATARS = {
       .then(function(){ return wait(200); }).then(marketDetail);
   }
 
-  var INSTALL_KEY_MAP = {"1":"air","2":"water","3":"thermal","4":"defense","5":"power","6":"comms"};
+  var INSTALL_KEY_MAP = {"1":"defense","2":"air","3":"power","4":"water","5":"thermal","6":"comms"}; // same order as the fuse panel
   function onMarketInstall(val){ // IDLE_DAILY_V1
     hideInput(); busy=true;
     var raw = (val||"").trim().toUpperCase();
@@ -33611,6 +33613,7 @@ var SA_TUT_AVATARS = {
     }
     var ok = ECON.installFuse(key);
     if(ok){
+      saveBunkerState();
       typeLine("Installed into "+key.toUpperCase()+". Now at "+FUSE[key].lit+"/4.", {cls:"saTerm-bright", speed:0})
         .then(function(){ return wait(200); }).then(marketDetail);
     } else if(FUSE[key] && FUSE[key].lit>=4){
@@ -33806,6 +33809,7 @@ var SA_TUT_AVATARS = {
     vSel[vCur]=bal-amount; creditME(vCur, amount); saveVaults();
     var wCur = vaultWireCurrency(vCur);
     var wired = (typeof ECON!=="undefined" && typeof ECON.claimWire==="function") ? ECON.claimWire(wCur) : 0;
+    if(wired>0) saveBunkerState();
     var flavour=["reroute masked \u2014 trace scrubbed","funds laundered through 9 shells","transfer signed as \u2018humanitarian relief\u2019","ledger backdated 72 hours","nobody will notice until it's gone"];
     var fl=flavour[Math.floor(Math.random()*flavour.length)];
     return typeLine("EMERGENCY FUNDING AUTHORISED \u2014 "+CUR_SYM[vCur]+fmtN(amount)+" rerouted.", {cls:"saTerm-bright", speed:7})
