@@ -29850,7 +29850,7 @@ var SA_TUT_AVATARS = {
       <span class="saTerm-caret" aria-hidden="true">&#9608;</span>
     </form>
     <!-- FRICTION_FIX_V1: unobtrusive persistent skip hint, bottom-left of terminal frame -->
-    <div class="saTerm-hint" id="saTermHint" aria-hidden="true"><span class="saTerm-hint-key">SPACE</span><span class="saTerm-hint-tap">TAP</span> = skip text</div>
+    <div class="saTerm-hint" id="saTermHint" aria-hidden="true"><span class="saTerm-hint-key">CLICK or type a choice · SPACE</span><span class="saTerm-hint-tap">TAP a choice · TAP</span> = skip text</div>
     <button type="button" class="saTerm-disconnect" id="saTermDisconnect">&#9664; DISCONNECT</button>
   </div>
   <!-- GOD cold-open: full-screen judgement shown on every FRESH run (not on resume), ~5s, then fades into boot.
@@ -30471,15 +30471,21 @@ var SA_TUT_AVATARS = {
   }
   /* TAP_CONTROLS_V1: inline tappable options + prompt choice bar (CRT palette, 44px touch targets) */
   #saTerm .saTerm-opt{
-    display:inline; font:inherit; color:inherit; background:transparent; border:0; padding:0 3px; margin:0;
+    display:inline; font:inherit; color:inherit; background:transparent; border:0; padding:0; margin:0;
     cursor:default; text-align:left; text-shadow:inherit; border-radius:2px; letter-spacing:inherit;
     line-height:inherit; pointer-events:none;
   }
   #saTerm .saTerm-opt.saTerm-opt-live{ cursor:pointer; pointer-events:auto; transition:background .12s ease, color .12s ease; }
   #saTerm .saTerm-opt.saTerm-opt-live:hover,
   #saTerm .saTerm-opt.saTerm-opt-live:focus-visible{
-    background:rgba(60,255,150,.18); color:#e6fff0; outline:1px solid rgba(60,255,150,.6); outline-offset:1px;
+    background:rgba(60,255,150,.18); color:#e6fff0; outline:1px solid rgba(60,255,150,.6); outline-offset:2px;
+    box-shadow:0 0 0 2px rgba(60,255,150,.18);
   }
+  #saTerm .saTerm-secret-live{
+    cursor:pointer; pointer-events:auto; border-radius:2px;
+    text-decoration:underline; text-decoration-style:dotted; text-underline-offset:3px;
+  }
+  #saTerm .saTerm-secret-live:hover{ background:rgba(60,255,150,.18); box-shadow:0 0 0 2px rgba(60,255,150,.18); }
   #saTerm .saTerm-bar{
     flex:0 0 auto; display:flex; flex-wrap:wrap; align-items:center; gap:6px;
     padding:6px 4px; border-top:1px solid rgba(60,255,150,.18);
@@ -30513,6 +30519,7 @@ var SA_TUT_AVATARS = {
       display:inline-block; padding:4px 6px; margin:2px 2px 2px 0;
       border:1px solid rgba(60,255,150,.24); background:rgba(60,255,150,.05);
     }
+    #saTerm .saTerm-secret-live{ display:inline-block; padding:6px 8px; border:1px solid rgba(60,255,150,.4); background:rgba(60,255,150,.06); }
     #saTerm .saTerm-death-ack{ min-height:44px; }
   }
   @media (prefers-reduced-motion: reduce){
@@ -32528,7 +32535,60 @@ var SA_TUT_AVATARS = {
 
   // ---- TAP_CONTROLS_V1: generic one-finger tap controls -------------------
   // Driven purely by printed option lines ("[X] label") and the active prompt spec.
-  var liveOptButtons = []; // currently active inline option <button> elements
+  var liveOptButtons = []; // currently active inline option elements
+  var inlineKeys = {};     // keys that have a live inline option on screen (so the desktop bar need not repeat them)
+  var liveSecretEls = [];  // printed secrets (the memo's two words, the recalled bunker key) that can be tapped instead of typed
+  function bindSecret(el, value, label){
+    if(!el) return;
+    el._saSecretValue = value;
+    try{
+      el.classList.add("saTerm-secret-live");
+      el.setAttribute("role","button"); el.setAttribute("tabindex","-1");
+      el.setAttribute("aria-label", label); el.removeAttribute("aria-disabled");
+    }catch(e){}
+    if(!el._saSecretBound && el.addEventListener){
+      el._saSecretBound = true;
+      el.addEventListener("click", function(ev){
+        if(!el.classList || !el.classList.contains("saTerm-secret-live")) return; // retired with its prompt
+        if(ev){ ev.preventDefault(); ev.stopPropagation(); }
+        if(busy) return;
+        submitChoice(el._saSecretValue);
+      }, false);
+    }
+    liveSecretEls.push(el);
+  }
+  // One-finger play for the two typed secrets. Both are already printed on the screen at the
+  // moment they are asked for; tapping the printed words enters them. Typing still works.
+  function armSecretTaps(m){
+    if(!screen || !screen.children) return;
+    var kids = screen.children, i, el;
+    if(m === "password"){
+      var keys = screen.querySelectorAll ? screen.querySelectorAll(".saTerm-key") : [];
+      for(i=keys.length-1;i>=0;i--){
+        if(/^\[START AGAIN\]$/.test((keys[i].textContent||"").trim())){ bindSecret(keys[i], "START AGAIN", "Enter the password: START AGAIN"); break; }
+      }
+    } else if(m === "bunkerpass"){
+      for(i=kids.length-1;i>=0;i--){
+        el = kids[i];
+        if(!el || el._saAllowFmt) continue;
+        var raw = (el._saRawText != null) ? el._saRawText : (el.textContent || "");
+        var km = /AZTEC-[A-Z0-9]{4}/.exec(raw);
+        if(!km) continue;
+        el.innerHTML = "";
+        el.appendChild(document.createTextNode(raw.slice(0, km.index)));
+        var sp = document.createElement("span"); sp.textContent = km[0];
+        el.appendChild(sp);
+        el.appendChild(document.createTextNode(raw.slice(km.index + km[0].length)));
+        bindSecret(sp, km[0], "Enter the bunker key " + km[0]);
+        break;
+      }
+    }
+  }
+  var DEFAULT_KEY_LABELS = { Y:"YES", N:"NO", X:"CANCEL", B:"BACK" };
+  function wantsFullBar(){ // phones and touch screens get the full row of big buttons; desktop only what has no line to click
+    if(isCoarseTouch()) return true;
+    try{ return (window.innerWidth||1000) <= 640; }catch(e){ return false; }
+  }
 
   function extractShortLabel(after){
     var s = String(after||"").replace(/^\s+/, "");
@@ -32644,11 +32704,17 @@ var SA_TUT_AVATARS = {
       var btn = liveOptButtons[i];
       try{
         btn.disabled = true;
+        btn.setAttribute("aria-disabled", "true");
         btn.setAttribute("tabindex", "-1");
         if(btn.classList) btn.classList.remove("saTerm-opt-live");
       }catch(e){}
     }
     liveOptButtons = [];
+    inlineKeys = {};
+    for(var j=0;j<liveSecretEls.length;j++){
+      try{ liveSecretEls[j].classList.remove("saTerm-secret-live"); liveSecretEls[j].setAttribute("aria-disabled","true"); }catch(e){}
+    }
+    liveSecretEls = [];
     if(bar){ bar.innerHTML = ""; bar.style.display = "none"; }
   }
 
@@ -32663,8 +32729,8 @@ var SA_TUT_AVATARS = {
       if(tok.start > cursor){
         el.appendChild(document.createTextNode(raw.slice(cursor, tok.start)));
       }
-      var btn = document.createElement("button");
-      btn.type = "button";
+      var btn = document.createElement("span"); // a span keeps the line's exact layout; role=button keeps it accessible
+      if(btn.setAttribute){ btn.setAttribute("role", "button"); btn.setAttribute("tabindex", "-1"); }
       btn.className = "saTerm-opt saTerm-opt-live";
       btn.textContent = tok.text;
       if(btn.setAttribute){
@@ -32682,6 +32748,7 @@ var SA_TUT_AVATARS = {
       }
       el.appendChild(btn);
       liveOptButtons.push(btn);
+      inlineKeys[tok.key] = true;
       cursor = tok.end;
     }
     if(cursor < raw.length){
@@ -32755,6 +32822,7 @@ var SA_TUT_AVATARS = {
       }
     }
 
+    try{ armSecretTaps(m); }catch(e){}
     if(!bar) return;
     var count = 0;
 
@@ -32799,9 +32867,11 @@ var SA_TUT_AVATARS = {
     }
 
     // Standard choices & helper keys parsed from the prompt spec
+    var fullBar = wantsFullBar();
     for(var sIdx=0;sIdx<specs.length;sIdx++){
+      if(!fullBar && inlineKeys[specs[sIdx].key]) continue; // desktop: the menu line itself is the button
       (function(sp){
-        var lbl = labelMap[sp.key] || sp.label || "";
+        var lbl = labelMap[sp.key] || sp.label || DEFAULT_KEY_LABELS[sp.key] || "";
         var text = lbl ? (sp.key + " \u00b7 " + lbl) : sp.key;
         var aria = lbl ? (sp.key + ": " + lbl) : ("Select " + sp.key);
         bar.appendChild(makeBarChip(text, aria, function(){ submitChoice(sp.key); }));
@@ -33112,7 +33182,7 @@ var SA_TUT_AVATARS = {
   }
 
   // FRICTION_FIX_V1: [S] SOUND is a valid key too. TODAY_V1: [T] appears once the idle run is live.
-  function hubPrompt(){ return todayAvailable() ? "SELECT [1-6 / T / S] >" : "SELECT [1-6 / S] >"; }
+  function hubPrompt(){ return todayAvailable() ? "SELECT [T / 1-6 / S] >" : "SELECT [1-6 / S] >"; }
   var HUNT_CUE_LINE = "\u26a0 PERIMETER SENSORS TRIPPED \u2014 movement inside the bunker. Check [6] BUNKER NETWORK."; // FRICTION_FIX_V1
   function printMenu(){
     return runSeq(hubMenuLines()).then(function(){

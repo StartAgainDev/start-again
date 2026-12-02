@@ -194,6 +194,7 @@ test('retiring a prompt makes older inline options inert and builds labeled choi
     clearScreen();
     var l1 = addLine('saTerm-menukey'); l1._saRawText = '  [1] HIERARCHY — the order of things'; l1.textContent = l1._saRawText;
     var l2 = addLine('saTerm-menukey'); l2._saRawText = '  [2] BANK — private holdings & ledger'; l2.textContent = l2._saRawText;
+    lastPointerType = 'touch'; // touch screens get the full bar of big buttons
     askInput('SELECT [1-2] >', { mode: 'hub', maxlength: 2 });
   `);
   const bar = h.getEl('saTermBar');
@@ -211,6 +212,15 @@ test('retiring a prompt makes older inline options inert and builds labeled choi
   `);
   assert(firstOldBtn.disabled, 'old hub button is now inert');
   eq(bar.children.map(c => c.textContent), ['V \u00b7 NATIONAL VAULTS', 'B \u00b7 BACK']);
+
+  // Desktop: the menu line itself is the button, so the bar does not repeat it.
+  h.ev(`
+    hideInput(); lastPointerType = 'mouse';
+    var l5 = addLine('saTerm-menukey'); l5._saRawText = '  [V] NATIONAL VAULTS'; l5.textContent = l5._saRawText;
+    askInput('BANK [V / B] >', { mode: 'bank', maxlength: 2 });
+  `);
+  eq(bar.children.map(c => c.textContent), ['B \u00b7 BACK'], 'desktop bar only offers keys with no line to click');
+  h.ev('hideInput(); lastPointerType = "";');
 });
 
 test('hold mode renders CONTINUE button and amount prompts render 25%, 50%, ALL, and BACK', () => {
