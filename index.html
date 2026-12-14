@@ -35097,9 +35097,17 @@ var SA_TUT_AVATARS = {
   #saOp2 .o2-sq{position:absolute;box-sizing:border-box;border-radius:3px;cursor:pointer;}
   #saOp2 .o2-sq:hover{outline:2px solid rgba(255,232,184,.7);}
   #saOp2 .o2-sq.o2-sel{outline:2px solid #ffe8b8;box-shadow:inset 0 0 0 999px rgba(255,232,184,.12);}
-  #saOp2 .o2-sq.o2-over{background:rgba(5,6,8,.32);}
-  #saOp2 .o2-lvl{position:absolute;right:2px;top:2px;font-weight:700;font-size:8px;line-height:1;color:#0d0f13;background:#d0a94e;border-radius:3px;padding:1px 3px;opacity:.85;pointer-events:none;}
-  #saOp2 .o2-sq.o2-over .o2-lvl{background:#5a6270;color:#d8dde3;}
+  /* PHASE-2 RINGS: the same ring colours as the main game's Rings & VP overlay mark power levels. */
+  #saOp2 .o2-sq[data-ring]{background:rgba(var(--rc),.20);box-shadow:inset 0 0 0 1.5px rgba(var(--rc),.85);}
+  #saOp2 .o2-sq.o2-over{background:repeating-linear-gradient(135deg,rgba(5,6,8,.62) 0 5px,rgba(5,6,8,.42) 5px 10px);box-shadow:inset 0 0 0 1px rgba(var(--rc),.35);}
+  #saOp2 .o2-sq.o2-cap{animation:o2capglow 2.4s ease-in-out infinite;}
+  #saOp2 .o2-sq.o2-cap.o2-over{animation:none;}
+  @keyframes o2capglow{0%,100%{box-shadow:inset 0 0 0 2px rgba(var(--rc),.9),0 0 0 0 rgba(255,214,120,0);}50%{box-shadow:inset 0 0 0 2px rgba(255,226,150,1),0 0 10px 2px rgba(255,214,120,.55);}}
+  #saOp2 .o2-ring{display:flex;align-items:center;gap:8px;font-size:12.5px;padding:3px 0;color:#d8dde3;}
+  #saOp2 .o2-ring i{width:11px;height:11px;border-radius:3px;flex:none;}
+  #saOp2 .o2-ring b{font-weight:600;}
+  #saOp2 .o2-ring span{margin-left:auto;color:#8c93a0;white-space:nowrap;}
+  #saOp2 .o2-ring.o2-lock{opacity:.55;}
   #saOp2Talent{position:fixed;inset:0;z-index:100110;display:none;align-items:center;justify-content:center;background:rgba(8,6,4,.8);padding:16px;}
   #saOp2Talent.o2-show{display:flex;}
   #saOp2Talent .o2-tbox{width:min(560px,100%);background:linear-gradient(180deg,#1c1712,#141009);border:1px solid #7a6428;border-radius:12px;padding:18px;color:#e9e1cf;font-family:inherit;}
@@ -35188,11 +35196,23 @@ var SA_TUT_AVATARS = {
     digger:{name:"Deep Digger",  desc:"Digs bring 1 extra ingot"}
   };
   // A square's ring is its POWER LEVEL. Ring Entry squares 40, 72, 96, 112 belong to the outer ring. Centre (121) is level 6.
-  function ringOf(i){ var n=i+1; return n>=121?6: n>112?5: n>96?4: n>72?3: n>40?2: 1; } // canon: standing on a Ring Entry (40/72/96/112) is not yet inside the next ring
+  // PHASE-2 RINGS (canon tcRing): Gathering Zone 1-20 = 0, Ring 1 21-40 (Washington Wasteland), Ring 2 41-72 (Pacific Coast),
+  // Ring 3 73-96 (New Warsaw), Ring 4 97-112 (Jericho), Ring 5 113-120 (New Eden), Centre 121 = 6. Ring Entry squares belong to the outer ring.
+  function ringOf(i){ var n=i+1; return n>=121?6: n>112?5: n>96?4: n>72?3: n>40?2: n>20?1: 0; }
+  var RINGS=[
+    {name:"Gathering Zone", sub:"Home ground", col:"200,170,110"},
+    {name:"Ring 1 \u00b7 Washington Wasteland", col:"64,196,255"},
+    {name:"Ring 2 \u00b7 Pacific Coast", col:"120,220,90"},
+    {name:"Ring 3 \u00b7 New Warsaw", col:"255,196,64"},
+    {name:"Ring 4 \u00b7 Jericho", col:"214,110,220"},
+    {name:"Ring 5 \u00b7 New Eden", col:"255,86,86"},
+    {name:"The Centre", col:"255,226,150"}
+  ];
+  var CAPS={36:1,67:1,84:1,104:1,113:1,120:1};
   // A survivor's Power: rank (Recruit 1 .. Elite 4) plus 1 for every 2 traits.
   function powerOf(p){ return rankOf(p)+1+Math.floor(p.traits.length/2); }
   function teamPower(){ return S.people.reduce(function(m,p){ return Math.max(m,powerOf(p)); },0); }
-  function scale(i){ var L=ringOf(i)-1; return {pay:1+.6*L, risk:1+.35*L, time:1+.25*L}; }
+  function scale(i){ var L=Math.max(0,ringOf(i)-1); return {pay:1+.6*L, risk:1+.35*L, time:1+.25*L}; }
   // Square type -> what the square does in the idle game.
   function squareInfo(i){
     var s=BOARD[i]; var n=i+1; var t=s.type;
@@ -35358,7 +35378,7 @@ var SA_TUT_AVATARS = {
       msg=p.name+" dug "+got+" ingots.";
       if(commandActive() && p.hurtUntil<=now()){ var w=canStart(p,"dig"); if(!w && now()-j.end < H(12)) { startJob(p,"dig",j.sq); p.job.auto=true; } }
     }
-    else if(j.id==="haul"){ var price=(4+(has(p,"haggler")?1:0)+(ringOf(j.sq)-1))*(j.sq===67?2:1); var v=S.ingots*price; S.credits+=v; msg=p.name+" sold "+S.ingots+" ingots at "+price+" each: "+v+" credits."; S.ingots=0; }
+    else if(j.id==="haul"){ var price=(4+(has(p,"haggler")?1:0)+Math.max(0,ringOf(j.sq)-1))*(j.sq===67?2:1); var v=S.ingots*price; S.credits+=v; msg=p.name+" sold "+S.ingots+" ingots at "+price+" each: "+v+" credits."; S.ingots=0; }
     else if(j.id==="train"){ msg=p.name+" finished training."; }
     else if(j.id==="scavenge"){ if(Math.random()<.4){ S.ingots+=1; msg=p.name+" scavenged a scrap ingot."; } else { var sv=3+Math.floor(Math.random()*4); S.credits+=sv; msg=p.name+" scavenged "+sv+" credits of salvage."; } }
     else if(j.id==="treat"){ p.hurtUntil=0; msg=p.name+" has recovered."; }
@@ -35496,7 +35516,7 @@ var SA_TUT_AVATARS = {
     boardEl=root.querySelector("#o2Board"); sideEl=root.querySelector("#o2Side");
     // squares
     for(var i=0;i<BOARD.length;i++){
-      var r=sqRect(i), d=el("div","o2-sq","<span class='o2-lvl'>"+ringOf(i)+"</span>"); d.style.cssText="left:"+r.l+"%;top:"+r.t+"%;width:"+r.w+"%;height:"+r.w+"%;"; d.setAttribute("data-sq",i); d.title="Power level "+ringOf(i);
+      var r=sqRect(i), R=ringOf(i), d=el("div","o2-sq"+(CAPS[i]?" o2-cap":""),""); d.style.cssText="left:"+r.l+"%;top:"+r.t+"%;width:"+r.w+"%;height:"+r.w+"%;--rc:"+RINGS[R].col; d.setAttribute("data-sq",i); d.setAttribute("data-ring",R); d.title=RINGS[R].name+(R?" \u00b7 needs Power "+R:"");
       boardEl.appendChild(d);
     }
     boardEl.addEventListener("click",function(e){ var s=e.target.closest(".o2-sq"); if(!s) return; selSq=+s.getAttribute("data-sq"); render(); });
@@ -35584,9 +35604,14 @@ var SA_TUT_AVATARS = {
       (p.job&&!ready(p)?'<div class="o2-bar"><i style="width:'+pct+'%"></i></div>':(nextXp?'<div class="o2-bar" title="Experience to '+RANKS[rk+1].name+'"><i style="width:'+Math.min(100,Math.round(p.xp/nextXp*100))+'%;background:#d0a94e"></i></div>':''))+
       '</div>'+(p.pick?'<button class="o2-b o2-go" data-a="talent" data-id="'+p.id+'">Pick talent</button>':'')+(ready(p)&&!p.job.escortOf?'<button class="o2-b o2-go" data-a="collect" data-id="'+p.id+'">Collect</button>':'')+'</div>';
   }
+  function ringsCard(){
+    var tp=teamPower();
+    return '<div class="o2-card"><div class="o2-h"><span>RINGS &amp; POWER</span><span style="color:#8c93a0;letter-spacing:0;font-weight:400">Your best: Power '+tp+'</span></div>'+
+      RINGS.map(function(R,i){ var open=i===0||tp>=i; return '<div class="o2-ring'+(open?'':' o2-lock')+'"><i style="background:rgb('+R.col+')"></i><b>'+R.name+'</b><span>'+(i===0?'Any survivor':(open?'Open \u00b7 ':'\uD83D\uDD12 ')+'Power '+i)+'</span></div>'; }).join("")+'</div>';
+  }
   function squarePanel(){
-    if(selSq==null) return '<div class="o2-card"><div class="o2-h">THE BOARD</div><div class="o2-jd">Tap a square to see its jobs. Once you have survivors, send them anywhere on the board. The number on each square is its power level: deeper rings pay more and are more dangerous. Finished jobs wait for you.</div></div>';
-    var info=squareInfo(selSq), p=byId(selPerson), L=ringOf(selSq), html='<div class="o2-card"><div class="o2-sqtitle">'+info.name+' <small style="font-size:12px;color:#8c93a0">sq '+(selSq+1)+' \u00b7 Power level '+L+'</small></div><div class="o2-sqsub">'+info.sub+(L>1?' Pay \u00d7'+scale(selSq).pay.toFixed(1)+', risk \u00d7'+scale(selSq).risk.toFixed(2)+'.':'')+'</div>';
+    if(selSq==null) return '<div class="o2-card"><div class="o2-h">THE BOARD</div><div class="o2-jd">Tap a square to see its jobs. Once you have survivors, send them anywhere on the board. Like Phase 2 of the main game, each ring\u2019s colour is its power level: deeper rings pay more and are more dangerous. Striped rings are locked until a survivor is strong enough. Finished jobs wait for you.</div></div>';
+    var info=squareInfo(selSq), p=byId(selPerson), L=ringOf(selSq), html='<div class="o2-card"><div class="o2-sqtitle">'+info.name+' <small style="font-size:12px;color:#8c93a0">sq '+(selSq+1)+' \u00b7 '+RINGS[L].name+(L?' \u00b7 needs Power '+L:'')+'</small></div><div class="o2-sqsub">'+info.sub+(L>1?' Pay \u00d7'+scale(selSq).pay.toFixed(1)+', risk \u00d7'+scale(selSq).risk.toFixed(2)+'.':'')+'</div>';
     var hireCost=info.cheap?Math.round(COST.recruit*.6):COST.recruit, drillCost=info.cheap?Math.round(COST.drill*.75):COST.drill;
     if(info.shop==="hire"){
       html+='<div class="o2-job"><div><div class="o2-jt">Recruit</div><div class="o2-jd">Young, cheap, slow to learn. '+hireCost+' credits.</div><div class="o2-pick">'+
@@ -35633,7 +35658,7 @@ var SA_TUT_AVATARS = {
       '<div class="o2-era">'+ERAS.map(function(_,i){return '<span class="'+(i<=E?'on':'')+'"></span>';}).join("")+'</div><div class="o2-jd">Next: '+ERAS[E].goal+'</div></div>';
     html+='<div class="o2-card"><div class="o2-h"><span>SURVIVORS \u00b7 '+S.people.length+'</span><span style="color:#8c93a0;letter-spacing:0;font-weight:400">'+(commandActive()?"Capitol command active: digs repeat":"")+'</span></div>'+
       (S.people.length? S.people.map(personRow).join("") : emptyState())+'</div>';
-    html+=squarePanel();
+    html+=squarePanel()+ringsCard();
     html+='<div class="o2-card"><div class="o2-h">REPORTS</div><div class="o2-log">'+S.log.slice(0,25).map(function(l){return '<div>'+l.m+'</div>';}).join("")+'</div>'+
       (S.memorials.length?'<div class="o2-h" style="margin-top:10px">MEMORIAL</div><div class="o2-log">'+S.memorials.slice(-8).reverse().map(function(m){return '<div>'+m.name+', '+ROLES[m.role].name+', '+m.how+' at '+m.age+'</div>';}).join("")+'</div>':'')+'</div>';
     sideEl.innerHTML=html;
