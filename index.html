@@ -35225,12 +35225,12 @@ var SA_TUT_AVATARS = {
     centre:{name:"Reach the Centre",hours:12,roles:["general","pilot","engineer"],risk:{hurt:.25,die:.10},desc:"500 credits and a place in history."},
     command:{name:"Take command",hours:24,roles:["general"],minRank:2,desc:"While stationed, finished Depot digs start again on their own (up to 12 hours away)."}
   };
-  var COST={recruit:30, veteran:150, drill:40, drone:25};
+  var COST={recruit:50, veteran:200, drill:40, drone:25};   // first buy = 5 race wins (Steele's original idea)
 
   // ---------------- STATE ----------------
   function now(){ return Date.now(); }
   function fresh(){
-    return {v:VERSION, credits:40, ingots:0, day0:now(), lastDaily:"", seq:1, people:[], drills:[{id:1,wear:0}], drones:1, memorials:[], log:[], races:0, wins:0};
+    return {v:VERSION, credits:0, ingots:0, day0:now(), lastDaily:"", seq:1, people:[], drills:[], drones:0, memorials:[], log:[], races:0, wins:0};
   }
   function migrate(s){
     if(!s || typeof s!=="object") return fresh();
@@ -35258,8 +35258,9 @@ var SA_TUT_AVATARS = {
   function ensureStart(){
     if(S) return;
     S=fresh();
-    var e=newPerson("engineer"); e.name="Mara Hale"; S.people.push(e);
-    log("Day 1. Mara Hale, Engineer, reports for duty at the Muster Point with one drill.");
+    // Steele: the outpost starts EMPTY. Players race Sprint to save up for their first buy:
+    // a win pays most, placing pays less (so you race more).
+    log("Day 1. The Outpost is empty. Win Sprint races to earn credits for your first survivor.");
     save();
   }
 
@@ -35373,7 +35374,7 @@ var SA_TUT_AVATARS = {
 
   // ---------------- DAILY ----------------
   function today(){ var d=new Date(); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
-  function claimDaily(){ if(S.lastDaily===today()) return; S.lastDaily=today(); S.credits+=10; log("Daily rations delivered: +10 credits."); save(); render(); toast("Daily rations: +10 credits"); }
+  function claimDaily(){ if(S.lastDaily===today()) return; if(!S.people.length){ toast("Rations feed your survivors. Hire your first one to start getting them."); return; } S.lastDaily=today(); S.credits+=10; log("Daily rations delivered: +10 credits."); save(); render(); toast("Daily rations: +10 credits"); }
 
   // ---------------- RACES ----------------
   var paidFor=null;
@@ -35391,10 +35392,10 @@ var SA_TUT_AVATARS = {
       pay= best===1?10: best===2?4: 2; won=best===1;
     }
     S.races++; S.credits+=pay;
-    if(won){ S.wins++; var role=rnd(["engineer","general","pilot"]); var np=newPerson(role); S.people.push(np); log("Race won: +"+pay+" credits, and "+np.name+" ("+ROLES[role].name+") joined the Outpost."); }
+    if(won){ S.wins++; log("Race won: +"+pay+" credits."); }
     else log("Race finished: +"+pay+" credits.");
     save();
-    toast(won?("You won the Sprint: +"+pay+" credits and a new recruit"):("Race finished: +"+pay+" credits"));
+    toast((won?"You won the Sprint: +":"Race finished: +")+pay+" credits ("+S.credits+" saved)");
   }
   function decorateWinCard(){
     var again=document.getElementById("saWinAgain"); if(!again || document.getElementById("saOp2WinBtn")) return;
@@ -35462,10 +35463,11 @@ var SA_TUT_AVATARS = {
     var a=b.getAttribute("data-a"), id=+b.getAttribute("data-id")||0;
     if(a==="sel"){ selPerson=id; render(); return; }
     if(a==="pilot"){ usePilot=!usePilot; render(); return; }
+    if(a==="race"){ root.querySelector("#o2Race").click(); return; }
     if(a==="talent"){ openTalent(byId(id)); return; }
     if(a==="job"){ var p=byId(selPerson); if(!p) return; var pil=null; if(usePilot){ pil=S.people.filter(function(x){return x.role==="pilot"&&!x.job&&!(x.hurtUntil>now());})[0]; if(S.drones<1) pil=null; } startJob(p,b.getAttribute("data-job"),selSq,pil); return; }
     if(a==="collect"){ collect(byId(id)); return; }
-    if(a==="hire"){ var role=b.getAttribute("data-role"), vet=b.getAttribute("data-vet")==="1", c=vet?COST.veteran:(+b.getAttribute("data-cost")||COST.recruit); if(S.credits<c) return toast("Not enough credits"); S.credits-=c; var np=newPerson(role,vet); S.people.push(np); log("Hired "+np.name+" ("+(vet?"Veteran ":"")+ROLES[role].name+") for "+c+" credits."); save(); render(); setTimeout(function(){ walk(np,0); },50); return; }
+    if(a==="hire"){ var role=b.getAttribute("data-role"), vet=b.getAttribute("data-vet")==="1", c=vet?COST.veteran:(+b.getAttribute("data-cost")||COST.recruit); if(S.credits<c) return toast("Not enough credits"); S.credits-=c; var np=newPerson(role,vet); S.people.push(np); if(role==="engineer" && !S.drills.length){ S.drills.push({id:1,wear:0}); log("Your first Engineer brings a drill."); } log("Hired "+np.name+" ("+(vet?"Veteran ":"")+ROLES[role].name+") for "+c+" credits."); save(); render(); setTimeout(function(){ walk(np,0); },50); return; }
     if(a==="drill"){ var dc=+b.getAttribute("data-cost")||COST.drill; if(S.credits<dc) return toast("Not enough credits"); S.credits-=dc; S.drills.push({id:(S.drills.reduce(function(m,d){return Math.max(m,d.id);},0)+1),wear:0}); log("Built a new drill for "+dc+" credits."); save(); render(); return; }
     if(a==="drone"){ if(S.credits<COST.drone) return toast("Not enough credits"); S.credits-=COST.drone; S.drones++; log("Bought a drone for "+COST.drone+" credits."); save(); render(); return; }
   }
@@ -35476,6 +35478,18 @@ var SA_TUT_AVATARS = {
     tm.innerHTML='<div class="o2-tbox"><h3>'+p.name+' \u2014 pick a talent</h3><div class="o2-jd">Rank: '+RANKS[rankOf(p)].name+'. Every 2 talents add 1 Power, which lets them work deeper rings.</div><div class="o2-tcards">'+
       opts.map(function(t){ return '<button type="button" data-t="'+t+'"><b>'+TRAITS[t].name+'</b>'+TRAITS[t].desc+'</button>'; }).join("")+'</div></div>';
     tm.classList.add("o2-show");
+  }
+  function emptyState(){
+    var need=COST.recruit, pct=Math.min(100,Math.round(S.credits/need*100)), can=S.credits>=need;
+    var first=!S.memorials.length;
+    return '<div style="padding:4px 2px">'+
+      '<div class="o2-jt" style="font-size:15px">'+(first?'Your outpost is empty':'Nobody is left')+'</div>'+
+      '<div class="o2-jd" style="margin:4px 0 8px">Race Sprint to save up for '+(first?'your first':'a new')+' survivor: a win pays 10 credits, 2nd pays 4, 3rd or lower pays 2. A survivor costs '+need+'.</div>'+
+      '<div class="o2-bar" style="height:8px"><i style="width:'+pct+'%;background:#d0a94e"></i></div>'+
+      '<div class="o2-jd" style="margin:4px 0 10px">'+S.credits+' / '+need+' credits'+(S.races?' \u00b7 '+S.races+' races, '+S.wins+' wins':'')+'</div>'+
+      (can? '<div class="o2-jd" style="margin-bottom:6px">You can hire now:</div><div class="o2-pick">'+["engineer","general","pilot"].map(function(r){return '<button class="o2-b o2-go" data-a="hire" data-role="'+r+'" data-cost="'+need+'">'+ROLES[r].name+(r==="engineer"&&!S.drills.length?' + drill':'')+'</button>';}).join("")+'</div>'
+           : '<button class="o2-b o2-go" data-a="race">\u2691 Race (Sprint)</button>')+
+      '</div>';
   }
   function personRow(p){
     var R=ROLES[p.role], rk=rankOf(p), st="", warn=false, pct=0;
@@ -35492,7 +35506,7 @@ var SA_TUT_AVATARS = {
       '</div>'+(p.pick?'<button class="o2-b o2-go" data-a="talent" data-id="'+p.id+'">Pick talent</button>':'')+(ready(p)&&!p.job.escortOf?'<button class="o2-b o2-go" data-a="collect" data-id="'+p.id+'">Collect</button>':'')+'</div>';
   }
   function squarePanel(){
-    if(selSq==null) return '<div class="o2-card"><div class="o2-h">THE BOARD</div><div class="o2-jd">Tap a square to see its jobs. Pick a survivor, then send them anywhere on the board. The number on each square is its power level: deeper rings pay more and are more dangerous. Finished jobs wait for you.</div></div>';
+    if(selSq==null) return '<div class="o2-card"><div class="o2-h">THE BOARD</div><div class="o2-jd">Tap a square to see its jobs. Once you have survivors, send them anywhere on the board. The number on each square is its power level: deeper rings pay more and are more dangerous. Finished jobs wait for you.</div></div>';
     var info=squareInfo(selSq), p=byId(selPerson), L=ringOf(selSq), html='<div class="o2-card"><div class="o2-sqtitle">'+info.name+' <small style="font-size:12px;color:#8c93a0">sq '+(selSq+1)+' \u00b7 Power level '+L+'</small></div><div class="o2-sqsub">'+info.sub+(L>1?' Pay \u00d7'+scale(selSq).pay.toFixed(1)+', risk \u00d7'+scale(selSq).risk.toFixed(2)+'.':'')+'</div>';
     var hireCost=info.cheap?Math.round(COST.recruit*.6):COST.recruit, drillCost=info.cheap?Math.round(COST.drill*.75):COST.drill;
     if(info.shop==="hire"){
@@ -35522,7 +35536,7 @@ var SA_TUT_AVATARS = {
     if(!root || !root.classList.contains("op2-open")) return;
     var day=Math.floor((now()-S.day0)/(24*HOUR))+1;
     root.querySelector("#o2Res").innerHTML='<span class="o2-pill">Credits <b>'+S.credits+'</b></span><span class="o2-pill">Ingots <b>'+S.ingots+'</b></span><span class="o2-pill">Drills <b>'+S.drills.filter(function(d){return d.wear<100;}).length+'/'+S.drills.length+'</b></span><span class="o2-pill">Drones <b>'+S.drones+'</b></span><span class="o2-pill">Day <b>'+day+'</b></span><span class="o2-pill" title="Your strongest survivor\u2019s Power. Greyed squares need more.">Power <b>'+teamPower()+'</b></span>';
-    var dbtn=root.querySelector("#o2Daily"); dbtn.disabled=(S.lastDaily===today()); dbtn.textContent=dbtn.disabled?"Rations collected":"Daily rations +10";
+    var dbtn=root.querySelector("#o2Daily"); var noOne=!S.people.length; dbtn.disabled=noOne||(S.lastDaily===today()); dbtn.textContent=noOne?"Rations: hire first":(S.lastDaily===today()?"Rations collected":"Daily rations +10");
     // tokens
     S.people.forEach(function(p){
       var t=boardEl.querySelector('[data-pid="'+p.id+'"]');
@@ -35534,7 +35548,7 @@ var SA_TUT_AVATARS = {
     [].slice.call(boardEl.querySelectorAll(".o2-sq")).forEach(function(s){ var i=+s.getAttribute("data-sq"); s.classList.toggle("o2-sel", i===selSq); s.classList.toggle("o2-over", ringOf(i)>tp); });
     if(selPerson==null || !byId(selPerson)) selPerson=S.people[0]?S.people[0].id:null;
     var html='<div class="o2-card"><div class="o2-h"><span>SURVIVORS \u00b7 '+S.people.length+'</span><span style="color:#8c93a0;letter-spacing:0;font-weight:400">'+(commandActive()?"Command Post active: digs repeat":"")+'</span></div>'+
-      (S.people.length? S.people.map(personRow).join("") : '<div class="o2-jd">Nobody left. Hire at the Recruiting Office (square 14) or win a race for a recruit.</div>')+'</div>';
+      (S.people.length? S.people.map(personRow).join("") : emptyState())+'</div>';
     html+=squarePanel();
     html+='<div class="o2-card"><div class="o2-h">REPORTS</div><div class="o2-log">'+S.log.slice(0,25).map(function(l){return '<div>'+l.m+'</div>';}).join("")+'</div>'+
       (S.memorials.length?'<div class="o2-h" style="margin-top:10px">MEMORIAL</div><div class="o2-log">'+S.memorials.slice(-8).reverse().map(function(m){return '<div>'+m.name+', '+ROLES[m.role].name+', '+m.how+' at '+m.age+'</div>';}).join("")+'</div>':'')+'</div>';
