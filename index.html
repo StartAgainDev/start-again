@@ -3348,9 +3348,7 @@
          moved to the right rail. Hidden roster selects (#totalSel/#aiSel) + #startBtn/#resetBtn
          stay in the DOM so every existing JS reference keeps working. -->
     <div class="col">
-      <h2 style="display:flex;align-items:center;justify-content:space-between;gap:10px">Game settings
-        <button id="devPhase2Btn" title="DEV: pull ALL players (you + AI) into Phase 2 together at the Centre with 40⚙/40♥ each — temporary playtest aid" style="background:#2a2438;color:#c9a8e8;border:1px solid #5a4a7a;border-radius:6px;padding:4px 9px;cursor:pointer;font-weight:700;font-size:10px;letter-spacing:.02em">⚡ DEV: Jump ALL to Phase 2</button>
-      </h2>
+<h2>Game settings</h2>
       <div class="setup" id="setup" style="margin-top:0;margin-bottom:0">
         <label class="setlbl" style="display:none">Total players
           <select id="totalSel">
@@ -23831,8 +23829,10 @@ function resolveCollapse(p){
     runTierEnd("the Collapse"); // Tier 1 ends for everyone the moment the world collapses
     p.curseActive=true; // ARCHITECT_CURSE_V1: take the Curse face-up
     log("COLLAPSE",`☢ ${p.name} reached the Collapse (Square 20) FIRST — becomes ARCHITECT OF THE APOCALYPSE.`);
-    G.awaitingChoice=true; updateButtons();
-    openCollapseModal(p);
+  // ITCH_PREVIEW_V1: Sprint-locked — skip the Collapse picker and auto-assign Sprint.
+var _sprintType = COLLAPSE_TYPES.find(function(ct){return ct.key==="sprint";});
+chooseCollapseType(p, _sprintType);
+return;
   } else {
     // LATER crossers pay the price: lose 1 Counter Card (their choice) OR 2 resources.
     G.awaitingChoice=true; updateButtons();
@@ -35032,6 +35032,336 @@ var SA_TUT_AVATARS = {
     setInterval(function(){ try{ detectState(); detectMoves(); }catch(e){} },110);
   }
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",init); else init();
+})();
+</script>
+
+<script>
+// ITCH_PREVIEW_V5: Gate ONLY the single-player terminal (globe button). Local hot-seat board stays playable.
+(function(){
+  function showGate(){
+    var _m=document.createElement("div");
+    _m.style.cssText="position:fixed;inset:0;z-index:999999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.9);font-family:inherit";
+    _m.innerHTML='<div style="max-width:440px;text-align:center;background:#1a1526;border:1px solid #5a4a7a;border-radius:12px;padding:28px;color:#e8d9ff">'
+      +'<h2 style="margin:0 0 12px;color:#c9a8e8">Single-player campaign — coming soon</h2>'
+      +'<p style="margin:0 0 20px;line-height:1.5">This is a free preview. The full single-player campaign is a paid release. Try a quick local game below in the meantime.</p>'
+      +'<button id="saGateClose" style="background:#5a4a7a;color:#fff;border:none;border-radius:8px;padding:10px 22px;cursor:pointer;font-weight:700">Close</button>'
+      +'</div>';
+    document.body.appendChild(_m);
+    _m.querySelector("#saGateClose").onclick=function(){ _m.remove(); };
+  }
+  function lock(){
+    // Override the terminal opener so the globe/single-player button shows the paywall instead.
+    try{ window.saOpenTerminal = function(){ showGate(); return false; }; }catch(e){}
+  }
+  if(document.readyState==="complete"||document.readyState==="interactive"){ setTimeout(lock,300); }
+  else { window.addEventListener("load", function(){ setTimeout(lock,300); }); }
+  setInterval(lock, 1500); // keep it locked even if the module reassigns saOpenTerminal later
+})();
+</script>
+<!-- SPRINT_OUTPOST_V1 (2026-12-14): Sprint idle layer — "The Outpost".
+     Steele's design: win Sprint races -> credits. Credits buy a GENERAL (sweeps the table while you are
+     offline -> passive credits), a MINING RIG (sets up, then finds ingots you sell for credits) and a
+     DRONE (augment fitted to the General OR the Rig that speeds up its income). Credits also buy
+     COSMETICS only (token skins, board themes). The full game stays paid; nothing here touches rules.
+     - Race pay (only in games with at least one computer rival, so hot-seat can't be farmed):
+       1st 10 · 2nd 4 · 3rd+ 2. All-human pass & play pays a flat 2 for finishing.
+     - General 50 cr: 2 cr/hour, holds 8 hours' worth. Rig 50 cr: 1h setup, 1 ingot / 2h, holds 6,
+       ingots sell for a fixed 3 cr. Drone 30 cr: fitted unit runs 50% faster; can be moved once a day.
+     - Saved through SA_LS (same resilient store as the rest of the game). Presentation/meta only. -->
+<style id="saOpStyle">
+  #saOpBtn{margin-top:6px;width:100%;font-size:10.5px;padding:5px 4px;background:#1f2a1c;border:1px solid #6f8a4a;color:#e3f0c8;border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;}
+  #saOpBtn:hover{background:#2a3a24;}
+  #saOpBtn .op-dot{width:7px;height:7px;border-radius:50%;background:#d0a94e;display:none;}
+  #saOpBtn.op-ready .op-dot{display:inline-block;}
+  #saOpIntroPill{margin:10px auto 0;display:flex;align-items:center;gap:8px;background:rgba(31,42,28,.85);border:1px solid #6f8a4a;color:#e3f0c8;border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;cursor:pointer;}
+  #saOpIntroPill:hover{background:rgba(42,58,36,.95);}
+  #saOpScrim{position:fixed;inset:0;z-index:100100;display:none;align-items:center;justify-content:center;background:rgba(8,6,4,.82);backdrop-filter:blur(3px);padding:16px;box-sizing:border-box;}
+  #saOpScrim.op-open{display:flex;}
+  #saOpBox{width:min(620px,100%);max-height:calc(100vh - 32px);overflow-y:auto;background:linear-gradient(180deg,#1c1712,#141009);border:1px solid #7a6428;border-radius:12px;color:#e9e1cf;box-shadow:0 18px 50px rgba(0,0,0,.6);font-family:inherit;}
+  #saOpBox .op-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 10px;border-bottom:1px solid #3a2f1a;position:sticky;top:0;background:#1c1712;z-index:1;}
+  #saOpBox h2{margin:0;font-family:Georgia,serif;color:#e7c778;font-size:20px;letter-spacing:.04em;}
+  #saOpBox .op-bal{font-weight:700;color:#ffe8b8;font-size:15px;}
+  #saOpBox .op-x{background:transparent;border:1px solid #4a3d22;color:#d8ccb4;border-radius:6px;padding:4px 9px;cursor:pointer;margin-left:10px;}
+  #saOpBox .op-body{padding:12px 18px 16px;}
+  #saOpBox .op-note{font-size:12.5px;color:#b9ae98;margin:0 0 12px;line-height:1.45;}
+  #saOpBox .op-sec{font-size:11px;letter-spacing:.18em;color:#d0a94e;margin:16px 0 8px;font-weight:700;}
+  #saOpBox .op-units{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;}
+  #saOpBox .op-card{background:#221b12;border:1px solid #4a3d22;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:7px;}
+  #saOpBox .op-card.op-owned{border-color:#6f8a4a;}
+  #saOpBox .op-title{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:#f0e2c0;}
+  #saOpBox .op-ico{width:30px;height:30px;border-radius:7px;background:#2f2618;display:flex;align-items:center;justify-content:center;font-size:16px;}
+  #saOpBox .op-desc{font-size:12px;color:#b9ae98;line-height:1.4;min-height:50px;}
+  #saOpBox .op-stat{font-size:12.5px;color:#e3f0c8;}
+  #saOpBox .op-bar{height:6px;background:#2f2618;border-radius:4px;overflow:hidden;}
+  #saOpBox .op-bar i{display:block;height:100%;background:linear-gradient(90deg,#6f8a4a,#b7d07a);}
+  #saOpBox .op-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;}
+  #saOpBox button.op-b{flex:1;min-width:0;background:#2a2114;border:1px solid #d0a94e;color:#ffe8b8;border-radius:7px;padding:7px 8px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;}
+  #saOpBox button.op-b:hover{background:#3a2e1a;}
+  #saOpBox button.op-b[disabled]{opacity:.45;cursor:not-allowed;}
+  #saOpBox button.op-b.op-go{background:#d0a94e;color:#14100a;}
+  #saOpBox .op-shop{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;}
+  #saOpBox .op-item{background:#221b12;border:1px solid #4a3d22;border-radius:9px;padding:9px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;font-size:12.5px;}
+  #saOpBox .op-item.op-eq{border-color:#d0a94e;}
+  #saOpBox .op-sw{width:100%;height:26px;border-radius:6px;border:1px solid #3a2f1a;}
+  #saOpBox .op-foot{font-size:11.5px;color:#8f8166;padding:0 18px 14px;}
+  #saOpToast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(12px);z-index:100120;background:linear-gradient(120deg,#1f2a1c,#2a3a24);border:1.5px solid #b7d07a;color:#eef6dc;border-radius:10px;padding:10px 16px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;max-width:90%;text-align:center;}
+  #saOpToast.op-show{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+<script>
+(function(){
+  "use strict";
+  var KEY="saOutpost_v1";
+  var HOUR=3600*1000;
+  // Test aid: ?outpostSpeed=60 makes one real minute count as an hour. Default 1 (real time).
+  var SPEED=1; try{ var q=new URLSearchParams(location.search).get("outpostSpeed"); if(q) SPEED=Math.max(1,Math.min(3600,parseFloat(q)||1)); }catch(e){}
+  var CFG={
+    pay:{1:10,2:4,other:2,hotseat:2},
+    general:{cost:50, perHour:2, holdHours:8},
+    rig:{cost:50, setupHours:1, hoursPerIngot:2, hold:6, ingotPrice:3},
+    drone:{cost:30, boost:1.5},
+    skins:[
+      {id:"std",  name:"Standard",  cost:0,  ring:null},
+      {id:"brass",name:"Brass Trim",cost:40, ring:"#d0a94e"},
+      {id:"camo", name:"Field Camo",cost:60, ring:"#6f8a4a", dash:[3,2]},
+      {id:"steel",name:"Gunmetal",  cost:80, ring:"#c9d2dc", glow:"#9fb3c8"}
+    ],
+    themes:[
+      {id:"std",   name:"Standard",  cost:0,  filter:"none",                                    frame:null,      sw:"linear-gradient(90deg,#3f5d78,#5a1e1e,#8a6a1e)"},
+      {id:"night", name:"Night Ops", cost:60, filter:"brightness(.84) contrast(1.08) saturate(.85)", frame:"#4f8fb0", sw:"linear-gradient(90deg,#0f1c28,#1d3346,#4f8fb0)"},
+      {id:"desert",name:"Dust Storm",cost:60, filter:"sepia(.22) brightness(.97)",               frame:"#c49a5a", sw:"linear-gradient(90deg,#4a3a24,#8a6a3e,#c49a5a)"},
+      {id:"arctic",name:"White Out", cost:80, filter:"brightness(1.06) saturate(.82)",          frame:"#d8e2ea", sw:"linear-gradient(90deg,#5d6b76,#9aa7b1,#d8e2ea)"}
+    ]
+  };
+  function now(){ return Date.now(); }
+  function load(){
+    var s=null; try{ var raw=window.SA_LS?SA_LS.getItem(KEY):null; if(raw) s=JSON.parse(raw); }catch(e){}
+    s=s||{};
+    s.credits=s.credits|0; s.races=s.races|0; s.wins=s.wins|0;
+    s.gen=s.gen||{owned:false,bank:0,t:0};
+    s.rig=s.rig||{owned:false,setupUntil:0,ingots:0,frac:0,t:0};
+    s.drone=s.drone||{owned:false,on:null,movedDay:""};
+    s.owned=s.owned||{skins:["std"],themes:["std"]};
+    s.eq=s.eq||{skin:"std",theme:"std"};
+    return s;
+  }
+  var S=load();
+  function save(){ try{ if(window.SA_LS) SA_LS.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+  function mult(unit){ return (S.drone.owned && S.drone.on===unit) ? CFG.drone.boost : 1; }
+  function genCap(){ return Math.round(CFG.general.perHour*CFG.general.holdHours*mult("gen")); }
+  // Advance the idle units to "now" (works the same online or after time away).
+  function tick(){
+    var t=now();
+    if(S.gen.owned){
+      var h=Math.max(0,(t-S.gen.t)/HOUR*SPEED);
+      S.gen.bank=Math.min(genCap(), S.gen.bank + h*CFG.general.perHour*mult("gen"));
+      S.gen.t=t;
+    }
+    if(S.rig.owned){
+      var from=Math.max(S.rig.t, S.rig.setupUntil);
+      if(t>from){
+        var hr=(t-from)/HOUR*SPEED*mult("rig");
+        S.rig.frac += hr/CFG.rig.hoursPerIngot;
+        var whole=Math.floor(S.rig.frac);
+        if(whole>0){ S.rig.ingots=Math.min(CFG.rig.hold, S.rig.ingots+whole); S.rig.frac-=whole; }
+        if(S.rig.ingots>=CFG.rig.hold) S.rig.frac=0;
+      }
+      S.rig.t=t;
+    }
+    save();
+  }
+  function today(){ var d=new Date(); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
+  function fmtHrs(h){ if(h<1){ return Math.max(1,Math.round(h*60))+" min"; } return (Math.round(h*10)/10)+" h"; }
+
+  // ---------- race pay ----------
+  var paidFor=null, lastPay=0;
+  // Put an OUTPOST button on the end-of-race card, next to PLAY AGAIN.
+  function decorateWinCard(){
+    var again=document.getElementById("saWinAgain"); if(!again || document.getElementById("saOpWinBtn")) return;
+    var b=document.createElement("button"); b.id="saOpWinBtn"; b.type="button";
+    b.style.cssText="cursor:pointer;padding:10px 18px;border-radius:8px;border:1px solid #b7d07a;background:#1f2a1c;color:#e3f0c8;font-weight:bold;font-size:13px;margin:0 4px;";
+    b.textContent="\u26CF OUTPOST"+(lastPay?" \u00b7 +"+lastPay+" cr":"");
+    b.onclick=function(){ open(); };
+    again.insertAdjacentElement("afterend", b);
+  }
+  function checkRaceEnd(){
+    var G=window.G; if(!G || !G.gameOver || !G.started) { if(G && !G.gameOver) paidFor=null; return; }
+    var sprint = (G.collapseType && G.collapseType.key==="sprint") || /Centre first/i.test(G.winReason||"");
+    if(!sprint) return;
+    var sig=(G.winnerName||"")+"|"+(G.players||[]).map(function(p){return p.pos;}).join(",");
+    if(paidFor===sig || G._opPaid) return;
+    paidFor=sig; G._opPaid=true;
+    var ps=(G.players||[]).filter(Boolean), anyAI=ps.some(function(p){return p.isAI;});
+    var humans=ps.filter(function(p){return !p.isAI;}); if(!humans.length) return;
+    var pay, label;
+    if(!anyAI){ pay=CFG.pay.hotseat; label="Race finished"; }
+    else{
+      var ranked=ps.slice().sort(function(a,b){ return (b.pos||0)-(a.pos||0); });
+      var best=99;
+      humans.forEach(function(h){
+        var place = (h.name===G.winnerName) ? 1 : (1 + ranked.filter(function(o){ return (o.pos||0)>(h.pos||0) || o.name===G.winnerName; }).length);
+        best=Math.min(best,place);
+      });
+      pay = best===1?CFG.pay[1]: best===2?CFG.pay[2]: CFG.pay.other;
+      label = best===1?"You won the Sprint": ("You placed "+best+(best===2?"nd":best===3?"rd":"th"));
+      if(best===1) S.wins++;
+    }
+    S.races++; S.credits+=pay; lastPay=pay; save(); refreshBadges();
+    toast(label+" \u2014 +"+pay+" credits for the Outpost");
+  }
+
+  // ---------- cosmetics ----------
+  function skin(){ return CFG.skins.filter(function(s){return s.id===S.eq.skin;})[0]||CFG.skins[0]; }
+  function applyTheme(){
+    var th=CFG.themes.filter(function(x){return x.id===S.eq.theme;})[0]||CFG.themes[0];
+    // Square colours carry meaning (red = Danger, etc.), so themes only tone the board and recolour its frame.
+    var c=document.getElementById("board"); if(!c) return;
+    c.style.filter = th.filter==="none" ? "" : th.filter;
+    c.style.boxShadow = th.frame ? ("0 0 0 3px "+th.frame+", 0 0 22px "+th.frame) : "";
+    c.style.borderRadius = th.frame ? "4px" : "";
+  }
+  function wrapToken(){
+    var orig=window.saDrawToken; if(typeof orig!=="function" || orig.__op) return false;
+    var w=function(c,cx,cy,r,p,isCur){
+      orig.apply(this, arguments);
+      try{
+        var sk=skin(); if(!sk.ring || !p || p.isAI) return;
+        c.save();
+        if(sk.glow){ c.shadowColor=sk.glow; c.shadowBlur=8; }
+        c.beginPath(); c.arc(cx,cy,r+3.5,0,Math.PI*2);
+        c.lineWidth=2.4; c.strokeStyle=sk.ring; if(sk.dash) c.setLineDash(sk.dash);
+        c.stroke(); c.restore();
+      }catch(e){}
+    };
+    w.__op=true; window.saDrawToken=w; return true;
+  }
+
+  // ---------- UI ----------
+  var scrim, box, toastEl;
+  function el(tag, cls, html){ var e=document.createElement(tag); if(cls) e.className=cls; if(html!=null) e.innerHTML=html; return e; }
+  function toast(msg){
+    if(!toastEl){ toastEl=el("div"); toastEl.id="saOpToast"; document.body.appendChild(toastEl); }
+    toastEl.textContent=msg; toastEl.classList.add("op-show");
+    clearTimeout(toastEl._t); toastEl._t=setTimeout(function(){ toastEl.classList.remove("op-show"); }, 3600);
+  }
+  function waiting(){ tick(); var w=0; if(S.gen.owned) w+=Math.floor(S.gen.bank); if(S.rig.owned) w+=S.rig.ingots*CFG.rig.ingotPrice; return w; }
+  function refreshBadges(){
+    var w=waiting();
+    var b=document.getElementById("saOpBtn");
+    if(b){ b.querySelector(".op-lbl").textContent="\u26CF Outpost \u00b7 "+S.credits+" cr"; b.classList.toggle("op-ready", w>0); b.title = w>0 ? (w+" credits waiting to collect") : "Spend Sprint credits"; }
+    var pill=document.getElementById("saOpIntroPill");
+    if(pill){ pill.innerHTML = "\u26CF <b>Outpost</b> \u00b7 "+S.credits+" credits" + (w>0 ? " \u00b7 <span style='color:#ffe8b8'>"+w+" waiting</span>" : ""); }
+  }
+  function buy(cost){ if(S.credits<cost) return false; S.credits-=cost; return true; }
+  function render(){
+    tick();
+    var g=S.gen, r=S.rig, d=S.drone;
+    var html='';
+    html+='<p class="op-note">Win Sprint races against the computer to earn credits: <b>1st 10</b> \u00b7 2nd 4 \u00b7 3rd or lower 2. Spend them on units that earn while you\u2019re away, and on looks for your token and board.</p>';
+    html+='<div class="op-sec">UNITS</div><div class="op-units">';
+    // General
+    var gcap=genCap(), gpct=g.owned?Math.round(g.bank/gcap*100):0;
+    html+='<div class="op-card'+(g.owned?' op-owned':'')+'"><div class="op-title"><span class="op-ico">\u2605</span>General'+(d.owned&&d.on==="gen"?' <small style="color:#b7d07a">+ Drone</small>':'')+'</div>'+
+      '<div class="op-desc">Sweeps the table while you\u2019re offline. '+CFG.general.perHour*mult("gen")+' credits an hour, holds '+CFG.general.holdHours+' hours\u2019 worth.</div>';
+    if(g.owned){
+      html+='<div class="op-stat">'+Math.floor(g.bank)+' / '+gcap+' credits ready</div><div class="op-bar"><i style="width:'+gpct+'%"></i></div>'+
+        '<div class="op-actions"><button class="op-b op-go" data-op="gen-collect" '+(g.bank<1?'disabled':'')+'>Collect</button></div>';
+    } else html+='<div class="op-actions"><button class="op-b" data-op="gen-buy" '+(S.credits<CFG.general.cost?'disabled':'')+'>Buy \u00b7 '+CFG.general.cost+' cr</button></div>';
+    html+='</div>';
+    // Rig
+    html+='<div class="op-card'+(r.owned?' op-owned':'')+'"><div class="op-title"><span class="op-ico">\u26CF</span>Mining Rig'+(d.owned&&d.on==="rig"?' <small style="color:#b7d07a">+ Drone</small>':'')+'</div>'+
+      '<div class="op-desc">Sets up, then searches for ingots: 1 every '+fmtHrs(CFG.rig.hoursPerIngot/mult("rig"))+', holds '+CFG.rig.hold+'. Sell ingots for '+CFG.rig.ingotPrice+' credits each.</div>';
+    if(r.owned){
+      var setting = now()<r.setupUntil;
+      if(setting){
+        var left=(r.setupUntil-now())/HOUR*SPEED;
+        html+='<div class="op-stat">Setting up \u2014 '+fmtHrs(left)+' left</div><div class="op-bar"><i style="width:'+Math.round((1-left/CFG.rig.setupHours)*100)+'%"></i></div>';
+      } else {
+        html+='<div class="op-stat">'+r.ingots+' / '+CFG.rig.hold+' ingots</div><div class="op-bar"><i style="width:'+Math.round((r.ingots+r.frac)/CFG.rig.hold*100)+'%"></i></div>';
+      }
+      html+='<div class="op-actions"><button class="op-b op-go" data-op="rig-sell" '+(r.ingots<1?'disabled':'')+'>Sell \u00b7 '+(r.ingots*CFG.rig.ingotPrice)+' cr</button></div>';
+    } else html+='<div class="op-actions"><button class="op-b" data-op="rig-buy" '+(S.credits<CFG.rig.cost?'disabled':'')+'>Buy \u00b7 '+CFG.rig.cost+' cr</button></div>';
+    html+='</div>';
+    // Drone
+    var canMove = d.movedDay!==today();
+    html+='<div class="op-card'+(d.owned?' op-owned':'')+'"><div class="op-title"><span class="op-ico">\u2708</span>Drone</div>'+
+      '<div class="op-desc">An augment. Fit it to the General or the Mining Rig and that unit earns 50% faster. You can move it once a day.</div>';
+    if(d.owned){
+      html+='<div class="op-stat">'+(d.on==="gen"?"Fitted to the General":d.on==="rig"?"Fitted to the Mining Rig":"Not fitted")+(canMove?'':' \u00b7 moved today')+'</div>'+
+        '<div class="op-actions"><button class="op-b" data-op="drone-gen" '+((!g.owned||d.on==="gen"||!canMove)?'disabled':'')+'>To General</button>'+
+        '<button class="op-b" data-op="drone-rig" '+((!r.owned||d.on==="rig"||!canMove)?'disabled':'')+'>To Rig</button></div>';
+    } else html+='<div class="op-actions"><button class="op-b" data-op="drone-buy" '+(S.credits<CFG.drone.cost?'disabled':'')+'>Buy \u00b7 '+CFG.drone.cost+' cr</button></div>';
+    html+='</div></div>';
+    // Cosmetics
+    html+='<div class="op-sec">TOKEN SKINS</div><div class="op-shop">';
+    CFG.skins.forEach(function(s){
+      var own=S.owned.skins.indexOf(s.id)>=0, eq=S.eq.skin===s.id;
+      var sw = s.ring ? 'background:#151009;box-shadow:inset 0 0 0 3px '+s.ring+(s.glow?',0 0 8px '+s.glow:'') : 'background:#151009';
+      html+='<div class="op-item'+(eq?' op-eq':'')+'"><div class="op-sw" style="'+sw+'"></div><b>'+s.name+'</b>'+
+        (eq?'<span style="color:#d0a94e">Equipped</span>': own?'<button class="op-b" data-op="skin-eq" data-id="'+s.id+'">Equip</button>':
+        '<button class="op-b" data-op="skin-buy" data-id="'+s.id+'" '+(S.credits<s.cost?'disabled':'')+'>'+s.cost+' cr</button>')+'</div>';
+    });
+    html+='</div><div class="op-sec">BOARD THEMES</div><div class="op-shop">';
+    CFG.themes.forEach(function(t){
+      var own=S.owned.themes.indexOf(t.id)>=0, eq=S.eq.theme===t.id;
+      html+='<div class="op-item'+(eq?' op-eq':'')+'"><div class="op-sw" style="background:'+t.sw+'"></div><b>'+t.name+'</b>'+
+        (eq?'<span style="color:#d0a94e">Equipped</span>': own?'<button class="op-b" data-op="theme-eq" data-id="'+t.id+'">Equip</button>':
+        '<button class="op-b" data-op="theme-buy" data-id="'+t.id+'" '+(S.credits<t.cost?'disabled':'')+'>'+t.cost+' cr</button>')+'</div>';
+    });
+    html+='</div>';
+    box.querySelector(".op-body").innerHTML=html;
+    box.querySelector(".op-bal").textContent=S.credits+" credits";
+    refreshBadges();
+  }
+  function onAct(op, id){
+    tick();
+    if(op==="gen-buy" && buy(CFG.general.cost)){ S.gen={owned:true,bank:0,t:now()}; toast("The General is on the board. Come back later to collect."); }
+    else if(op==="gen-collect"){ var c=Math.floor(S.gen.bank); S.credits+=c; S.gen.bank-=c; toast("+"+c+" credits from the General\u2019s sweep"); }
+    else if(op==="rig-buy" && buy(CFG.rig.cost)){ S.rig={owned:true,setupUntil:now()+CFG.rig.setupHours*HOUR/SPEED,ingots:0,frac:0,t:now()}; toast("Mining Rig is setting up."); }
+    else if(op==="rig-sell"){ var v=S.rig.ingots*CFG.rig.ingotPrice; S.credits+=v; S.rig.ingots=0; toast("Sold ingots for +"+v+" credits"); }
+    else if(op==="drone-buy" && buy(CFG.drone.cost)){ S.drone={owned:true,on:S.gen.owned?"gen":(S.rig.owned?"rig":null),movedDay:""}; toast("Drone ready."); }
+    else if(op==="drone-gen" || op==="drone-rig"){ S.drone.on = op==="drone-gen"?"gen":"rig"; S.drone.movedDay=today(); }
+    else if(op==="skin-buy"){ var s=CFG.skins.filter(function(x){return x.id===id;})[0]; if(s && buy(s.cost)){ S.owned.skins.push(id); S.eq.skin=id; } }
+    else if(op==="skin-eq"){ S.eq.skin=id; }
+    else if(op==="theme-buy"){ var t=CFG.themes.filter(function(x){return x.id===id;})[0]; if(t && buy(t.cost)){ S.owned.themes.push(id); S.eq.theme=id; } }
+    else if(op==="theme-eq"){ S.eq.theme=id; }
+    save(); applyTheme(); render();
+    try{ if(typeof window.fullUpdate==="function" && window.G && window.G.started) window.fullUpdate(); }catch(e){}
+  }
+  function open(){ render(); scrim.classList.add("op-open"); }
+  function close(){ scrim.classList.remove("op-open"); }
+  function build(){
+    scrim=el("div"); scrim.id="saOpScrim"; scrim.setAttribute("role","dialog"); scrim.setAttribute("aria-modal","true"); scrim.setAttribute("aria-label","Outpost");
+    box=el("div"); box.id="saOpBox";
+    box.innerHTML='<div class="op-head"><h2>\u26CF The Outpost</h2><div><span class="op-bal"></span><button class="op-x" type="button" aria-label="Close">\u2715</button></div></div><div class="op-body"></div>'+
+      '<div class="op-foot">Looks only \u2014 nothing here changes the race. Progress is saved in this browser.</div>';
+    scrim.appendChild(box); document.body.appendChild(scrim);
+    scrim.addEventListener("click",function(e){ if(e.target===scrim) close(); });
+    box.querySelector(".op-x").onclick=close;
+    box.addEventListener("click",function(e){ var b=e.target.closest("[data-op]"); if(b && !b.disabled) onAct(b.getAttribute("data-op"), b.getAttribute("data-id")); });
+    document.addEventListener("keydown",function(e){ if(e.key==="Escape" && scrim.classList.contains("op-open")) close(); });
+    // In-game button under Diplomacy
+    var pa=document.getElementById("playerActions");
+    if(pa && !document.getElementById("saOpBtn")){
+      var b=el("button"); b.id="saOpBtn"; b.type="button"; b.innerHTML='<span class="op-dot"></span><span class="op-lbl"></span>';
+      b.onclick=open; pa.appendChild(b);
+    }
+    // Front-door pill under Start Game
+    var acts=document.querySelector("#saIntro .sa-intro-actions");
+    if(acts && !document.getElementById("saOpIntroPill")){
+      var p=el("button"); p.id="saOpIntroPill"; p.type="button"; p.onclick=open; acts.appendChild(p);
+    }
+    window.saOutpost={open:open, state:function(){ return S; }, addCredits:function(n){ S.credits+=n|0; save(); refreshBadges(); }};
+    refreshBadges(); applyTheme();
+  }
+  function boot(){
+    build();
+    var tries=0; (function w(){ if(!wrapToken() && ++tries<60) setTimeout(w,100); })();
+    setInterval(function(){ checkRaceEnd(); decorateWinCard(); }, 800);
+    setInterval(function(){ refreshBadges(); if(scrim.classList.contains("op-open")) render(); }, 15000);
+    // Welcome-back report when there is something waiting.
+    setTimeout(function(){ var w=waiting(); if(w>0) toast("While you were away your Outpost earned "+w+" credits. Open the Outpost to collect."); }, 1800);
+  }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",boot); else boot();
 })();
 </script>
 
