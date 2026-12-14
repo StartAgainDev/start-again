@@ -35138,6 +35138,23 @@ var SA_TUT_AVATARS = {
   #saOp2 .o2-sqsub{font-size:12px;color:#9aa3b0;margin:0 0 8px;}
   #saOp2 .o2-pick{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;}
   #saOp2 .o2-pick button{font-size:12px;padding:5px 8px;}
+  #saOp2Modal{position:fixed;inset:0;z-index:100115;display:none;align-items:center;justify-content:center;background:rgba(8,6,4,.84);padding:16px;}
+  #saOp2Modal.o2-show{display:flex;}
+  #saOp2Modal .o2-mbox{width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto;background:linear-gradient(180deg,#1c1712,#141009);border:1px solid #7a6428;border-radius:12px;padding:20px 20px 16px;color:#e9e1cf;font-family:inherit;}
+  #saOp2Modal .o2-kick{font-size:11px;letter-spacing:.22em;color:#d0a94e;font-weight:700;}
+  #saOp2Modal h3{margin:4px 0 10px;font-family:Georgia,serif;color:#ffe8b8;font-size:24px;}
+  #saOp2Modal ul{margin:0 0 12px;padding-left:18px;line-height:1.6;font-size:14px;color:#d8ccb4;}
+  #saOp2Modal .o2-spoil{display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid #2e2618;font-size:14px;}
+  #saOp2Modal .o2-spoil b{color:#b7d07a;}
+  #saOp2Modal .o2-total{font-size:20px;font-weight:700;color:#ffe8b8;margin:8px 0 6px;}
+  #saOp2Modal .o2-mbar{height:10px;background:#2a2318;border-radius:6px;overflow:hidden;margin:6px 0 4px;}
+  #saOp2Modal .o2-mbar i{display:block;height:100%;background:linear-gradient(90deg,#b38a33,#e7c778);transition:width 1.1s ease;}
+  #saOp2Modal .o2-mfoot{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;}
+  #saOp2Modal button{background:#d0a94e;color:#14100a;border:1px solid #e7c778;border-radius:8px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer;}
+  #saOp2Modal button.o2-sec{background:transparent;color:#d8d0c2;border-color:#4a4356;}
+  #saOp2 .o2-era{display:flex;gap:4px;margin:2px 0 8px;}
+  #saOp2 .o2-era span{flex:1;height:6px;border-radius:3px;background:#252b35;}
+  #saOp2 .o2-era span.on{background:#d0a94e;}
   #saOp2Toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(10px);z-index:100120;background:linear-gradient(120deg,#1f2a1c,#2a3a24);border:1.5px solid #b7d07a;color:#eef6dc;border-radius:10px;padding:10px 16px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;max-width:90%;text-align:center;}
   #saOp2Toast.o2-show{opacity:1;transform:translateX(-50%) translateY(0);}
   #saOp2Back{display:none;position:fixed;left:16px;bottom:16px;z-index:450;background:#1f2a1c;border:1px solid #b7d07a;color:#e3f0c8;border-radius:8px;padding:8px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;}
@@ -35179,7 +35196,7 @@ var SA_TUT_AVATARS = {
   // Square type -> what the square does in the idle game.
   function squareInfo(i){
     var s=BOARD[i]; var n=i+1; var t=s.type;
-    if(n===1) return {name:"Muster Point",sub:"New recruits arrive here. Anyone without a job waits here.",jobs:[]};
+    if(n===1) return {name:"Bunker Hatch",sub:"Where your civilisation starts. New survivors come up from the bunker here.",jobs:["scavenge"]};
     if(t==="FACTION") return {name:"Barracks",sub:"Rest and train.",jobs:["train"]};
     if(n>=8&&n<=12||n===15) return {name:"Depot "+n,sub:"Dig for ingots with a drill. Needs an Engineer.",jobs:["dig"]};
     if(n>=16&&n<=18) return {name:"Hospital",sub:"Injured survivors recover here.",jobs:["treat"]};
@@ -35211,7 +35228,8 @@ var SA_TUT_AVATARS = {
   }
   // Jobs. hours = game hours. risk = {hurt, die} before modifiers. pay(person) returns a reward object.
   var JOBS={
-    dig:{name:"Dig",hours:2,roles:["engineer"],needDrill:true,desc:"3 ingots (more with rank). Wears the drill."},
+    dig:{name:"Dig",hours:2,roles:["engineer"],needDrill:true,desc:"Pickaxe: 2 ingots. Drill: 3 ingots. More with rank. Wears the tool."},
+    scavenge:{name:"Scavenge by hand",hours:1,roles:["engineer","general","pilot"],desc:"No tools needed. A few credits or an ingot. Safe."},
     haul:{name:"Haul to market",hours:.5,roles:["engineer","general","pilot"],desc:"Sells every stored ingot for 4 credits each."},
     train:{name:"Train",hours:1,roles:["engineer","general","pilot"],desc:"Gains experience. No pay."},
     treat:{name:"Recover",hours:6,roles:["engineer","general","pilot"],desc:"Heals an injured survivor.",injuredOnly:true},
@@ -35225,7 +35243,26 @@ var SA_TUT_AVATARS = {
     centre:{name:"Reach the Centre",hours:12,roles:["general","pilot","engineer"],risk:{hurt:.25,die:.10},desc:"500 credits and a place in history."},
     command:{name:"Take command",hours:24,roles:["general"],minRank:2,desc:"While stationed, finished Depot digs start again on their own (up to 12 hours away)."}
   };
-  var COST={recruit:50, veteran:200, drill:40, drone:25};   // first buy = 5 race wins (Steele's original idea)
+  // Survival-game ladder: every civilisation starts in the bunker with nothing.
+  var ERAS=[
+    {name:"The Bunker",      goal:"Win Sprint races to save 50 credits, then bring your first survivor up."},
+    {name:"Scavengers",      goal:"Scavenge by hand at the Bunker Hatch, then make a pickaxe at the Workshop (sq 13)."},
+    {name:"Tool Age",        goal:"Build a drill at the Workshop (sq 13)."},
+    {name:"Drill Age",       goal:"Get a Veteran and a drone."},
+    {name:"Machine Age",     goal:"Work a Power 3 square (Ring 3)."},
+    {name:"Frontier",        goal:"Push to Ring 5 and, one day, the Centre."}
+  ];
+  function eraOf(){
+    if(!S.people.length && !S.drills.length) return 0;
+    var hasPick=S.drills.some(function(d){return d.kind==="pick";}), hasDrill=S.drills.some(function(d){return d.kind!=="pick";});
+    if(!hasPick && !hasDrill) return 1;
+    if(!hasDrill) return 2;
+    var vet=S.people.some(function(p){return rankOf(p)>=2;});
+    if(!(vet && S.drones>0)) return 3;
+    if((S.deepest||1)<3) return 4;
+    return 5;
+  }
+  var COST={recruit:50, veteran:200, drill:40, drone:25, pick:15};   // first buy = 5 race wins (Steele's original idea)
 
   // ---------------- STATE ----------------
   function now(){ return Date.now(); }
@@ -35260,7 +35297,7 @@ var SA_TUT_AVATARS = {
     S=fresh();
     // Steele: the outpost starts EMPTY. Players race Sprint to save up for their first buy:
     // a win pays most, placing pays less (so you race more).
-    log("Day 1. The Outpost is empty. Win Sprint races to earn credits for your first survivor.");
+    log("Day 1. Your civilisation starts in the bunker with nothing. Win Sprint races to earn credits for your first survivor.");
     save();
   }
 
@@ -35276,7 +35313,9 @@ var SA_TUT_AVATARS = {
     if(withPilot){ hurt*=.5; die*=.5; }
     return {hurt:Math.max(0,hurt), die:Math.max(0,die)};
   }
-  function drillFor(){ var best=null; S.drills.forEach(function(d){ if(d.wear<100 && !S.people.some(function(p){return p.job&&p.job.drill===d.id;})) if(!best||d.wear<best.wear) best=d; }); return best; }
+  // Tools: pickaxes (primitive, cheap) and drills (better). Prefer the best free tool.
+  function drillFor(){ var best=null; S.drills.forEach(function(d){ if(d.wear<100 && !S.people.some(function(p){return p.job&&p.job.drill===d.id;})){ var sc=(d.kind==="pick"?0:100)-d.wear; if(!best||sc>best._sc){ best=d; best._sc=sc; } } }); return best; }
+  function toolName(d){ return d.kind==="pick"?"pickaxe":"drill"; }
   var curSq=null;
   function canStart(p,job,sq){ if(sq!==undefined) curSq=sq;
     var J=JOBS[job]; if(!J) return "Unknown job";
@@ -35286,7 +35325,7 @@ var SA_TUT_AVATARS = {
     if(J.roles.indexOf(p.role)<0) return "Needs "+J.roles.map(function(r){return ROLES[r].name;}).join(" or ");
     if(J.minRank && rankOf(p)<J.minRank) return "Needs "+RANKS[J.minRank].name+" rank";
     if(curSq!=null && powerOf(p)<ringOf(curSq)) return "Needs Power "+ringOf(curSq)+" (has "+powerOf(p)+")";
-    if(J.needDrill && !drillFor()) return "No working drill free";
+    if(J.needDrill && !drillFor()) return "No free tool (make a pickaxe at the Workshop, sq 13)";
     if(job==="repair" && (S.ingots<2 || !S.drills.some(function(d){return d.wear>0;}))) return S.ingots<2?"Needs 2 ingots":"No worn drills";
     if(job==="haul" && S.ingots<1) return "No ingots to sell";
     if(S.credits<wageOf(p)*Math.ceil(J.hours)) return "Can't afford wage";
@@ -35310,18 +35349,20 @@ var SA_TUT_AVATARS = {
     p.job=null;
     var rk0=rankOf(p), worked=j.hours; p.xp+=worked; p.worked+=worked;
     ageBy(p, worked);
+    if(j.sq!=null) S.deepest=Math.max(S.deepest||1, ringOf(j.sq));
     var rk=rankOf(p), sc=scale(j.sq), bonus=(1+RANKS[rk].bonus)*sc.pay, msg="";
     if(j.sq===55||j.sq===113) bonus*=1.5;   // Death Valley and the Core are rich digs
     if(j.id==="escort"){ msg=p.name+" is back from escort duty."; }
     else if(j.id==="dig"){
-      var got=Math.round(3*bonus)+(has(p,"digger")?1:0); S.ingots+=got;
-      var d=S.drills.filter(function(x){return x.id===j.drill;})[0];
-      if(d){ d.wear=Math.min(100, d.wear + (has(p,"steady")?6:9)); if(d.wear>=100) log("A drill broke at square "+(j.sq+1)+". Repair it at the Workshop or build a new one."); }
+      var d=S.drills.filter(function(x){return x.id===j.drill;})[0]; var pick=d&&d.kind==="pick";
+      var got=Math.round((pick?2:3)*bonus)+(has(p,"digger")?1:0); S.ingots+=got; S.dug=(S.dug||0)+got;
+      if(d){ d.wear=Math.min(100, d.wear + (pick?(has(p,"steady")?10:15):(has(p,"steady")?6:9))); if(d.wear>=100) log("A "+toolName(d)+" broke at square "+(j.sq+1)+". Repair it at the Workshop or make a new one."); }
       msg=p.name+" dug "+got+" ingots.";
       if(commandActive() && p.hurtUntil<=now()){ var w=canStart(p,"dig"); if(!w && now()-j.end < H(12)) { startJob(p,"dig",j.sq); p.job.auto=true; } }
     }
     else if(j.id==="haul"){ var price=(4+(has(p,"haggler")?1:0)+(ringOf(j.sq)-1))*(j.sq===67?2:1); var v=S.ingots*price; S.credits+=v; msg=p.name+" sold "+S.ingots+" ingots at "+price+" each: "+v+" credits."; S.ingots=0; }
     else if(j.id==="train"){ msg=p.name+" finished training."; }
+    else if(j.id==="scavenge"){ if(Math.random()<.4){ S.ingots+=1; msg=p.name+" scavenged a scrap ingot."; } else { var sv=3+Math.floor(Math.random()*4); S.credits+=sv; msg=p.name+" scavenged "+sv+" credits of salvage."; } }
     else if(j.id==="treat"){ p.hurtUntil=0; msg=p.name+" has recovered."; }
     else if(j.id==="repair"){ var w2=S.drills.slice().sort(function(a,b){return b.wear-a.wear;})[0]; if(w2&&S.ingots>=2){ S.ingots-=2; w2.wear=0; msg=p.name+" repaired a drill."; } else msg=p.name+" had nothing to repair."; }
     else if(j.id==="search"){
@@ -35391,11 +35432,25 @@ var SA_TUT_AVATARS = {
       humans.forEach(function(h){ var place=(h.name===G.winnerName)?1:(1+ranked.filter(function(o){return (o.pos||0)>(h.pos||0)||o.name===G.winnerName;}).length); best=Math.min(best,place); });
       pay= best===1?10: best===2?4: 2; won=best===1;
     }
-    S.races++; S.credits+=pay;
-    if(won){ S.wins++; log("Race won: +"+pay+" credits."); }
-    else log("Race finished: +"+pay+" credits.");
+    var lines=[], before=S.credits;
+    lines.push([won?"Victory":(anyAI?"Finished the race":"Pass & play race"), pay]);
+    if(!S.races){ lines.push(["First race bonus", 15]); }
+    S.streak = won ? (S.streak||0)+1 : 0;
+    if(won && S.streak>1){ lines.push(["Win streak \u00d7"+S.streak, Math.min(10, 2*(S.streak-1))]); }
+    var crate=null;
+    if(won || (anyAI && pay===4 && Math.random()<.3)){
+      var r=Math.random();
+      if(r<.45){ crate=["Supply crate: credits", 5+Math.floor(Math.random()*11)]; }
+      else if(r<.8){ crate=["Supply crate: 2 ingots", 0, function(){ S.ingots+=2; }]; }
+      else { crate=["Supply crate: a pickaxe", 0, function(){ S.drills.push({id:(S.drills.reduce(function(m,d){return Math.max(m,d.id);},0)+1),wear:0,kind:"pick"}); }]; }
+      lines.push(crate);
+    }
+    var total=0; lines.forEach(function(l){ total+=l[1]||0; if(l[2]) l[2](); });
+    S.races++; if(won) S.wins++; S.credits+=total;
+    log((won?"Race won":"Race finished")+": +"+total+" credits"+(crate&&!crate[1]?" and "+crate[0].replace("Supply crate: ","")+"":"")+".");
+    S.pendingSpoils={won:won, lines:lines.map(function(l){return [l[0],l[1]];}), total:total, before:before, after:S.credits};
     save();
-    toast((won?"You won the Sprint: +":"Race finished: +")+pay+" credits ("+S.credits+" saved)");
+    toast((won?"Victory: +":"Race finished: +")+total+" credits");
   }
   function decorateWinCard(){
     var again=document.getElementById("saWinAgain"); if(!again || document.getElementById("saOp2WinBtn")) return;
@@ -35464,11 +35519,13 @@ var SA_TUT_AVATARS = {
     if(a==="sel"){ selPerson=id; render(); return; }
     if(a==="pilot"){ usePilot=!usePilot; render(); return; }
     if(a==="race"){ root.querySelector("#o2Race").click(); return; }
+    if(a==="brief"){ showBriefing(); return; }
     if(a==="talent"){ openTalent(byId(id)); return; }
     if(a==="job"){ var p=byId(selPerson); if(!p) return; var pil=null; if(usePilot){ pil=S.people.filter(function(x){return x.role==="pilot"&&!x.job&&!(x.hurtUntil>now());})[0]; if(S.drones<1) pil=null; } startJob(p,b.getAttribute("data-job"),selSq,pil); return; }
     if(a==="collect"){ collect(byId(id)); return; }
-    if(a==="hire"){ var role=b.getAttribute("data-role"), vet=b.getAttribute("data-vet")==="1", c=vet?COST.veteran:(+b.getAttribute("data-cost")||COST.recruit); if(S.credits<c) return toast("Not enough credits"); S.credits-=c; var np=newPerson(role,vet); S.people.push(np); if(role==="engineer" && !S.drills.length){ S.drills.push({id:1,wear:0}); log("Your first Engineer brings a drill."); } log("Hired "+np.name+" ("+(vet?"Veteran ":"")+ROLES[role].name+") for "+c+" credits."); save(); render(); setTimeout(function(){ walk(np,0); },50); return; }
-    if(a==="drill"){ var dc=+b.getAttribute("data-cost")||COST.drill; if(S.credits<dc) return toast("Not enough credits"); S.credits-=dc; S.drills.push({id:(S.drills.reduce(function(m,d){return Math.max(m,d.id);},0)+1),wear:0}); log("Built a new drill for "+dc+" credits."); save(); render(); return; }
+    if(a==="hire"){ var role=b.getAttribute("data-role"), vet=b.getAttribute("data-vet")==="1", c=vet?COST.veteran:(+b.getAttribute("data-cost")||COST.recruit); if(S.credits<c) return toast("Not enough credits"); S.credits-=c; var np=newPerson(role,vet); S.people.push(np); if(S.people.length===1){ log(np.name+" climbs out of the bunker with bare hands. Scavenge at the Bunker Hatch (sq 1) to start."); } log("Hired "+np.name+" ("+(vet?"Veteran ":"")+ROLES[role].name+") for "+c+" credits."); save(); render(); setTimeout(function(){ walk(np,0); },50); return; }
+    if(a==="drill"){ var dc=+b.getAttribute("data-cost")||COST.drill; if(S.credits<dc) return toast("Not enough credits"); S.credits-=dc; S.drills.push({id:(S.drills.reduce(function(m,d){return Math.max(m,d.id);},0)+1),wear:0,kind:"drill"}); log("Built a new drill for "+dc+" credits."); save(); render(); return; }
+    if(a==="pick"){ if(S.credits<COST.pick) return toast("Not enough credits"); S.credits-=COST.pick; S.drills.push({id:(S.drills.reduce(function(m,d){return Math.max(m,d.id);},0)+1),wear:0,kind:"pick"}); log("Made a pickaxe for "+COST.pick+" credits."); save(); render(); return; }
     if(a==="drone"){ if(S.credits<COST.drone) return toast("Not enough credits"); S.credits-=COST.drone; S.drones++; log("Bought a drone for "+COST.drone+" credits."); save(); render(); return; }
   }
   function openTalent(p){
@@ -35479,15 +35536,38 @@ var SA_TUT_AVATARS = {
       opts.map(function(t){ return '<button type="button" data-t="'+t+'"><b>'+TRAITS[t].name+'</b>'+TRAITS[t].desc+'</button>'; }).join("")+'</div></div>';
     tm.classList.add("o2-show");
   }
+  function modal(html){ var m=document.getElementById("saOp2Modal"); if(!m){ m=el("div"); m.id="saOp2Modal"; document.body.appendChild(m); m.addEventListener("click",function(e){ var b=e.target.closest("[data-m]"); if(!b) return; var a=b.getAttribute("data-m"); m.classList.remove("o2-show"); if(a==="race") root.querySelector("#o2Race").click(); }); } m.innerHTML='<div class="o2-mbox">'+html+'</div>'; m.classList.add("o2-show"); return m; }
+  function nextGoal(){ if(!S.people.length) return {label:"First survivor", cost:COST.recruit}; if(!S.drills.some(function(d){return d.kind!=="pick";})) return {label:"First drill", cost:COST.drill}; return {label:"Next survivor", cost:COST.recruit}; }
+  function showBriefing(){
+    S.seenBrief=true; save();
+    modal('<div class="o2-kick">BEFORE YOU START</div><h3>Your civilisation starts in a bunker</h3><ul>'+
+      '<li><b>You start with nothing.</b> No people, no tools, no credits.</li>'+
+      '<li><b>Race Sprint to earn credits.</b> A win pays most and can drop a supply crate. Placing pays a little, so you race more.</li>'+
+      '<li><b>Bring survivors up from the bunker.</b> Scavenge by hand, make pickaxes, then drills, then machines.</li>'+
+      '<li><b>They grow old, get hurt, and can die</b> on dangerous missions. Tools break. Wages eat into your income.</li>'+
+      '<li><b>It never ends, and it never punishes you for leaving.</b> Jobs finish while you\u2019re away and wait for you.</li>'+
+      '</ul><div class="o2-jd" style="color:#9aa3b0;font-size:12.5px">Free to play. The Outpost is saved in this browser; use Save code to back it up.</div>'+
+      '<div class="o2-mfoot"><button class="o2-sec" data-m="close">Look around</button><button data-m="race">\u2691 Race for your first credits</button></div>');
+  }
+  function showSpoils(){
+    var sp=S.pendingSpoils; if(!sp) return; S.pendingSpoils=null; save();
+    var g=nextGoal(), from=Math.min(100,Math.round(sp.before/g.cost*100)), to=Math.min(100,Math.round(sp.after/g.cost*100));
+    var m=modal('<div class="o2-kick">'+(sp.won?'VICTORY SPOILS':'RACE RESULT')+'</div><h3>'+(sp.won?'You reached the Centre first':'You made it back')+'</h3>'+
+      sp.lines.map(function(l){ return '<div class="o2-spoil"><span>'+l[0]+'</span><b>'+(l[1]?'+'+l[1]+' cr':'\u2714')+'</b></div>'; }).join("")+
+      '<div class="o2-total">+'+sp.total+' credits \u00b7 '+sp.after+' saved</div>'+
+      '<div class="o2-jd">'+g.label+': '+sp.after+' / '+g.cost+(sp.after>=g.cost?' \u2014 you can afford it now!':'')+'</div><div class="o2-mbar"><i style="width:'+from+'%"></i></div>'+
+      '<div class="o2-mfoot"><button class="o2-sec" data-m="race">Race again</button><button data-m="close">To the outpost</button></div>');
+    setTimeout(function(){ var i=m.querySelector(".o2-mbar i"); if(i) i.style.width=to+"%"; }, 120);
+  }
   function emptyState(){
     var need=COST.recruit, pct=Math.min(100,Math.round(S.credits/need*100)), can=S.credits>=need;
     var first=!S.memorials.length;
     return '<div style="padding:4px 2px">'+
-      '<div class="o2-jt" style="font-size:15px">'+(first?'Your outpost is empty':'Nobody is left')+'</div>'+
-      '<div class="o2-jd" style="margin:4px 0 8px">Race Sprint to save up for '+(first?'your first':'a new')+' survivor: a win pays 10 credits, 2nd pays 4, 3rd or lower pays 2. A survivor costs '+need+'.</div>'+
+      '<div class="o2-jt" style="font-size:15px">'+(first?'Everyone is still in the bunker':'Nobody is left')+'</div>'+
+      '<div class="o2-jd" style="margin:4px 0 8px">Race Sprint to save up for '+(first?'your first':'a new')+' survivor. A win pays 10 credits, can drop a supply crate and builds a streak bonus. 2nd pays 4, 3rd or lower pays 2. A survivor costs '+need+'.</div>'+
       '<div class="o2-bar" style="height:8px"><i style="width:'+pct+'%;background:#d0a94e"></i></div>'+
       '<div class="o2-jd" style="margin:4px 0 10px">'+S.credits+' / '+need+' credits'+(S.races?' \u00b7 '+S.races+' races, '+S.wins+' wins':'')+'</div>'+
-      (can? '<div class="o2-jd" style="margin-bottom:6px">You can hire now:</div><div class="o2-pick">'+["engineer","general","pilot"].map(function(r){return '<button class="o2-b o2-go" data-a="hire" data-role="'+r+'" data-cost="'+need+'">'+ROLES[r].name+(r==="engineer"&&!S.drills.length?' + drill':'')+'</button>';}).join("")+'</div>'
+      (can? '<div class="o2-jd" style="margin-bottom:6px">You can hire now:</div><div class="o2-pick">'+["engineer","general","pilot"].map(function(r){return '<button class="o2-b o2-go" data-a="hire" data-role="'+r+'" data-cost="'+need+'">'+ROLES[r].name+'</button>';}).join("")+'</div>'
            : '<button class="o2-b o2-go" data-a="race">\u2691 Race (Sprint)</button>')+
       '</div>';
   }
@@ -35516,7 +35596,8 @@ var SA_TUT_AVATARS = {
         ["engineer","general","pilot"].map(function(r){return '<button class="o2-b" data-a="hire" data-role="'+r+'" data-vet="1" '+(S.credits<COST.veteran?'disabled':'')+'>'+ROLES[r].name+'</button>';}).join("")+'</div></div></div>';
     }
     if(info.shop==="drill"){
-      html+='<div class="o2-job"><div><div class="o2-jt">Build a drill</div><div class="o2-jd">'+drillCost+' credits. Drills: '+S.drills.map(function(d){return d.wear>=100?"broken":(100-d.wear)+"%";}).join(", ")+'</div></div><button class="o2-b" data-a="drill" data-cost="'+drillCost+'" '+(S.credits<drillCost?'disabled':'')+'>Build</button></div>'+
+      html+='<div class="o2-job"><div><div class="o2-jt">Make a pickaxe</div><div class="o2-jd">'+COST.pick+' credits. Primitive: 2 ingots a dig, wears fast.</div></div><button class="o2-b" data-a="pick" '+(S.credits<COST.pick?'disabled':'')+'>Make</button></div>';
+      html+='<div class="o2-job"><div><div class="o2-jt">Build a drill</div><div class="o2-jd">'+drillCost+' credits. 3 ingots a dig. Your tools: '+(S.drills.length?S.drills.map(function(d){return toolName(d)+" "+(d.wear>=100?"broken":(100-d.wear)+"%");}).join(", "):"none")+'</div></div><button class="o2-b" data-a="drill" data-cost="'+drillCost+'" '+(S.credits<drillCost?'disabled':'')+'>Build</button></div>'+
         '<div class="o2-job"><div><div class="o2-jt">Buy a drone</div><div class="o2-jd">'+COST.drone+' credits. A Drone Pilot with a drone halves mission risk. You have '+S.drones+'.</div></div><button class="o2-b" data-a="drone" '+(S.credits<COST.drone?'disabled':'')+'>Buy</button></div>';
     }
     info.jobs.forEach(function(j){
@@ -35535,7 +35616,7 @@ var SA_TUT_AVATARS = {
   function render(){
     if(!root || !root.classList.contains("op2-open")) return;
     var day=Math.floor((now()-S.day0)/(24*HOUR))+1;
-    root.querySelector("#o2Res").innerHTML='<span class="o2-pill">Credits <b>'+S.credits+'</b></span><span class="o2-pill">Ingots <b>'+S.ingots+'</b></span><span class="o2-pill">Drills <b>'+S.drills.filter(function(d){return d.wear<100;}).length+'/'+S.drills.length+'</b></span><span class="o2-pill">Drones <b>'+S.drones+'</b></span><span class="o2-pill">Day <b>'+day+'</b></span><span class="o2-pill" title="Your strongest survivor\u2019s Power. Greyed squares need more.">Power <b>'+teamPower()+'</b></span>';
+    root.querySelector("#o2Res").innerHTML='<span class="o2-pill">Credits <b>'+S.credits+'</b></span><span class="o2-pill">Ingots <b>'+S.ingots+'</b></span><span class="o2-pill">Tools <b>'+S.drills.filter(function(d){return d.wear<100;}).length+'/'+S.drills.length+'</b></span><span class="o2-pill">Drones <b>'+S.drones+'</b></span><span class="o2-pill">Day <b>'+day+'</b></span><span class="o2-pill" title="Your strongest survivor\u2019s Power. Greyed squares need more.">Power <b>'+teamPower()+'</b></span>';
     var dbtn=root.querySelector("#o2Daily"); var noOne=!S.people.length; dbtn.disabled=noOne||(S.lastDaily===today()); dbtn.textContent=noOne?"Rations: hire first":(S.lastDaily===today()?"Rations collected":"Daily rations +10");
     // tokens
     S.people.forEach(function(p){
@@ -35547,7 +35628,10 @@ var SA_TUT_AVATARS = {
     var tp=teamPower();
     [].slice.call(boardEl.querySelectorAll(".o2-sq")).forEach(function(s){ var i=+s.getAttribute("data-sq"); s.classList.toggle("o2-sel", i===selSq); s.classList.toggle("o2-over", ringOf(i)>tp); });
     if(selPerson==null || !byId(selPerson)) selPerson=S.people[0]?S.people[0].id:null;
-    var html='<div class="o2-card"><div class="o2-h"><span>SURVIVORS \u00b7 '+S.people.length+'</span><span style="color:#8c93a0;letter-spacing:0;font-weight:400">'+(commandActive()?"Command Post active: digs repeat":"")+'</span></div>'+
+    var E=eraOf(); if(S.era==null) S.era=E; if(E>S.era){ S.era=E; log("A new era: "+ERAS[E].name+"."); toast("New era: "+ERAS[E].name); save(); }
+    var html='<div class="o2-card"><div class="o2-h"><span>ERA '+(E+1)+' \u00b7 '+ERAS[E].name.toUpperCase()+'</span><button class="o2-b o2-ghost" data-a="brief" style="padding:3px 8px;font-size:11px">How it works</button></div>'+
+      '<div class="o2-era">'+ERAS.map(function(_,i){return '<span class="'+(i<=E?'on':'')+'"></span>';}).join("")+'</div><div class="o2-jd">Next: '+ERAS[E].goal+'</div></div>';
+    html+='<div class="o2-card"><div class="o2-h"><span>SURVIVORS \u00b7 '+S.people.length+'</span><span style="color:#8c93a0;letter-spacing:0;font-weight:400">'+(commandActive()?"Command Post active: digs repeat":"")+'</span></div>'+
       (S.people.length? S.people.map(personRow).join("") : emptyState())+'</div>';
     html+=squarePanel();
     html+='<div class="o2-card"><div class="o2-h">REPORTS</div><div class="o2-log">'+S.log.slice(0,25).map(function(l){return '<div>'+l.m+'</div>';}).join("")+'</div>'+
@@ -35564,6 +35648,7 @@ var SA_TUT_AVATARS = {
     var oi=document.getElementById("saIntro"); if(oi) oi.classList.add("sa-intro-hidden");
     snapBoard(); root.classList.add("op2-open"); document.getElementById("saOp2Back").style.display="none";
     render(); welcomeBack();
+    if(!S.seenBrief) setTimeout(showBriefing, 300); else if(S.pendingSpoils) setTimeout(showSpoils, 300);
   }
   function closeOutpost(){ root.classList.remove("op2-open"); document.getElementById("saOp2Back").style.display="block"; }
   var welcomed=false;
