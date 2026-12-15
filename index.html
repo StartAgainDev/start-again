@@ -36490,6 +36490,13 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
 #saOp2 .fieldReport .oreReport{font:14px/1.4 system-ui;color:#cbd7da;padding:6px 0;border:none}
 #saOp2 .fieldReport .standings{padding:0}
 #saOp2 .valleyTabs button:hover,#saOp2 .pairLine button:hover{border-color:#eecc8b}
+#saOp2 .dutyLine{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:#101e27;border:1px solid #42555a;border-radius:7px;color:#f0e5ce;font:14px/1.3 system-ui;padding:7px 9px;margin:0 0 9px;cursor:pointer;text-transform:none;letter-spacing:0}
+#saOp2 .dutyLine i{width:31px;height:31px;border-radius:50%;background:center 15%/cover;flex:none}
+#saOp2 .dutyLine small{color:#aac6ca;font:13px/1.4 system-ui;display:block}
+#saOp2 .dutyLine strong{margin-left:auto;color:#ffdc91;font-size:13px}
+#saOp2.front #o2Board .dutyFace{width:6.3%;aspect-ratio:1;background:center 15%/cover;border:2px solid #ffe0a0;border-radius:50%;z-index:14;box-shadow:0 0 0 1px #151b20,0 2px 6px #000}
+#saOp2.front #o2Board .dutyFace.sharedDuty{width:4.4%;border-width:1px}
+#saOp2.front #o2Board .dutyFace b{top:93%}
 #saOp2 .soloCrew{align-items:center;margin:0 0 12px}
 #saOp2 .soloCrew button[aria-pressed=true]{padding:0;border:0;background:none;text-align:left}
 #saOp2 .soloCrew .workerIntro i{width:55px;height:62px;border-radius:7px}
@@ -39553,6 +39560,33 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     if(!visible.length)return 'Explore the valley to find a mine.';
     return 'Drag '+first(p)+' to the '+gradeAt(s,visible[0]).name.toLowerCase()+' mine at '+coords(visible[0])+' or choose a longer shift.';
   }
+  let dutyFocus=null;
+  function dutyPlace(s,p){return p.pos===s.sides[0].id?'Home':coords(p.pos)}
+  function dutyPanel(s){
+    if(!s.mission.powered||needFlight(s))return;
+    const list=S.people.filter(p=>!isYara(p)&&!workerIsExposed(p)&&airSquare(p.pos));
+    const tabs=sideEl.querySelector('.valleyTabs');
+    if(!tabs||!list.length)return;
+    const chosen=list.find(p=>p.id===dutyFocus);
+    const lines=list.map(p=>{
+      const status=p.job?(ready(p)?'Ready to collect':workName(p)):p.hurtUntil>now()?'Recovering':'Available';
+      const action=chosen===p?'Unpin':'Locate';
+      return '<button type="button" class="dutyLine" data-miner="duty" data-person="'+p.id+'" aria-pressed="'+(chosen===p)+'"><i style="background-image:'+faceUrl(p)+'"></i><span><b>'+first(p)+'</b> · '+status+'<small>'+ROLES[p.role].name+' · '+dutyPlace(s,p)+'</small></span><strong>'+action+'</strong></button>';
+    }).join('');
+    tabs.insertAdjacentHTML('afterend',lines);
+    const drawn=new Set();
+    for(const p of chosen?[chosen]:list){
+      const i=p.pos;if(drawn.has(i))continue;drawn.add(i);
+      const shared=escortUnits(s).some(u=>u.pos===i)||s.sides.some(t=>t.pos===i&&airVisible(s,s.sides[0],t))||fieldPeople(s).some(q=>q.w.pos===i&&minerVisible(s,q.t,q.w));
+      const n=el('div','valleyMark dutyFace'+(shared?' sharedDuty':''),shared&&!chosen?'':'<b>'+first(p)+'</b>');
+      n.style.backgroundImage=faceUrl(p);
+      n.style.left=(BOARD[i].col+(shared?.83:.5))*100/11+'%';
+      n.style.top=(BOARD[i].row+(shared?.32:.5))*100/11+'%';
+      n.setAttribute('aria-hidden','true');boardEl.append(n);
+      const tile=boardEl.querySelector('.o2-sq[data-sq="'+i+'"]');
+      if(tile){tile.title+=' · '+p.name+' · '+(p.job?workName(p):dutyPlace(s,p));tile.setAttribute('aria-label',tile.title)}
+    }
+  }
   function workerPanel(s){
     if(!s.mission.powered||needFlight(s))return;
     const me=s.sides[0],readyNow=roundReady(s),p=crewFocus(s),crew=engineers(s),order=crewOrder(s);
@@ -39639,6 +39673,11 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   function crewClick(e){
     const b=e.target.closest('[data-miner]');if(!front||!b)return;
     const s=S.season,me=s.sides[0],p=engineers(s).find(v=>v.id===+b.dataset.person),a=b.dataset.miner;
+    if(a==='duty'){
+      const id=+b.dataset.person;dutyFocus=dutyFocus===id?null:id;renderFront();
+      if(dutyFocus!=null)boardEl.scrollIntoView({block:'nearest'});
+      return;
+    }
     if(a==='hireSquad'){openShop('hire');return}
     if(a==='unit'){const u=escortUnits(s).find(v=>unitKey(v)===b.dataset.uid);if(u)chooseUnit(s,u);return}
     if(a==='attach'&&p){linkHere(s,freeHere(s,p),p);return}
@@ -41306,6 +41345,12 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     }
 
     if(m.events?.length&&(ready||m.events.length>2))events='<details class="patrolLog"><summary>Last turn</summary>'+m.events.map(e=>'<div>'+String(e).replaceAll('&','&amp;').replaceAll('<','&lt;')+'</div>').join('')+'</details>';
+    if(m.powered&&s.radio?.phase==='done'&&!flight&&ready&&!engineers(s).length){
+      h='Recruit an engineer';
+      note='Hire an engineer at Mags’ shop. Give them a pickaxe and drag them to a mine.';
+      extra=s.radio.shield?'Panels installed. Your next lost scrap haul is protected.':'Explore the valley for salvage while you build your crew.';
+      actions+='<button data-miner="hireSquad">Hire crew</button>';
+    }
     if(m.powered&&radioAllowed(s)&&s.radio.phase!=='done'&&!flight){
       if(ready)extra=callText(s);
       if(['choice','waiting'].includes(s.radio.phase))actions+=mbtn('listen','Open radio',true);
@@ -41762,6 +41807,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     if(!crewFocus(s)&&s.mission.powered&&!needFlight(s)&&buddy(activeUnit(s)))crewChoice=activeUnit(s).workerId;
     patrolPanel(s);paintMiners(s);showSquads(s);workerPanel(s);
     prizePanel(s);if(pendingPrize(s)||sitePanel(s))return;
+    dutyPanel(s);
     if(s.mission.powered&&s.mission.ack) {
       const rows=s.sides.slice().sort((x,y)=>y.score-x.score).map(t=>'<div class="standing"><span style="color:'+army(t.id).color+'">'+army(t.id).name+(t===me?' · You':'')+'</span><b>'+t.score+' pts · '+(t===me?s.camp.scrap:t.scrap)+' scrap · '+(t===me?S.ingots:t.worker?.banked||0)+' ingots</b></div>').join('');
       (sideEl.querySelector('.fieldReport')||sideEl).insertAdjacentHTML('beforeend','<details class="standings"><summary>Faction standings</summary>'+rows+'</details>');
@@ -41769,6 +41815,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   }
   function leaveFront(){
     if(!front)return;
+    dutyFocus=null;
     boardEl.classList.remove('minerFocus','prizeBoard','sitePending');prizeMode='';prizeDrag=null;
     boardEl.querySelectorAll('.prizeTarget,.prizeFrom,.prizeHover').forEach(c=>c.classList.remove('prizeTarget','prizeFrom','prizeHover'));
     boardEl.querySelectorAll('.extraMilitia').forEach(n=>n.remove());
@@ -41821,6 +41868,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   }
   function workName(p){
     let j=p.job;
+    if(j.id==='scrap')return 'Gathering scrap';
     return ({dig:'Mining',search:'Scouting',patrol:'Patrolling',scrap:'Scrapping',haul:'Hauling',repair:'Repairing',scavenge:'Scavenging',escort:'Escorting',train:'Training'})[j.id]||JOBS[j.id]?.name||'Working';
   }
   function workIcon(p){
@@ -41841,7 +41889,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     let wear=d?Math.round((d.kind==='pick'?15:9)*(has(p,'steady')?.7:1)*(has(p,'clumsy')?2:1)*(1-gearStat(d.kind==='pick'?'pick':'drill',1))):0;
     let card='<section class="shift '+(done?'finished':'')+'" data-shift="'+p.id+'" data-begin="'+j.start+'">'+
       '<div class="shiftHead"><button class="shiftFace" data-work="'+(offer?'help':'bio')+'" aria-label="'+(offer?'Encourage ':'Journal: ')+p.name+'" style="--face:'+faceUrl(p)+';--pct:'+pct+'%"><i></i>'+workIcon(p)+'</button>'+
-      '<div class="shiftText"><span>'+workName(p)+' · '+(localEngineer(p)&&j.id==='dig'?(j.mineGrade||'Valley')+' mine '+coords(j.sq):squareInfo(j.sq).name)+'</span><strong>'+p.name+'</strong><div class="shiftTimer">'+(done?'Complete':remaining(j.end-now()))+'</div></div>'+
+      '<div class="shiftText"><span>'+workName(p)+' · '+(localEngineer(p)&&j.id==='dig'?(j.mineGrade||'Valley')+' mine '+coords(j.sq):S.season?.mission?.powered?dutyPlace(S.season,p):squareInfo(j.sq).name)+'</span><strong>'+p.name+'</strong><div class="shiftTimer">'+(done?'Complete':remaining(j.end-now()))+'</div></div>'+
       '<div class="shiftPct">'+Math.floor(pct)+'%</div></div>'+
       '<div class="shiftTrack"><i style="width:'+pct+'%"></i></div>'+
       (d?'<div class="shiftGear"><span>'+toolName(d)+' · <b class="'+(health<=20?'fragile':'')+'">'+health+'% condition</b></span><span>'+(localEngineer(p)?workerTotal(p):(d.kind==='pick'?2:3))+' base ingots'+extra+'</span></div>':'')+
@@ -41969,7 +42017,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     return tip('Your next turn is coming','Your crew can work while you’re away. Nobody takes a turn without you.','front','View valley');
   }
   function deskCrew(p,order){
-    if(p.job)return workCard(p)+(localEngineer(p)?deskButton('follow','View in valley',p):'');
+    if(p.job)return workCard(p)+(localEngineer(p)&&workerIsExposed(p)?deskButton('follow','View in valley',p):S.season?.mission?.powered&&!isYara(p)?deskButton('locate','Locate '+first(p)+' · '+dutyPlace(S.season,p),p):'');
     let role=ROLES[p.role].name,where=p.pos===S.season.sides[0].id?'At the outpost':localEngineer(p)&&gradeAt(S.season,p.pos)?gradeAt(S.season,p.pos).name+' mine '+coords(p.pos):squareInfo(p.pos).name;
     let job=p.hurtUntil>now()?'Injured · '+fmt(p.hurtUntil-now())+' to recover':where+' · Available';
     return '<div class="deskPerson"><button type="button" data-camp="bio" data-member="'+p.id+'" class="deskPhoto" aria-label="Read '+p.name+'’s journal" style="background-image:'+faceUrl(p)+'"></button><div><strong>'+p.name+'</strong><span>'+role+' · '+job+'</span><button class="readBio" data-camp="bio" data-member="'+p.id+'">Journal</button></div>'+
@@ -41996,6 +42044,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   }
   function deskAction(a,b){
     const p=byId(+b.dataset.member);
+    if(a==='locate'&&p){dutyFocus=p.id;flightPick=false;openFront();return true}
     if((a==='follow'||a==='inspect'||a==='mine')&&localEngineer(p)){openMiner(p);return true}
     if(a==='field'&&S.season?.mission.powered){
       const miner=engineers(S.season)[0];
