@@ -36314,6 +36314,42 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
  #saOp2 .vista button.siteTag{padding:6px;font-size:12px}
 }
 
+#saOp2 .raceTrack{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:11px 0;border-bottom:1px solid #4d5555;font:14px/1.35 system-ui}
+.raceTrack span,.raceTrack b{display:block}
+.raceTrack span{color:#ccd4dc}
+.raceTrack b{color:#f6cb83;font-size:16px}
+.raceTrack .mine b{color:#a2e6c3}.raceTrack .lost b{color:#f6ac94}
+#saOp2.front .missionBrief:has(.raceTrack) h2{margin-top:13px}
+#saOp2.front #o2Board .valleyMark.radioPin{background:#113e3c;border:2px solid #c7fff4;color:#adfff0;border-radius:50%;width:7%;aspect-ratio:1;padding:.8cqw;z-index:5}
+#saOp2.front #o2Board .valleyMark.radioPin b{background:#a9ead9;top:90%}
+#saOp2 #campRoom button.radioLine{display:flex;align-items:center;text-align:left;justify-content:space-between;width:100%;padding:12px 15px;border:1px solid #708a83;background:#182c2b;color:#ffedc4;gap:12px;cursor:pointer;font:16px system-ui}
+.radioLine strong{flex:1}
+.radioLine span{color:#9bdac8}
+.radioLine b{font-size:21px}
+.callRoom{display:grid;place-items:center;min-height:100%;padding:30px 4%;background:linear-gradient(90deg,#091215f7,#081115c4),var(--fort) center/cover;color:#f5e9ca;font:16px/1.45 system-ui;box-sizing:border-box}
+.callBody{width:min(100%,870px)}
+#saOp2 #campRoom .callRoom h1{font:700 clamp(32px,4vw,48px)/1.1 Georgia,serif;letter-spacing:0;margin:0;color:#ffedcd}
+#saOp2 #campRoom .callRoom p{font:17px/1.45 system-ui;margin:13px 0;color:#dbe3e3;max-width:66ch}
+.callChoices{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:24px 0 8px}
+.callChoices section{padding:22px;background:#0e1a20ed;border:1px solid #6c7b7a;display:flex;flex-direction:column}
+.callChoices h2{font:700 27px Georgia,serif;color:#ffdc95;margin:0}
+#campRoom .callChoices small{display:block;color:#efc7a4;letter-spacing:0;text-transform:none;font:15px/1.45 system-ui;margin-top:auto}
+#saOp2 .callRoom button{padding:12px 20px;cursor:pointer;border-radius:4px;font:650 16px/1.25 system-ui;background:#f2c274;border:1px solid #f6d692;color:#201809;margin-top:16px}
+#saOp2 .callRoom button[data-camp=radioBack]{background:#14232a;border-color:#687974;color:#fff0ce;display:block}
+#saOp2 .callRoom button:hover,#saOp2 button.radioLine:hover{filter:brightness(1.15)}
+#saOp2 .callRoom button:focus-visible,#saOp2 button.radioLine:focus-visible{outline:3px solid #fff9d0;outline-offset:3px}
+@media(max-width:740px){
+.callChoices{grid-template-columns:1fr;gap:12px;margin-top:14px}
+.callChoices section{padding:14px}
+.callChoices h2{font-size:22px}
+#saOp2 #campRoom .callRoom p{font-size:15px;margin:7px 0}
+.callRoom{padding:20px 4%}
+#saOp2 .callRoom button{margin-top:10px}
+#saOp2 .raceTrack{padding:6px 0;font-size:13px}
+.raceTrack b{font-size:14px}
+#saOp2.front .missionBrief:has(.raceTrack) h2{margin-top:6px}
+}
+
 </style>
 <script>
 (function(){
@@ -36412,6 +36448,8 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
   }
   function castById(id){ return CAST.filter(function(c){return c.id===id;})[0]; }
   function castFree(role){ var used=S.castUsed||[];
+    const call=S.season?.radio;
+    if(call?.worker?.id&&call.choice==='family'&&call.phase!=='done')used=used.concat(call.worker.id);
     const h=S.season?.sides[0]?.helper;
     if(h&&!S.season.mission?.winner&&contracts[h])used=used.concat(contracts[h].id); return CAST.filter(function(c){ return c.id!=="yara" && c.role===role && used.indexOf(c.id)<0 && (S.atHatch||[]).indexOf(c.id)<0; }); }
   function faceUrl(p){ return "url(leaders/"+(p&&p.face?p.face:"s/drifter")+".webp)"; }
@@ -36659,7 +36697,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     let s=S.season,other=slotList().filter(r=>slotKey(r.n)!==KEY);
     let label=q=>q.season?army(q.season.sides[0].id).name+' · '+q.season.round+' turns played':'Shelter · '+q.people.length+' crew';
     let old=other.length?'<details><summary>Other saved games</summary>'+other.reverse().map(({n,q})=>'<button data-camp="slot" data-n="'+n+'">Game '+(n+1)+' · '+label(q)+'</button>').join('')+'</details>':'';
-    room.innerHTML='<section class="campHero threshold"><div><h1>Beyond the hatch</h1><p>Your shelter has gone dark. Find the hidden scrapyard and bring home the parts to restore power.</p><nav>'+
+    room.innerHTML='<section class="campHero threshold"><div><h1>Beyond the hatch</h1><p>Your shelter has gone dark. Race the other factions to the hidden scrapyard and bring the parts home.</p><nav>'+
       (s?'<button class="mainPath" data-camp="continue">Continue <span>'+label(S)+'</span></button>':'')+
       '<button class="'+(s?'':'mainPath')+'" data-camp="season">'+(!s&&S.people.length?'Set up your valley':'New Game')+'</button>'+old+
       '<button data-camp="saves">Save &amp; restore</button></nav></div></section>';
@@ -36669,13 +36707,13 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     let title=pilot?(airRelief()?'Your duty pilot':'Yara Sato'):bases[me.id][0];
     let image=pilot?airFace():unitPhoto(me.id);
     let copy=pilot?(airRelief()?'“I fly the drone from here. You tell me where to look.”':'“I flew news drones before the Collapse. Give me a bed and a hot meal and I’ll show you what’s out there.”'):'“'+bases[me.id][2]+'”';
-    let task=pilot?airName()+' stays at the outpost. Drag your squad into the fog to explore. You have two single-use drones. Save them for ground you don’t want to cross blind.':'Your gold portrait leads the militia. Find the hidden scrapyard in the southern valley and bring the parts back to restore power.';
+    let task=pilot?airName()+' stays at the outpost. Drag your squad into the fog to explore. You have two single-use drones. Save them for ground you don’t want to cross blind.':'Race south. Hold the hidden scrapyard first for 50 credits. Bring the parts home first for another 100 credits and an ingot. Staying home earns nothing.';
     room.innerHTML='<section class="campHero threshold briefing"><div><div class="speaker"><img src="'+image+'" alt=""><div><h1>'+title+'</h1><span>'+(pilot?'Drone pilot · Based at the outpost':army(me.id).name+' · Your squad')+'</span></div></div><p>'+copy+'</p><p>'+task+'</p>'+
      (!pilot?'<details><summary>Who are my rivals?</summary><p>'+rivals.join(', ')+'. These rival factions move when you do, never while you’re away.</p></details>':'')+
      '<nav><button class="mainPath" data-camp="'+(pilot?'patrol':'meet')+'">'+(pilot?(!s.mission.hired?'Choose a helper':'Open the valley map'):'Meet '+airName())+'</button><button data-camp="'+(pilot?'orders':'menu')+'">'+(pilot?'Back to patrol briefing':'Main menu')+'</button></nav></div></section>';
   }
   function openPage(a,b){
-    if(chooseContract(a,b))return true;
+    if(chooseContract(a,b)||handleRadio(a,S.season))return true;
     if(a==='patrol'&&!S.season.mission.hired){S.season.intro='hire';save();campSwitch(false);return true}
     if(a==='resumeCamp'){campDesk=false;campSpot='';S.season.mission.ack=true;save();campSwitch(false);return true}
     if(a==='saves'){saveCodeModal();return true}
@@ -37439,10 +37477,10 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       </div>
       <h4>Rival factions</h4>
       <div class="ssRivals" role="group" aria-label="AI rivals">${[1,2,3,4,5].map(n=>option("rivals",n,n)).join("")}</div>
-      <h4>Wait between turns</h4>
+      <h4>Wait between turns after power returns</h4>
       <div class="ssPace" role="group" aria-label="Time per round">${[[1,"Fast","1 minute"],[720,"Relaxed","12 hours"],[1440,"Eternal","24 hours"]].map(([n,title,time])=>option("pace",n,title+"<small>"+time+"</small>")).join("")}</div>
-      <p>Rivals move only when you do. There’s no penalty for missing a day.</p>
-      <p>${S.season?'Your current game stays in Other saved games.':'Fast starts with up to 10 untimed patrol turns, then a minute between turns.'}</p>
+      <p>The scrapyard race has no timer. Rivals move only when you do.</p>
+      <p>${S.season?'Your current game stays in Other saved games.':'Your chosen pace starts after you repair the generator.'}</p>
       <footer><button type="button" data-m="close">Back</button><button type="button" class="ssStart">Enter outpost</button></footer>
     </section>`);
     const panel=host.querySelector(".seasonSetup");
@@ -37540,19 +37578,21 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     if(c.parts||c.power||me.pos!==me.id)return false;
     c.parts=true;c.scrap+=10;
     me.delivered=true;m.winner=me.id;m.powered=false;m.guard=null;
-    m.events.unshift('Parts delivered with 10 scrap. Repair the generator at the outpost. +100 credits and one ingot.');
+    m.events.unshift(m.race.firstHome===me.id?'First home! +100 credits and 1 ingot.':'Parts delivered. Repair the generator at the outpost.');
     return true;
   }
   function settleAP(s,t,steps){
     // Spend the temporary points first; any unused ration bonus expires
     // before the normal 30-point refill, even on a hold order.
     const bonus=t===s.sides[0]?s.camp.boost:0;
-    return Math.min(100,Math.max(0,t.ap-Math.max(steps*10,bonus))+30);
+    return Math.min(100,Math.max(0,t.ap-Math.max(steps*10,bonus))+30+radioRecovery(s,t));
   }
   function settleRound(s){
     const c=s.camp,m=s.mission,me=s.sides[0];
     if(s.round<=c.lastRound)return;
     c.lastRound=s.round;c.boost=0;
+    const order=m.moves.find(q=>q.id===me.id);
+    if(c.farm&&order?.path.length===1&&order.path[0]===me.id)c.harvest++;
     if(c.farm&&s.round>=c.harvest){
       const food=c.farm*10;
       c.food+=food;c.harvest=s.round+3;
@@ -37560,6 +37600,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     }
     const move=m.moves.find(q=>q.id===me.id);
     if(move?.retreat!=null&&c.cargo){
+      if(radioProtect(s))return;
       const sq=move.path.at(-1);
       let plot=c.plots.find(p=>p.sq===sq);
       if(!plot){plot={sq,ready:null,stash:0};c.plots.push(plot)}
@@ -37617,7 +37658,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     const c=s.camp,m=s.mission,me=s.sides[0];
     let message;
     if(key==='repair'){
-      c.scrap-=10;c.parts=false;c.power=m.powered=true;m.ack=false;
+      c.scrap-=10;c.parts=false;c.power=m.powered=true;m.ack=false;m.pause=false;s.next=0;radioInit(s);
       message='Generator repaired. The lights are on and the radio is live.';
     }else if(key==='feed'){
       c.food-=10;c.boost=20;me.ap=Math.min(120,me.ap+20);
@@ -37692,7 +37733,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       if(!c.power){key='repair';label='Repair · 10 scrap'}
     }else if(spot==='farm'){
       title=c.farm?'Farm · Level '+c.farm:'Plant the farm';
-      copy=c.farm?'Next harvest: '+(10*c.farm)+' food in '+rem+' valley turn'+(rem===1?'':'s')+'. '+(c.farm===1?'Upgrade to double each harvest.':'Your crew tends the beds automatically.'):'Grow 10 food every three valley turns. Cook it in the kitchen to give your squad more movement.';
+      copy=c.farm?'Next harvest: '+(10*c.farm)+' food in '+rem+' valley turn'+(rem===1?'':'s')+'. '+(c.farm===1?'Upgrade to double each harvest.':'Your crew tends the beds automatically.'):'Grow 10 food every three patrol turns. Waiting at home doesn’t count. Cook it in the kitchen to give your squad more movement.';
       if(c.farm<2){key='farm';label=c.farm?'Upgrade · 20 scrap':'Build farm · 10 scrap'}
     }else if(spot==='workshop'){
       title=c.workshop?'Cargo cart ready':'Build a cargo cart';
@@ -37721,7 +37762,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     const advice=c.cargo?'You’ve got '+c.cargo+' scrap in the field. Drag your squad onto HOME to unload it.':
       c.parts?'We’ve set aside 10 scrap for the generator. Once it’s running, I can get the radio back on.':
       !c.farm&&c.scrap>=10?'We’ve got enough scrap to plant the first beds. Pick Farm to get us growing.':
-      !c.farm&&s.round===0?'See the crate just below HOME in the valley? Pick it up and come straight back. That’s enough scrap for a farm.':
+      !c.farm&&s.round===0?'Race south for the scrapyard. Pick up scrap on the way, but don’t let a rival beat you to the parts.':
       !c.farm?'Bring home 10 scrap from the valley and we can start growing food. Empty crates refill after four turns.':
       c.food>=10&&!c.boost?'There’s food ready in the kitchen. A hot meal gives the squad 20 more movement points.':
       !c.workshop?'I can turn 20 scrap into a cart at the workshop. That’ll double what the squad can bring back.':
@@ -37738,13 +37779,14 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       layer('powerLines',c.power)+layer('cropRows',c.farm)+layer('extraRows',c.farm===2)+layer('cargoCart',c.workshop)+layer('cooking',c.boost)+
       '</div>'+
       Object.keys(campPlaces).map(pin).join('')+'</div>'+
-      '<section class="campDetail" aria-live="polite"><div class="campWords"><h2>'+title+'</h2><p>'+copy+'</p>'+
+      callButton(s)+'<section class="campDetail" aria-live="polite"><div class="campWords"><h2>'+title+'</h2><p>'+copy+'</p>'+
       (campNotice?'<span class="campNotice">'+campNotice+'</span>':'')+'</div><div class="buildAction">'+go+'</div></section>'+
       '<div class="homeFoot"><i aria-hidden="true"></i><div><strong>Quartermaster</strong><span>'+advice+'</span></div></div></div>';
   }
   function campInteract(b){
     const a=b.dataset.camp, place=b.dataset.place,key=b.dataset.build,s=S.season;
     if(!s?.camp)return false;
+    if(radioOpen&&a==='desk')radioOpen=false;
     if(a==='portFly'){
       if(!roundReady(s)||!s.sides[0].air.stock||s.flew)return true;
       openFront();fogActions(s,'launchFlight');return true;
@@ -37781,6 +37823,252 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     const c=s.camp;
     const text=c.cargo?'Move onto HOME to unload.':s.camp.plots.some(p=>settleCache(s,p.sq))?'Land on a crate to collect scrap.':'Explore to find scrap crates.';
     return '<div class="fieldCargo"><strong>Scrap '+c.cargo+'/'+c.capacity+'</strong><span>'+text+'</span></div>';
+  }
+
+  // Race honours are permanent. Recovering lost parts cannot pay a second prize.
+  function raceInit(s){
+    const m=s.mission;
+    if(m.race)return;
+    const past=s.sides.filter(t=>t.delivered),home=past[0]?.id||null;
+    const holder=s.sides.find(t=>t.pos===m.yard);
+    m.race={firstYard:home||m.loading||m.carrier||holder?.id||null,firstHome:home,yardTurn:null,homeTurn:null,legacy:!!(s.round&&past.length)};
+    if(home&&!m.winner){
+      if(m.carrier&&m.carrier!==s.sides[0].id){m.carrier=null;m.loaded=false;m.drop=m.yard}
+      if(m.loading!==s.sides[0].id)m.loading=null;
+    }
+    if(!m.powered){s.next=0;if(s.round&&!s.flew&&!s.camp.parts)m.pause=true}
+  }
+  function contestYard(s){
+    const m=s.mission,r=m.race,me=s.sides[0];
+    if(r.firstYard)return;
+    const leader=s.sides.find(t=>t.pos===m.yard);
+    if(!leader)return;
+    r.firstYard=leader.id;r.yardTurn=s.round;
+    m.events.unshift(leader===me?'You secured the yard first. +50 credits.':army(leader.id).name+' secured the yard. The return race is still open.');
+  }
+  function raceAward(s,t,won,salvage){
+    const m=s.mission,r=m.race;
+    const yard=r.firstYard===t.id&&r.yardTurn===s.round?50:0;
+    const home=r.firstHome===t.id&&r.homeTurn===s.round?100:0;
+    const flags=m.powered&&t.pos!==t.id?s.sites.filter(i=>s.claims[i]?.id===t.id).length*10:0;
+    const clear=t===s.sides[0]?salvage:0;
+    return yard+home+flags+clear;
+  }
+  function raceTrack(s){
+    let m=s.mission,r=m.race,me=s.sides[0];
+    const who=id=>id===me.id?'You':army(id)?.name||'Rival';
+    function row(title,id,amount){
+      return '<div class="'+(!id?'available':id===me.id?'mine':'lost')+'"><span>'+title+'</span><b>'+(id?who(id):amount+' credits'+(amount===100?' + 1 ingot':''))+'</b></div>';
+    }
+    return '<div class="raceTrack" aria-label="Scrapyard race">'+row('First at yard',r.firstYard,50)+row('First home',r.firstHome,100)+'</div>';
+  }
+  function raceHeadline(s){
+    const r=s.mission.race,me=s.sides[0];
+    if(r.firstHome)return r.firstHome===me.id?'You won the race':army(r.firstHome).name+' won the race';
+    if(r.firstYard)return 'Race home';
+    return 'Scrapyard race';
+  }
+  function raceMessage(s){
+    const m=s.mission,r=m.race,me=s.sides[0];
+    if(s.camp.parts){
+      if(r.legacy)return 'Your parts are ready. Repair the generator at the outpost.';
+      return (r.firstYard===me.id?'Yard: +50 credits. ':'')+(r.firstHome===me.id?'First home: +100 credits and 1 ingot.':'The first delivery prize is gone. Your parts still restore power.');
+    }
+    if(r.firstHome)return 'Bring back your own parts to power the outpost. No delivery prize remains.';
+    if(m.carrier===me.id)return 'Get to HOME before a rival takes the parts. First delivery earns 100 credits and 1 ingot.';
+    if(m.loading===me.id)return 'Hold the yard for one turn to load. First delivery wins 100 credits and 1 ingot.';
+    if(m.carrier)return army(m.carrier).name+' has the parts. Intercept the carrier before it gets home.';
+    if(m.loading)return army(m.loading).name+' is loading. Contest the yard or block the route home.';
+    if(me.air.seen.includes(m.yard))return fogNote(s);
+    return me.air.stock&&!s.flew?'You can use a drone to scan south and still move this turn. Reach the yard first to earn 50 credits.':'Search the southern fog. You need to hold the yard, not just spot it.';
+  }
+  let radioOpen=false;
+  function radioAllowed(s){return !!(s?.mission?.powered&&s.radio&&!canOpenHatch())}
+  function callTitle(s){
+    const r=s.radio;
+    if(!r)return 'Outpost radio';
+    if(r.phase==='choice')return 'Two incoming calls';
+    if(r.phase==='waiting')return 'The family is safe';
+    if(r.phase==='return')return r.choice==='family'?'Escort the family home':'Bring the panels home';
+    if(r.phase==='outbound')return r.choice==='family'?'Reach the family':'Meet the convoy';
+    return r.shield?'Cargo protection ready':'Radio mission complete';
+  }
+  function callText(s){
+    const r=s.radio;
+    if(!r)return '';
+    if(r.phase==='choice')return 'Choose a family rescue or a shipment of wall panels. Neither offer expires while you’re away.';
+    if(r.phase==='waiting')return 'Share 10 food to welcome a new worker. The family can wait safely at the outpost.';
+    if(r.phase==='return')return 'Move onto HOME to finish. If you lose a clash, return to the radio marker to try again.';
+    if(r.phase==='outbound')return 'Move onto the radio marker at '+coords(radioGoal(s))+', then return to HOME.';
+    if(r.shield)return 'If you lose a clash carrying scrap, your next haul goes straight to storage. One use.';
+    return r.choice==='family'?'The family has shelter and a new worker has joined your crew.':'The wall panels protected your haul. Your scrap is safe at the outpost.';
+  }
+  function callButton(s){
+    if(!radioAllowed(s)||s.radio.phase==='done'&&!s.radio.shield)return '';
+    return '<button class="radioLine" data-camp="radio"><span>Radio</span><strong>'+callTitle(s)+'</strong><b>›</b></button>';
+  }
+  function callRoom(room,s){
+    const r=s.radio;
+    let who=army(r.rival)?.name||'A rival';
+    let content='';
+    if(r.phase==='choice'){
+      content='<p>There’s time for one trip. '+who+' takes the other call as soon as you commit.</p>'+
+      '<div class="callChoices"><section><h2>Stranded family</h2><p>“We’re together. We just need a safe road out.”</p><p>Escort them home from '+coords(r.family)+'. Give them 10 food to welcome a new worker.</p><small>'+who+' gets +1 on its next clash.</small>'+deskButton('family','Rescue the family')+'</section>'+
+      '<section><h2>Salvage convoy</h2><p>“We’ve got spare wall panels. Can you collect?”</p><p>Fetch the panels from '+coords(r.panels)+'. Protect one load of scrap if you lose a clash.</p><small>'+who+' recovers 10 more movement points a turn.</small>'+deskButton('panels','Collect the panels')+'</section></div>';
+    }else{
+      content='<p>'+callText(s)+'</p>';
+      if(r.phase==='waiting')content+='<p>Food in storage: '+s.camp.food+'</p>'+(s.camp.food>=10?deskButton('welcome','Share 10 food',null,true):deskButton('garden','Visit the farm'));
+      else if(r.phase==='done')content+=deskButton('desk','Crew &amp; shop');
+      else content+=deskButton('front','Open valley map',null,true);
+    }
+    room.innerHTML='<section class="callRoom"><div class="callBody"><h1>'+callTitle(s)+'</h1>'+content+deskButton('radioBack',r.phase==='choice'?'Decide later':'Back to outpost')+'</div></section>';
+  }
+  function handleRadio(a,s){
+    if(!radioAllowed(s))return false;
+    if(a==='radio'){radioOpen=true;campDesk=false;campSwitch(false);return true}
+    if(a==='radioBack'||a==='garden'){
+      radioOpen=false;campDesk=false;campSpot=a==='garden'?'farm':'';campSwitch(false);return true;
+    }
+    if(a==='family'||a==='panels'||a==='welcome'){
+      const result=a==='welcome'?radioJoin(s):radioChoose(s,a);
+      if(!result.ok){toast(result.message);return true}
+      log(result.message);save();radioOpen=false;campDesk=false;
+      if(a==='welcome'){campDesk=true;campSwitch(false);toast(result.message)}else openFront();
+      return true;
+    }
+    if(a==='desk'||a==='front')radioOpen=false;
+    return false;
+  }
+  function callPin(s){
+    const i=radioGoal(s);
+    if(!airSquare(i)||s.radio?.phase!=='outbound')return;
+    const pin=el('div','valleyMark radioPin','<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="16" cy="12" r="2"/><path d="M11 18Q5 12 11 6M21 18Q27 12 21 6M7 22Q-3 12 7 2M25 22Q35 12 25 2M16 14L10 29M16 14L22 29M12 24H20"/></svg><b>'+coords(i)+'</b>');
+    pin.style.left=(BOARD[i].col+.5)*100/11+'%';pin.style.top=(BOARD[i].row+.5)*100/11+'%';boardEl.append(pin);
+  }
+
+  // Radio calls are saved once. Opening the panel, reading a call and
+  // reloading never advance a trip, spend food or award the rival anything.
+  function radioWorker(){
+    const known=[...(S.people||[]),...(S.memorials||[])];
+    const unavailable=new Set(['bram','cole','yara',...(S.castUsed||[]),...(S.atHatch||[])]);
+    const free=(id,name)=>!unavailable.has(id)&&!known.some(p=>p.castId===id||p.name===name);
+    for(const id of ['tomas','rhea','kira','viktor','ines','sana']){
+      const p=castById(id);
+      if(p&&free(id,p.name))return {id,name:p.name,role:p.role,face:p.face};
+    }
+    // A veteran save can already have met every named worker in the cast.
+    let n=1;
+    while(!free('radio'+n,'Nell Hart'+(n===1?'':' '+n)))n++;
+    return {id:'radio'+n,name:'Nell Hart'+(n===1?'':' '+n),role:'engineer',face:'s/drifter'};
+  }
+  function radioInit(s){
+    if(!s?.mission?.powered)return null;
+    if(s.radio)return s.radio;
+    const me=s.sides[0],home=me.id;
+    const routes=patrolRoutes(s,me,home),seen=new Set(me.air.seen);
+    // Prefer two different known routes, not disconnected drone islands.
+    // The three clear tiles directly below a base are always a fallback.
+    const choices=[];
+    for(const [i,d] of routes.steps){
+      if(!seen.has(i)||!d||d>6||i<=6||i===s.mission.yard||missionHazard(s,i))continue;
+      const {row,col}=BOARD[i];
+      if(row<1)continue;
+      let cost=Math.abs(d-4)*3+(d>4?4:0);
+      if(s.sites.includes(i)||s.camp.plots.some(p=>p.sq===i))cost+=10;
+      if(s.sides.some(t=>t.pos===i))cost+=15;
+      if([5,7,9].includes(row)||row===2&&col>=6)cost+=9;
+      if(d!==distance(home,i))cost+=12;
+      choices.push({i,cost});
+    }
+    if(choices.length<2)return null;
+    choices.sort((a,b)=>a.cost-b.cost||a.i-b.i);
+    const family=choices.shift().i;
+    const score=q=>q.cost-2*Math.min(distance(q.i,family),4);
+    choices.sort((a,b)=>score(a)-score(b)||a.i-b.i);
+    return s.radio={choice:null,family,panels:choices[0].i,rival:s.sides[1].id,
+      phase:'choice',worker:radioWorker(),shield:false,rivalBenefit:null,rivalSpent:false,lastRound:s.round};
+  }
+  function radioChoose(s,key){
+    const r=s?.radio;
+    if(!s?.mission?.powered||!r||r.choice||r.phase!=='choice'||!['family','panels'].includes(key))
+      return {ok:false,message:'That call is unavailable.'};
+    if(canOpenHatch())return {ok:false,message:'Choose your first crew member at the hatch first.'};
+    r.choice=key;r.phase='outbound';r.lastRound=s.round;
+    r.rivalBenefit=key==='family'?'panels':'family';
+    return {ok:true,message:(key==='family'?'Escort the family':'Collect the wall panels')+' at '+coords(r[key])+'. '+
+      army(r.rival).name+(key==='family'?' gets +1 in its next clash.':' recovers 10 more movement points per turn.')};
+  }
+  function radioGoal(s){
+    const r=s?.radio;
+    if(!s?.mission?.powered||!r?.choice)return null;
+    return r.phase==='return'?s.sides[0].id:r.phase==='outbound'?r[r.choice]:null;
+  }
+  function radioRecovery(s,t){
+    const r=s.radio;
+    return r?.rivalBenefit==='family'&&r.rival===t.id?10:0;
+  }
+  function radioBonus(s,id){
+    const r=s.radio;
+    return r?.rivalBenefit==='panels'&&r.rival===id&&!r.rivalSpent?1:0;
+  }
+  function radioProtect(s){
+    const r=s.radio,c=s.camp;
+    if(!r?.shield||!c.cargo)return false;
+    r.shield=false;
+    s.mission.events.unshift('Wall panels saved '+c.cargo+' scrap. It is safe at the outpost.');
+    c.scrap+=c.cargo;c.cargo=0;
+    return true;
+  }
+  function radioRound(s){
+    const r=s.radio,m=s.mission,me=s.sides[0];
+    if(!m.powered||!r?.choice||s.round<=r.lastRound)return;
+    r.lastRound=s.round;
+    if(radioBonus(s,r.rival)&&m.battles.some(b=>b.winner===r.rival||b.losers.includes(r.rival))){
+      r.rivalSpent=true;
+      m.events.push(army(r.rival).name+' used the convoy panels for +1 in a clash.');
+    }
+    if(r.phase!=='outbound'&&r.phase!=='return')return;
+    const move=m.moves.find(q=>q.id===me.id);
+    if(!move)return;
+    const family=r.choice==='family';
+    if(move.retreat!=null){
+      if(r.phase==='return'){
+        r.phase='outbound';
+        m.events.unshift((family?'The family took shelter again':'The panels were left behind')+
+          '. Return to '+coords(r[r.choice])+' to try again.');
+      }
+      return;
+    }
+    if(me.pos!==radioGoal(s)||move.path.at(-1)!==me.pos)return;
+    if(r.phase==='outbound'){
+      r.phase='return';
+      m.events.unshift((family?'Family located. Escort them':'Wall panels collected. Bring them')+' back to your base.');
+      return;
+    }
+    if(family){
+      r.phase='waiting';
+      m.events.unshift('Family safe at the outpost. Spend 10 food to welcome '+r.worker.name+' when ready.');
+    }else{
+      r.phase='done';r.shield=true;
+      m.events.unshift('Wall panels installed. Your next defeated scrap haul is protected.');
+    }
+  }
+  function radioJoin(s){
+    const r=s?.radio;
+    if(!s?.mission?.powered||r?.choice!=='family'||r.phase!=='waiting')
+      return {ok:false,message:'No rescued family is waiting.'};
+    if(canOpenHatch())return {ok:false,message:'Choose your first crew member at the hatch first.'};
+    if(!(s.camp.food>=10))return {ok:false,message:'The family is safe. Bring 10 food when you can.'};
+    // Recheck against restored memorials and hires made during the trip.
+    const worker=radioWorker();
+    const person=newPerson(worker.role,false,worker.id);
+    if(!castById(worker.id)){
+      person.name=worker.name;person.face=worker.face;
+      person.story='The family crossed the valley together after the radio call.';
+    }
+    r.worker=worker;r.phase='done';r.personId=person.id;
+    S.people.push(person);s.camp.food-=10;
+    return {ok:true,message:person.name+' joined the crew. The family shared 10 food.',personId:person.id};
   }
 
   function missionInit(s){
@@ -37841,9 +38129,13 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     return row>=6&&row<=9&&col>=1&&col<=9;
   }
   function searchLane(t){return [0,1,3,4,6,7,9][t.id]}
+  // Once the prize is claimed, rivals contest territory, not replacement parts.
+  function onFlags(s,t){
+    return t.delivered||s.mission.winner||(s.mission.race?.firstHome&&t!==s.sides[0]);
+  }
   function missionObjective(s,t){
     const m=s.mission;
-    if(m.winner||t.delivered)return null;
+    if(onFlags(s,t))return null;
     if(m.carrier===t.id)return t.id;
     if(m.carrier){
       const convoy=s.sides.find(q=>q.id===m.carrier);
@@ -37868,7 +38160,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     return sq;
   }
   function missionFlight(s,t){
-    if(!(t.air.stock>0)||s.mission.winner||t.delivered||missionObjective(s,t)!=null)return null;
+    if(!(t.air.stock>0)||onFlags(s,t)||missionObjective(s,t)!=null)return null;
     // Save the second sweep until the squad can act on its report.
     if(t.air.stock===1&&BOARD[t.pos].row<3&&s.round-s.mission.start<3)return null;
     const sq=missionScan(s,t);
@@ -37876,7 +38168,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
   }
   function missionStep(s,t,goal){
     const m=s.mission,hint=t===s.sides[0],stride=missionStride(s,t);
-    const flags=!!(t.delivered||m.winner),carrying=m.carrier===t.id;
+    const flags=!!onFlags(s,t),carrying=m.carrier===t.id;
     if(!stride||t.pos===goal&&!flags)return t.pos;
     const seen=new Set(t.air.seen),routes=patrolRoutes(s,t),lane=searchLane(t);
     const visible=s.sides.filter(q=>q!==t&&airVisible(s,t,q));
@@ -37958,7 +38250,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     const m=s.mission;
     for(const t of s.sides.slice(1)){
       let goal=missionObjective(s,t);
-      if(!t.delivered&&!m.winner&&m.carrier&&m.carrier!==t.id){
+      if(!onFlags(s,t)&&m.carrier&&m.carrier!==t.id){
         const convoy=s.sides.find(q=>q.id===m.carrier);
         if(convoy&&airVisible(s,t,convoy)){
           // Intercept a plausible landing, never read the pending order.
@@ -38062,8 +38354,8 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     let active=ids.slice();
     while(active.length>1){
       const rolls=active.map(id=>{
-        const die=missionDie(),bonus=!m.winner&&s.sides.find(q=>q.id===id)?.helper==='guard'?1:0;
-        return {id,die,bonus,total:die+bonus};
+        const die=missionDie(),bonus=!m.winner&&s.sides.find(q=>q.id===id)?.helper==='guard'?1:radioBonus(s,id);
+        return {id,die,bonus,total:die+bonus,panel:!!radioBonus(s,id)};
       });
       rounds.push(rolls);
       const high=Math.max(...rolls.map(r=>r.total));
@@ -38120,7 +38412,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     const m=s.mission,[me]=s.sides,previous=m.loading;
     m.loading=null;
     if(m.winner||m.carrier||intercepted||m.battles.some(b=>b.dropped))return;
-    const k=s.sides.findIndex(q=>!q.delivered&&q.pos===m.drop&&q.air.seen.includes(m.drop));
+    const k=s.sides.findIndex(q=>!onFlags(s,q)&&q.pos===m.drop&&q.air.seen.includes(m.drop));
     if(k<0||(m.guard===m.drop&&k!==0))return;
     const t=s.sides[k],name=t===me?'Your squad':army(t.id).name;
     const visible=t===me||airVisible(s,me,t);
@@ -38174,7 +38466,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       t.air.seen=[...seen];
       const move={id:t.id,path:[from,...path]};
       // A retired convoy cannot camp on the parts, even with an old order.
-      if(k&&t.delivered&&!m.winner&&(t.pos===m.yard||t.pos===m.drop)){
+      if(k&&onFlags(s,t)&&!m.winner&&(t.pos===m.yard||t.pos===m.drop)){
         move.retreat=t.id;t.pos=t.id;
       }
       (dest[t.pos]??=[]).push(t.id);
@@ -38189,15 +38481,19 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       if(move.path.length>1&&move.retreat==null&&t.pos===move.path.at(-1))
         t.air.seen=[...new Set([...t.air.seen,...airArea(t.pos)])];
     }
-    missionLoad(s,orders,intercepted);
+    contestYard(s);missionLoad(s,orders,intercepted);
     const courier=s.sides.find(t=>t.id===m.carrier&&t.pos===t.id);
     if(courier){
       won=courier.id;courier.delivered=true;m.carrier=null;m.loading=null;
+      if(!m.race.firstHome){
+        m.race.firstHome=won;m.race.homeTurn=s.round;
+        if(courier!==me)m.events.unshift(army(won).name+' won the return race. The next set is yours to collect.');
+      }
       if(courier===me){
-        if(settleDelivery(s))S.ingots++;
+        if(settleDelivery(s)&&m.race.firstHome===me.id)S.ingots++;
       }else{
         m.drop=m.yard;m.loaded=false;
-        m.events.push(army(won).name+' delivered parts. Another set is available at the scrapyard.');
+        if(m.race.homeTurn!==s.round)m.events.push(army(won).name+' delivered parts. Another set is available at the scrapyard.');
       }
     }
     for(const i of s.sites){
@@ -38206,18 +38502,13 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       else if(s.round-(s.claims[i]?.round||0)>=2)delete s.claims[i];
     }
     for(const t of s.sides){
-      const found=!t.yardReward&&t.air.seen.includes(m.yard)&&(!m.winner||won===me.id);
-      if(found){
-        t.yardReward=true;
-        if(t===me)m.events.unshift('Scrapyard discovered at '+coords(m.yard)+'. +20 credits.');
-      }
-      const held=s.sites.filter(i=>s.claims[i]?.id===t.id).length;
-      const earned=20+10*held+(won===t.id?100:0)+(t===me?salvage:0)+(found?20:0);
+      if(!t.yardReward&&t.air.seen.includes(m.yard)){t.yardReward=true;if(t===me)m.events.push("Scrapyard spotted at "+coords(m.yard)+".")}
+      const earned=raceAward(s,t,won,salvage);
       t.score+=earned;if(t===me)S.credits+=earned;
       const battle=m.battles.find(b=>b.winner===t.id||b.losers.includes(t.id));
       result.push({id:t.id,pos:t.pos,earned,tie:false,battle:battle?.sq??null,retreated:!!battle&&battle.winner!==t.id});
     }
-    settleRound(s);
+    settleRound(s);radioRound(s);
     if(s.round>=m.guardUntil)m.guard=null;
     if(!m.events.length&&!m.winner){
       const rival=s.sides.slice(1).find((q,k)=>m.moves[k+1].path.length>1&&airVisible(s,me,q));
@@ -38347,7 +38638,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       let top=scores.filter(r=>r.total===max);
       let title=round?'Tiebreak '+round:'Clash at '+coords(b.sq);
       let head=rolling?'Rolling…':round?'Only tied squads roll again.':'Highest roll holds the square.';
-      let body=rolling?'':scores.some(r=>r.bonus)?'Each guard adds 1 to their squad’s roll.':'The losing side returns home.';
+      let body=rolling?'':scores.some(r=>r.panel)?'Wall panels add 1 to the rival’s roll.':scores.some(r=>r.bonus)?'Each guard adds 1 to their squad’s roll.':'The losing side returns home.';
       if(landed){
         if(!final){
           head='Tied on '+max;
@@ -38367,7 +38658,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
           '<div class="vdPortrait"><div class="vdName"><span>'+(player?'Your squad':r.id==='bandit'?'Patrol':'Rival')+'</span><strong>'+name(r.id)+'</strong></div></div>'+
           '<div class="vdRoll">'+duelDie(landed||rolling?r.die:1)+
           '<div class="vdPoints" '+(landed?'data-total="'+r.total+'"':'')+'>'+
-          (landed?(r.bonus?'<span>'+r.die+' + 1 guard</span>':'')+'<b>'+r.total+'</b>':r.bonus?'<span>Guard +1</span>':'')+'</div></div></section>';
+          (landed?(r.bonus?'<span>'+r.die+(r.panel?' + 1 panels</span>':' + 1 guard</span>'):'')+'<b>'+r.total+'</b>':r.bonus?(r.panel?'<span>Panels +1</span>':'<span>Guard +1</span>'):'')+'</div></div></section>';
       };
       arena.dataset.state=state;arena.dataset.count=scores.length;
       arena.className=(many?'vdMany ':'')+(scores.length>4?'vdCrowd ':'')+(landed&&final?'vdResult':'');
@@ -38411,7 +38702,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     return '<details class="rollSheet" '+(!ready&&self?'open':'')+'><summary>'+title+(clashes.length>1?' · '+clashes.length+' clashes':'')+'</summary>'+[first,...clashes.filter(b=>b!==first)].map(b=>{
       let lines=b.rounds.map((rs,k)=>'<div class="rollCaption">'+(k?'Tiebreak '+k:'Square '+coords(b.sq)+' · Highest roll wins')+'</div>'+rs.map(r=>{
         let win=r.id===b.winner&&k===b.rounds.length-1;
-        return '<div class="rollRow '+(win?'wonRoll':'')+'"><span>'+rollName(r.id,me)+'</span><span>'+(r.bonus?Number(r.die)+' + 1 guard = ':'')+'<b>'+Number(r.total)+'</b></span></div>';
+        return '<div class="rollRow '+(win?'wonRoll':'')+'"><span>'+rollName(r.id,me)+'</span><span>'+(r.bonus?Number(r.die)+(r.panel?' + 1 panels = ':' + 1 guard = '):'')+'<b>'+Number(r.total)+'</b></span></div>';
       }).join('')).join('');
       let out=b.losers.filter(id=>id!=='bandit').map(id=>rollName(id,me)).join(', ');
       return lines+'<div class="rollOutcome">'+(out?'Sent home: '+out+'.':'Bandits retreated.')+(b.dropped?' Parts dropped at '+coords(b.sq)+'.':'')+'</div>';
@@ -38545,7 +38836,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
 
   let tactic='',tacticSq=null;
   function patrolHelp(){
-    modal('<section class="hx hx-help"><h3>Search the southern valley</h3><p>Drag your squad one step into the fog. A safe landing reveals nearby ground. Traps stop you short. Bandits and rival squads roll for the square.</p><p>Land on scrap crates and return to your home square to unload. Tap a outpost building to use the scrap.</p><p>You have two single-use drones. Each reveals a 3 × 3 area anywhere on the map. Mags charges 500 credits to replace one.</p><p>Find the yard, load the parts and carry them home. If another team delivers first, collect the next set at the same yard.</p><footer><button data-m="close">Back</button></footer></section>');
+    modal('<section class="hx hx-help"><h3>Search the southern valley</h3><p>Drag your squad one step into the fog. A safe landing reveals nearby ground. Traps stop you short. Bandits and rival squads roll for the square.</p><p>Land on scrap crates and return to your home square to unload. Tap an outpost building to use the scrap.</p><p>You have two single-use drones. Each reveals a 3 × 3 area anywhere on the map. Mags charges 500 credits to replace one.</p><p>Find the yard, load the parts and carry them home. If another team delivers first, collect the next set at the same yard.</p><footer><button data-m="close">Back</button></footer></section>');
   }
   let patrolHint=false;
   function resetTactic(){tactic='';tacticSq=null;tapMode=false;aim=null;patrolHint=false}
@@ -38572,6 +38863,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
   function patrolAction(a){
     let s=S.season,m=s?.mission;
     if(!front||!m)return false;
+    if(a==='listen'){campSwitch(false);if(radioAllowed(s))handleRadio('radio',s);return true}
     if(a==='hint'){patrolHint=true;renderFront();return true}
     if(fogActions(s,a))return true;
     if(a==='nextPatrol'&&m.pause){m.pause=false;s.next=0;resetTactic();save();render();sideEl.scrollTop=0;root.querySelector('.o2-main').scrollTop=0;return true}
@@ -38604,16 +38896,16 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     let last=s.last?.[0];
     if(s.camp.parts&&me.id===me.pos){
       h='Back at the outpost';note='You brought the generator parts and 10 scrap home. Fit them to switch on the lights.';
-      actions=mbtn('powerHome','Go to generator',true);extra='Delivery bonus: 100 credits and 1 ingot.';
+      actions=mbtn('powerHome','Go to generator',true);extra=raceMessage(s);
     }else if(won){
       h='The lights are on';note='The generator starts and the radio crackles to life.';
-      actions=mbtn('powerHome','Listen at the outpost',true);if(!m.traded)extra='Delivery bonus: 100 credits and 1 ingot.';
+      actions=mbtn('powerHome','Listen at the outpost',true);extra='Choose your first crew member at the hatch.';
     }else if(!ready){
       h=m.powered?'Turn report':patrolStatus(s);
       note=(m.events||[]).slice(0,2).join(' ').replaceAll('&','&amp;').replaceAll('<','&lt;')||(m.powered?'Your squad is in position. Hold a flag to earn extra credits.':patrolNote(s));
       if(wait)actions=mbtn('nextPatrol','Next turn',true);
       else extra='Next turn in <b data-time>'+roundTime(s)+'</b>';
-      if(last)badge='Turn '+s.round+'   ·   +'+last.earned+' credits';
+      if(last)badge='Turn '+s.round+(last.earned?' · +'+last.earned+' credits':' · No credits earned');
       if(m.powered&&canOpenHatch())actions+=mbtn('joinCrew','Answer the radio');
     }else if(tactic){
       let guard=tactic==='guard';
@@ -38633,6 +38925,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       actions=(tacticSq!=null?mbtn('commitMission',(guard?'Hold ':'Clear ')+coords(tacticSq),true):'')+mbtn('cancelMission','Cancel');
     }else{
       if(!m.winner&&m.loading!==me.id&&airMode!=='guard'&&(patrolHint||s.round===m.start))guide=flight?missionScan(s,me):missionTarget(s,me);
+      if(!flight&&radioGoal(s)!=null)guide=missionStep(s,me,radioGoal(s));
       if(guide!=null&&airSquare(guide)&&!cannotDrop(guide)&&!(guide===me.pos&&!flight)){
         let n=sq(guide);n.classList.add('guideDrop');n.title='Suggested '+(flight?'scan':'move')+' · '+coords(guide);
       }else guide=null;
@@ -38653,9 +38946,9 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       }
       if(!m.winner){
         let lead=s.sides.slice(1).filter(q=>airVisible(s,me,q)).sort((a,b)=>distance(a.pos,m.drop)-distance(b.pos,m.drop))[0];
-        extra=patrolNote(s);
+        extra=raceMessage(s);
         if(me.air.seen.includes(m.drop)&&!m.carrier&&!m.loading&&lead)extra=army(lead.id).name+' is '+(distance(lead.pos,m.drop)===1?'one square':distance(lead.pos,m.drop)+' squares')+' from the parts. If you meet, the highest roll stays.';
-        if(m.carrier===me.id)extra='Keep moving. Lose a roll and you drop the parts.';
+        if(m.carrier===me.id)extra=raceMessage(s);
         if(m.loading!==me.id&&guide==null&&airMode!=='guard')info='<button class="hintLink" data-a="hint">Show a route hint</button>';
         if(patrolHint&&guide==null)info='<div class="missionTip">No closer step yet. Hold the road or stay put and scan again next turn.</div>';
         if(!flight&&m.carrier&&m.carrier!==me.id&&airVisible(s,me,s.sides.find(q=>q.id===m.carrier)))h='Intercept the carrier';
@@ -38668,13 +38961,17 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
           note='Scout the return route or cancel to save your drone. Stay at the yard to finish loading.';
         }
         if(me.helper&&badge)badge+=' · '+contractName(me.helper)+(me.helper==='guard'?' +1':'');
-      }else if(m.powered)extra='Hold flags for 10 extra credits per turn. Win the roll to keep a contested flag.';
+      }else if(m.powered)extra='Each flag pays 10 credits per turn while your squad is in the field. Win the roll to keep a contested flag.';
     }
 
     if(m.events?.length&&(ready||m.events.length>2))events='<details class="patrolLog"><summary>Last turn</summary>'+m.events.map(e=>'<div>'+String(e).replaceAll('&','&amp;').replaceAll('<','&lt;')+'</div>').join('')+'</details>';
-    const name=m.powered?'Valley patrol':patrolStatus(s);
+    if(m.powered&&radioAllowed(s)&&s.radio.phase!=='done'&&!tactic&&!flight){
+      if(ready)extra=callText(s);
+      if(['choice','waiting'].includes(s.radio.phase))actions+=mbtn('listen','Open radio',true);
+    }
+    const name=m.powered?(radioAllowed(s)&&s.radio.phase!=='done'?callTitle(s):'Valley patrol'):raceHeadline(s);
     const face=flight?airFace():unitPhoto(me.id);
-    out='<section class="moveInfo missionBrief"><header><img src="'+face+'" alt=""><div><strong>'+name+'</strong>'+(badge?'<span>'+badge+'</span>':'')+'</div></header>'+
+    out='<section class="moveInfo missionBrief"><header><img src="'+face+'" alt=""><div><strong>'+name+'</strong>'+(badge?'<span>'+badge+'</span>':'')+'</div></header>'+(!m.powered?raceTrack(s):'')+
        '<h2>'+(h===name?'Turn report':h)+'</h2><p id="dropNote" aria-live="polite">'+note+'</p>'+
        '<div class="patrolBtns">'+actions+'</div>'+cargoReadout(s)+controls+(extra?'<div class="missionTip">'+extra+'</div>':'')+info+events+'</section>';
     sideEl.innerHTML=out.replace('<div class="patrolBtns">'+actions+'</div>',()=>'<div class="patrolBtns">'+actions+'</div>'+duelReplay(s)+rollSummary(s,ready));lastTick=tickState();
@@ -38713,7 +39010,9 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       s.flew=false;
     }
     const legacy=!s.fogEdition,newCamp=!s.camp;
-    missionInit(s);S.drones=s.sides[0].air.stock;
+    missionInit(s);
+    const firstRace=!s.mission.race,firstRadio=s.mission.powered&&!s.radio;
+    raceInit(s);radioInit(s);S.drones=s.sides[0].air.stock;
     if(legacy){
       s.fogEdition=1;
       for(const t of s.sides.slice(1)){delete t.flight;delete t.order}
@@ -38721,7 +39020,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     }
     for(let t of s.sides.slice(1))if(!s.flew&&t.flight===undefined)t.flight=missionFlight(s,t);
     patrolRoster(s);
-    if(legacy||newCamp)save();
+    if(legacy||newCamp||firstRace||firstRadio)save();
   }
   function flyAll(s,orders){
     if(orders.length!==s.sides.length||s.sides.some((t,k)=>orders[k]&&(!t.air.stock||airLegal(s,t,orders[k]))))return false;
@@ -38794,7 +39093,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     if(m.carrier===me.id)return 'Bring the parts back to your base. Move up to four steps each turn.';
     if(m.carrier&&airVisible(s,me,s.sides.find(q=>q.id===m.carrier)))return 'Hold a road to intercept the carrier. A blocked squad drops the parts.';
     if(!m.carrier&&m.drop!==m.yard&&me.air.seen.includes(m.drop))return 'Get to '+coords(m.drop)+' and bring the parts back to the outpost.';
-    if(!me.air.seen.includes(m.yard))return 'Search the southern valley. The scrapyard changes location each game.';
+    if(!me.air.seen.includes(m.yard))return 'Search the southern fog. Be first to hold the scrapyard and first to bring the parts home.';
     if(m.loading)return 'A rival is loading the parts. Move in to contest the pickup.';
     if(m.carrier)return 'A rival has the parts. Intercept them or wait for another set at the yard.';
     if(m.drop!==m.yard)return 'The parts fell off a convoy. Search the fog for the dropped cargo.';
@@ -38859,9 +39158,9 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     if(needFlight(s)||cannotDrop(i)||!commitFlights(s,null))return;
     let orders=s.sides.map((q,k)=>k?q.order:i),result=missionResolve(s,orders);
     resetTactic();
-    s.mission.pause=s.minutes===1&&!s.mission.winner&&s.round-s.mission.start<10;
+    s.mission.pause=!s.mission.powered&&!s.camp.parts;
     s.last=result;s.history.unshift(result);s.history.length=Math.min(s.history.length,10);
-    s.next=now()+s.minutes*60000;aim=null;
+    s.next=s.mission.powered?now()+s.minutes*60000:0;aim=null;
     s.flew=false;for(const rival of s.sides.slice(1))delete rival.order;operatorTurn(s);log('Round '+s.round+': '+army(t.id).name+' earned '+result[0].earned+' credits. '+(result[0].tie?'Contested site.':''));
     save();render();sideEl.scrollTop=0;root.querySelector('.o2-main').scrollTop=0;if(!openDuel(s))sfx('coin');
   }
@@ -39024,7 +39323,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
         marker.classList.add('parkedUnit');boardEl.append(marker);
       }
     }
-    fieldMarkers(s);salvagePins(s);scoutMarks(s);
+    fieldMarkers(s);salvagePins(s);scoutMarks(s);callPin(s);
     patrolPanel(s);
     if(s.mission.powered&&s.mission.ack) {
       const rows=s.sides.slice().sort((x,y)=>y.score-x.score).map(t=>'<div class="standing"><span style="color:'+army(t.id).color+'">'+army(t.id).name+(t===me?' · You':'')+'</span><b>'+t.score+'</b></div>').join('');
@@ -39229,7 +39528,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     const next=tip.action==='front'?'View map':readyNow?(flying?'Launch drone':'Move squad'):'View map';
     const shortcut=(action,image,title,detail)=>'<button type="button" class="deskLink" data-camp="'+action+'"><i style="background-image:url(leaders/'+image+'.webp)"></i><span><strong>'+title+'</strong><small>'+detail+'</small></span><span aria-hidden="true">›</span></button>';
     room.innerHTML='<div class="baseDesk"><div class="deskTitle"><h1>Crew &amp; shop</h1><button data-camp="settlement">Back to outpost</button><span>'+army(s.sides[0].id).name+' · Day '+dayNo()+'</span></div>'+
-      '<section class="masterDesk"><div><h2>'+tip.title+'</h2><p>'+tip.copy+'</p>'+deskButton(tip.action,tip.label,tip.p,true)+'</div><button data-camp="master" class="askDesk">Ask quartermaster</button></section>'+
+      callButton(s)+'<section class="masterDesk"><div><h2>'+tip.title+'</h2><p>'+tip.copy+'</p>'+deskButton(tip.action,tip.label,tip.p,true)+'</div><button data-camp="master" class="askDesk">Ask quartermaster</button></section>'+
       '<div class="deskColumns"><section class="peopleDesk"><h2>Your crew</h2><div class="deskPerson"><i class="deskPhoto" style="background-image:url('+airFace()+')"></i><div><strong>'+airName()+'</strong><span>Drone operator · '+status+'</span>'+(S.homePilot&&!airRelief()?'<button class="readBio" data-camp="airbio">Journal</button>':'')+'</div>'+
       (tip.action==='front'?'':deskButton('front',next))+'</div>'+roster+
       (S.rigs.length?'<div class="rigLine">Mining rigs: '+S.rigs.length+' · '+S.rigs.reduce((a,r)=>a+rigReady(r),0)+' loads ready</div>':'')+
@@ -39275,7 +39574,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     let m=S.season?.mission,power=m?.powered&&!m.ack;
     room.classList.toggle('fortBrief',!!m&&!cover);
     if(m)room.style.setProperty('--fort','url(leaders/fort'+S.season.sides[0].id+(m.powered?'-up':'')+'.webp)');
-    let opening=!fieldOpen&&(cover||!S.season||!!S.season.intro||power);
+    let opening=!fieldOpen&&(cover||!S.season||!!S.season.intro||power||radioOpen);
     root.classList.toggle('unpowered',!!m&&!m.powered&&!cover);
     root.classList.toggle('opening',opening);
     root.classList.toggle('deskMode',!opening&&!fieldOpen);
@@ -39285,6 +39584,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       else if(S.season.intro==='hire')hireScreen(room,S.season);
       else if(S.season.intro)prologue(room);
       else if(power)powerRoom(room,S.season);
+      else if(radioOpen&&radioAllowed(S.season))callRoom(room,S.season);
       else if(campDesk)paintDesk(room);
       else room.innerHTML=yardView(S.season);
     }
@@ -39508,6 +39808,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     var p=newPerson(c.role,false,cid); p.traits=[]; S.people.push(p);
     S.atHatch=STARTERS.filter(function(x){return x!==cid;});
     campDesk=true;S.adopted=cid; S.seenBrief=true;if(S.season?.mission?.powered)S.season.mission.ack=true;
+    if(S.season?.mission?.powered){radioInit(S.season);radioOpen=S.season.radio?.phase==='choice';campDesk=!radioOpen;}
     selPerson=p.id;log(p.name+" joins the crew at the shelter.");
     log("The other survivor heads for Ashville (square 42).");
     save(); render(); sfx("sparkle");
@@ -39634,6 +39935,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     lastTick=tickState();
   }
   function openOutpost(){
+    radioOpen=false;
     campDesk=false;campSpot='';campNotice='';
     pushCheck=null;leaveFront();fieldOpen=false;root.classList.remove('inField');selSq=null;usePilot=false;
     var prevSeen=S&&S.lastSeen;
