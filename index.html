@@ -35677,6 +35677,71 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
  #saOp2.inField .dispatchRow select{font-size:16px}
 }
 
+#saOp2Modal .o2-mbox:has(.seasonSetup){
+  width:min(640px,100%);box-sizing:border-box;padding:0;background:#101617;
+  border:1px solid #57605a;border-radius:9px;max-height:calc(100dvh - 32px);
+  box-shadow:0 20px 90px #000a;scroll-padding-bottom:80px;
+}
+#saOp2Modal .seasonSetup{padding:clamp(12px,3vw,22px);padding-bottom:0;color:#f6eedc;font:14px/1.45 system-ui,sans-serif}
+#saOp2Modal .seasonSetup :is(header span,h4){display:block;font:700 11px/1.3 ui-monospace,monospace;letter-spacing:.13em;text-transform:uppercase;color:#efbd64;margin:16px 0 7px}
+#saOp2Modal .seasonSetup header span{margin:0}
+#saOp2Modal .seasonSetup h3{font:700 26px/1.2 Georgia,serif;color:#f6eedc;margin:4px 0 14px}
+#saOp2Modal .seasonSetup div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#saOp2Modal .seasonSetup .ssRivals{grid-template-columns:repeat(5,minmax(0,1fr))}
+#saOp2Modal .seasonSetup button{box-sizing:border-box;min-height:44px;cursor:pointer;touch-action:manipulation;background:#1a2223;border:1px solid #465051;border-radius:6px;color:inherit;font:700 14px/1.25 system-ui,sans-serif;padding:8px 4px;letter-spacing:0;text-transform:none}
+#saOp2Modal .seasonSetup button:hover{border-color:#c0b59d}
+#saOp2Modal .seasonSetup button:focus-visible{outline:2px solid #fff4d2;outline-offset:2px}
+#saOp2Modal .seasonSetup button[aria-pressed=true]{background:#362c1c;border-color:#efbd64;box-shadow:inset 0 0 0 1px #efbd64;color:#ffda8f}
+#saOp2Modal .seasonSetup .ssTeams button{display:flex;align-items:center;text-align:left;gap:8px;padding:5px;font-size:13px}
+#saOp2Modal .seasonSetup img{width:clamp(38px,8vw,54px);height:auto;aspect-ratio:3/4;border-radius:3px;border-bottom:3px solid var(--team);background:#111}
+#saOp2Modal .seasonSetup small{display:block;color:#bfc6be;font-size:12px;font-weight:500;margin-top:4px}
+#saOp2Modal .seasonSetup [aria-pressed=true] small{color:#f4ddb2}
+#saOp2Modal .seasonSetup p{color:#c3cbc5;font-size:13px;margin:12px 0 0}
+#saOp2Modal .seasonSetup p+p{margin-top:4px}
+#saOp2Modal .seasonSetup strong{color:#f6eedc}
+#saOp2Modal .seasonSetup footer{position:sticky;bottom:0;display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:14px;padding:12px 0;background:#101617;border-top:1px solid #394344}
+#saOp2Modal .seasonSetup .ssStart{background:#efbd64;border-color:#efbd64;color:#101617}
+#saOp2Modal .seasonSetup .ssStart:hover{background:#ffda8f}
+@media(max-width:570px){
+  #saOp2Modal .seasonSetup .ssTeams{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #saOp2Modal .seasonSetup .ssTeams button{gap:5px;font-size:12px;overflow-wrap:anywhere}
+  #saOp2Modal .seasonSetup small{font-size:11px}
+}
+@media(max-width:390px){
+  #saOp2Modal .seasonSetup .ssTeams button{display:grid;justify-items:center;text-align:center;align-content:start}
+  #saOp2Modal .seasonSetup img{width:34px;aspect-ratio:1;object-fit:cover;object-position:50% 20%}
+}
+
+#saOp2.front #o2Board :is(.o2-tok,.o2-rig,.o2-sq>*){display:none!important}
+#saOp2.front #o2Board button.o2-sq[data-ring]{background:#0a12152b;box-shadow:none;outline:0;cursor:default;opacity:1}
+#saOp2.front #o2Board button.o2-sq:before{display:none!important}
+#saOp2.front #o2Board button.o2-sq.flagged{background:#091617da;border:2px solid var(--flag);color:var(--flag);border-radius:50%;cursor:pointer}
+#saOp2.front #o2Board button.o2-sq.flagged:after{content:attr(data-flag);font:bold 3.4cqw/1 system-ui}
+#saOp2.front #o2Board button.o2-sq.flagged.baseTile{border-radius:4px;background:#101c20}
+#saOp2.front #o2Board button.o2-sq.flagged.baseTile:after{font-size:2.9cqw}
+#saOp2.front #o2Board button.o2-sq.flagged:not([data-flag-count=""]):before{display:grid!important;place-items:center;position:absolute;right:-4px;top:-5px;content:attr(data-flag-count);color:#101617;background:var(--flag);border-radius:50%;width:3.3cqw;height:3.3cqw;font:800 2.3cqw/1 system-ui;z-index:2}
+#saOp2.front #o2Board button.o2-sq.flagged:is(.chosen,:hover,:focus-visible){outline:2px solid white;outline-offset:2px;background:#493e27}
+#saOp2 .siteGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px}
+#saOp2 .siteBtn{font:14px system-ui;background:#1f2c2c;border:1px solid #485757;color:#fff0cd;border-radius:5px;cursor:pointer;padding:10px 3px}
+#saOp2 .siteBtn small{display:block;color:#c4d2d0;font:12px system-ui}
+#saOp2 .siteBtn:is(:hover,[aria-pressed=true]){background:#493e27;border-color:#efbd64}
+#saOp2 .actRow{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+#saOp2 .actRow button:last-child{flex:1}
+#saOp2 .roundRow{display:grid;grid-template-columns:1.65fr 1fr .85fr;gap:8px;font:13px/1.4 system-ui;align-items:center;padding:9px 0;border-bottom:1px solid #314242}
+#saOp2 .roundRow span:last-child{text-align:right}
+#saOp2 #campRoom button.frontLink{color:#f3cf85;border-color:#967844}
+#saOp2 .roundOrders p{margin:8px 0 12px}
+#saOp2.front .fieldFoot #o2Setup{display:none}
+#saOp2:not(.front) #o2Board .o2-sq.rich{background:#744e13;outline:2px solid #efbd64}
+@media(max-width:850px){
+ #saOp2 .siteGrid{grid-template-columns:repeat(3,1fr)}
+ #saOp2 .roundOrders{padding:10px}
+ #saOp2 .siteBtn{padding:6px 2px}
+ #saOp2 .roundOrders .actRow{margin:9px 0}
+ #saOp2 .roundRow{font-size:12px}
+ #saOp2.front .fieldFoot{display:none}
+}
+
 </style>
 <script>
 (function(){
@@ -35874,7 +35939,13 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     var s=BOARD[i]; var n=i+1; var t=s.type;
     if(n===1) return {name:"Shelter Hatch",sub:"Start. Your people sat out the collapse huddled in a basement shelter. New survivors climb out here.",jobs:["scavenge","longshift"],teaser:true};
     if(n===37) return {name:"Capitol",sub:"Washington Wasteland's capital. Station a Veteran General here to keep Depot digs running.",jobs:["command","patrol"]};
-    if(n===2||n===6||n===24)return {name:n===2?'Scrapyard':'Wrecks '+n,sub:'Recover scrap without a tool.',jobs:n===24?['scrap']:['scrap','train']};
+    if(t==='FACTION')return {name:army(i).name+' base',sub:'Protected launch point. Train or collect scrap here.',jobs:['scrap','train']};
+    if(i===23)return {name:'Scrapyard',sub:'Recover usable parts.',jobs:['scrap','salvage']};
+    if(i>=35&&i<=39){let orig=crewLocation(i);return {...orig,jobs:['scrap',...orig.jobs]};}
+    return crewLocation(i);
+  }
+  function crewLocation(i){
+    var s=BOARD[i], n=i+1,t=s.type;
     if(t==="FACTION") return {name:"Faction Square",sub:"Your faction's home ground. Rest and train.",jobs:["train"]};
     if(n>=8&&n<=12||n===15) return {name:"Depot "+n,sub:"Dig for ingots with a pickaxe or drill, or set a mining rig here.",jobs:["dig"]};
     if(n>=16&&n<=18) return {name:"Hospital",sub:"Injured survivors recover here.",jobs:["treat"]};
@@ -35903,15 +35974,15 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   }
   // Jobs. hours = game hours. risk = {hurt, die} before modifiers. pay(person) returns a reward object.
   var JOBS={
-    scrap:{name:"Strip scrap",hours:1/6,roles:["engineer","general","pilot"],desc:"Safe. Earn 10 credits. No tool needed."},
+    scrap:{name:"Strip scrap",hours:1/6,roles:["engineer","general","pilot"],desc:"Safe. No tool or wage. Two loads, then 1h to refill."},
     dig:{name:"Dig",hours:2,roles:["engineer"],needDrill:true,desc:"Pickaxe: 2 ingots. Drill: 3 ingots. More with rank and upgrades. Wears the tool."},
     longshift:{name:"Long shift",hours:8,roles:["engineer","general","pilot"],desc:"Overnight work by the hatch. 40 credits, safe. Good before bed."},
     scavenge:{name:"Scavenge by hand",hours:2,roles:["engineer","general","pilot"],desc:"No tools needed. 10 credits or an ingot. Safe."},
-    haul:{name:"Haul to market",hours:.5,roles:["engineer","general","pilot"],desc:"Sells every stored ingot for 10 credits each. No wage."},
+    haul:{name:"Haul to market",hours:.5,roles:["engineer","general","pilot"],desc:"Sells all ingots at 10 each (20 at Port). No wage."},
     train:{name:"Train",hours:1,roles:["engineer","general","pilot"],desc:"Gains experience. No pay."},
     treat:{name:"Recover",hours:6,roles:["engineer","general","pilot"],desc:"Heals an injured survivor.",injuredOnly:true},
     repair:{name:"Repair",hours:1,roles:["engineer"],desc:"Costs 10 credits. Fully repairs your most worn tool or rig."},
-    search:{name:"Scout the ruins",hours:1,roles:["engineer","general","pilot"],desc:"A small find: 10 credits, an ingot, or experience."},
+    search:{name:"Scout the ruins",hours:1,roles:["engineer","general","pilot"],desc:"10 credits plus an ingot. Marks a rich scrap load (+20) if available. No wage."},
     patrol:{name:"Patrol",hours:2,roles:["general"],desc:"10 credits from road tolls."},
     salvage:{name:"Salvage run",hours:2,roles:["general","pilot","engineer"],risk:{hurt:.15,die:.03},desc:"30 credits."},
     bigsalvage:{name:"Deep salvage",hours:3,roles:["general","pilot","engineer"],risk:{hurt:.22,die:.06},desc:"50 credits and 1 ingot."},
@@ -35943,11 +36014,11 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   // ---------------- STATE ----------------
   function now(){ return Date.now(); }
   function fresh(){
-    return {v:VERSION, credits:0, ingots:0, day0:now(), lastDaily:"", seq:1, people:[], drills:[], drones:0, memorials:[], log:[], races:0, wins:0, tf:{}, gear:{}, rigs:[], rigSlots:1, mags:{spent:0,visits:0,lastVisit:"",events:[],heard:{}}};
+    return {v:VERSION, richSite:null, scrapSites:{}, credits:0, ingots:0, day0:now(), lastDaily:"", seq:1, people:[], drills:[], drones:0, memorials:[], log:[], races:0, wins:0, tf:{}, gear:{}, rigs:[], rigSlots:1, mags:{spent:0,visits:0,lastVisit:"",events:[],heard:{}}};
   }
   function migrate(s){
     if(!s || typeof s!=="object") return fresh();
-    s.v=s.v||1;
+    s.v=s.v||1; s.scrapSites=s.scrapSites||{}; if(!Number.isInteger(s.richSite))s.richSite=null;
     // future: if(s.v<2){ ...; s.v=2; }
     s.people=s.people||[]; s.people.forEach(function(p){ if(!p.face||p.face.indexOf("s/")!==0) p.face=""; p.journal=p.journal||[]; p.st=p.st||{}; p.voice=p.voice||"warm"; p.story=p.story||"A drifter who turned up at the hatch."; p.joined=p.joined||Date.now(); }); s.castUsed=s.castUsed||[]; s.atHatch=s.atHatch||[]; s.drills=s.drills||[]; s.memorials=s.memorials||[]; s.log=s.log||[];
     if(typeof s.drones!=="number") s.drones=0;
@@ -35964,7 +36035,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   function newPerson(role, veteran, castId){
     var r=ROLES[role], c=castId?castById(castId):(castFree(role)[0]||null);
     var p={id:S.seq++, role:role, name:rnd(FIRST)+" "+rnd(LAST), face:"", age:veteran?(38+Math.floor(Math.random()*6)):(19+Math.floor(Math.random()*6)),
-      xp:veteran?30:0, traits:[], pos:0, job:null, hurtUntil:0, career:30+Math.floor(Math.random()*11), worked:0, journal:[], st:{}, voice:rnd(["dry","warm","brash","quick"]),
+      xp:veteran?30:0, traits:[], pos:S.season?.sides[0].id||0, job:null, hurtUntil:0, career:30+Math.floor(Math.random()*11), worked:0, journal:[], st:{}, voice:rnd(["dry","warm","brash","quick"]),
       story:"A drifter who turned up at the hatch. Doesn't say much about before.", want:null, joined:now()};
     if(c){ p.castId=c.id; p.name=c.name; p.face=c.face; p.age=c.age+(veteran?2:0); p.voice=c.voice; p.story=c.story; p.want={k:c.want.k,t:c.want.t}; p.career=Math.max(12, Math.min(30, 70-c.age)+Math.floor(Math.random()*6));
       S.castUsed=S.castUsed||[]; if(S.castUsed.indexOf(c.id)<0) S.castUsed.push(c.id); jot(p, c.hello); }
@@ -36002,6 +36073,37 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   function drillFor(){ var best=null; S.drills.forEach(function(d){ if(d.wear<100 && !S.people.some(function(p){return p.job&&p.job.drill===d.id;})){ var sc=(d.kind==="pick"?0:100)-d.wear; if(!best||sc>best._sc){ best=d; best._sc=sc; } } }); return best; }
   function toolName(d){ return d.kind==="pick"?"pickaxe":"drill"; }
   var curSq=null;
+  function scrapLeft(i){
+    var site=S.scrapSites?.[i];
+    return !site||(site.until!=null&&site.until<=now())?2:site.left;
+  }
+  function scoutSite(p,from){
+    var choices=BOARD.map((_,i)=>i).filter(i=>i!==from&&i!==S.richSite&&ringOf(i)<=powerOf(p)&&squareInfo(i).jobs.includes('scrap')&&scrapLeft(i)>0);
+    choices.sort((a,b)=>distance(from,a)-distance(from,b));
+    if(choices.length)S.richSite=rnd(choices.slice(0,3));
+    return S.richSite;
+  }
+  function jobWage(p,k){return ['scrap','search','haul'].includes(k)?0:wageOf(p)}
+  function jobPreview(p,k,i){
+    var escort=JOBS[k].risk&&wing(p), wage=jobWage(p,k)+(escort?wageOf(escort):0);
+    var out=wage?' Wage '+wage+'.':'', gross=0, note='', fee=k==='repair'&&i!==84?COST.repair:0;
+    var mult=RANKS[rankOf(p)].mult*scale(i).pay*([55,113].includes(i)?1.5:1);
+    if(k==='scrap'){
+      gross=i===S.richSite?30:10;
+      out+=' '+scrapLeft(i)+'/2 loads.'+(i===S.richSite?' Rich load!':'');
+    }else if(k==='search'){gross=10; note=' + 1 ingot'}
+    else if(k==='haul')gross=S.ingots*(i===67?20:10)+(has(p,'haggler')?10:0);
+    else if(k==='longshift')gross=40;
+    else if(k==='scavenge')note=' + 1 ingot or '+(10-wage)+' credits instead';
+    else if(k==='dig')note=' plus ingots';
+    else if(k==='patrol')gross=r10(10*mult*(1+gearStat("kit",0)));
+    else if(JOBS[k].risk){
+      gross=r10({salvage:30,bigsalvage:50,killzone:100,blacksite:150,centre:500}[k]*mult*(has(p,'oldsoldier')?1.25:1)*(1+gearStat("kit",0)));
+      note=' on success; '+(-wage)+' on failure';
+    }
+    var net=gross-wage-fee;
+    return out+' <b>Net '+(net>0?'+':'')+net+' credits'+note+'.</b>';
+  }
   function canStart(p,job,sq){ if(sq!==undefined) curSq=sq;
     var J=JOBS[job]; if(!J) return "Unknown job";
     if(p.job) return "Busy";
@@ -36013,12 +36115,14 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     if(J.needDrill && !drillFor()) return "No free tool (buy a pickaxe at Mags’ shop)";
     if(job==="repair" && !mostWorn()) return "Nothing needs repair"; if(job==="repair" && !(curSq===84) && S.credits<COST.repair+wageOf(p)) return "Needs 10 credits";
     if(job==="haul" && S.ingots<1) return "No ingots to sell";
-    if(job!=="haul" && S.credits<wageOf(p)) return "Can't afford the "+wageOf(p)+" wage";
+    if(job==="scrap"&&!scrapLeft(curSq))return "Refills in "+fmt(S.scrapSites[curSq].until-now());
+    var escort=J.risk&&wing(p), bill=jobWage(p,job)+(escort?wageOf(escort):0);
+    if(S.credits<bill)return "Need "+bill+" for wages";
     return "";
   }
   function startJob(p, job, square, pilot){
     var why=canStart(p,job,square); if(why){ toast(why); return; }
-    var J=JOBS[job], hours=J.hours*(job==="command"?1:scale(square).time)*(has(p,"scout")?.85:1)*(has(p,"slow")?1.2:1), wage=job==="haul"?0:wageOf(p);   // selling is always free, so nobody gets stuck holding ingots
+    var J=JOBS[job], hours=J.hours*(job==="command"?1:scale(square).time)*(has(p,"scout")?.85:1)*(has(p,"slow")?1.2:1), wage=jobWage(p,job);   // selling is always free, so nobody gets stuck holding ingots
     var d=null;
     if(J.needDrill){ d=drillFor(); if(d.wear>=70) hours*=1.4; }
     if(job==="treat") hours=Math.max(.25,(p.hurtUntil-now())/HOUR*SPEED/2);   // the Hospital heals twice as fast as waiting
@@ -36026,6 +36130,13 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     S.credits-=wage; if(job==="scavenge"||job==="longshift") S.tf.scav=1; if(job==="dig") S.tf.dig=1;
     if(job==="scrap"||job==="search")S.tf.scav=1;
     p.job={id:job, sq:square, start:now(), end:now()+H(hours), hours:hours, drill:d?d.id:null, pilot:pilot?pilot.id:null, wage:wage, auto:false};
+    if(job==='scrap'){
+      var left=scrapLeft(square)-1;
+      S.scrapSites=S.scrapSites||{};
+      S.scrapSites[square]={left:left,until:left?null:p.job.end+H(1)};
+      p.job.rich=S.richSite===square;
+      if(p.job.rich)S.richSite=null;
+    }
     if(pilot){ S.credits-=wageOf(pilot); pilot.job={id:"escort", sq:square, start:now(), end:p.job.end, hours:hours, escortOf:p.id, wage:0}; walk(pilot, square); }
     walk(p, square);
     if(job==="repair" && square!==84){ S.credits-=COST.repair; } log(p.name+" starts: "+J.name+" at square "+(square+1)+(wage?" (wage "+wage+")":"")+".");
@@ -36053,16 +36164,15 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     else if(j.id==="haul"){ var price=(j.sq===67?20:10); var v=S.ingots*price+(has(p,"haggler")?10:0); S.credits+=v; S.tf.haul=1; msg=p.name+" sold "+S.ingots+" ingots at "+price+" each: "+v+" credits."; S.ingots=0; }
     else if(j.id==="train"){ msg=p.name+" finished training."; }
     else if(j.id==="longshift"){ S.credits+=40; msg=p.name+" finished a long shift: 40 credits."; }
-    else if(j.id==="scrap"){S.credits+=10;msg=p.name+" stripped 10 credits of scrap.";jot(p,"Found usable parts in the wrecks.");}
+    else if(j.id==="scrap"){var load=j.rich?30:10; S.credits+=load+(j.wage||0);msg=p.name+" stripped "+load+" credits of scrap.";jot(p,"Found usable parts in the wrecks.");}
     else if(j.id==="scavenge"){ if(Math.random()<.3){ S.ingots+=1; msg=p.name+" scavenged a scrap ingot."; } else { S.credits+=10; msg=p.name+" scavenged 10 credits of salvage."; } }
     else if(j.id==="treat"){ p.hurtUntil=0; msg=p.name+" has recovered."; }
     else if(j.id==="repair"){ var w2=mostWorn(); if(w2){ w2.wear=0; msg=p.name+" repaired a "+(w2.kind?toolName(w2):"mining rig")+"."; } else msg=p.name+" had nothing to repair."; }
     else if(j.id==="search"){
-      var r=Math.random()*(has(p,"lucky")?1.3:1);
-      if(r>1){ S.credits+=20; msg=p.name+" found a hidden cache: 20 credits."; }
-      else if(r>.6){ S.ingots+=1; msg=p.name+" found an ingot in the rubble."; }
-      else if(r>.3){ S.credits+=10; msg=p.name+" scavenged 10 credits."; }
-      else { p.xp+=1; msg=p.name+" found nothing, but learned the area (+1 experience)."; }
+      S.credits+=10+(j.wage||0); S.ingots++;
+      var marked=scoutSite(p,j.sq);
+      msg=p.name+" found 10 credits and an ingot."+(marked!=null?" Rich scrap: square "+(marked+1)+" pays 30.":" All scrap sites are resting.");
+      if(marked!=null)toast("Rich scrap: square "+(marked+1)+" pays 30.");
     }
     else if(j.id==="patrol"){ var pv=r10(10*bonus*(1+gearStat("kit",0))); S.credits+=pv; gearUse("kit",p); msg=p.name+" collected "+pv+" credits on patrol."; }
     else if(J.risk){
@@ -36285,7 +36395,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     if(!ashville) S.mags.deathDiscount=false;
     if(S.people.length===1){ log(np.name+" climbs out of the shelter with bare hands. Scavenge at the Shelter Hatch (sq 1) to start."); }
     log("Hired "+np.name+" ("+(vet?"Veteran ":"")+ROLES[role].name+") for "+cost+" credits"+(np.traits.some(function(t){return BAD[t];})?". Comes with a bad habit: "+traitName(np.traits.filter(function(t){return BAD[t];})[0]):"")+".");
-    save(); render(); setTimeout(function(){ walk(np,0); },50);
+    save(); render();
     return np;
   }
   function buySupply(k){
@@ -36396,15 +36506,15 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   var TRADE_SQ=24;   // printed sq 25, the first Trade square on Ring 1
   var STEPS=[
     {t:"Open the hatch and let your first survivor in.", sq:null, done:function(){ return S.people.length>0||!!S.adopted||S.credits>=COST.recruit; }, btn:["hatch","Open the hatch"]},
-    {t:"Race Sprint for credits, then hire an Engineer at Mags\u2019 Exchange (100). Engineers are the only ones who can dig.", sq:13, done:function(){ return S.people.some(function(p){return p.role==="engineer";}); }, btn:["shop","Open the shop","hire"]},
-    {t:"Send your survivor to Scavenge at the Shelter Hatch (square 1).", sq:0, done:function(){ return !!S.tf.scav; }},
+    {t:"Welcome your first crew member, any role.", sq:null, done:function(){ return !!S.adopted||S.people.length>0; }},
+    {t:"Strip scrap, scout ruins or work at the hatch.", sq:0, done:function(){ return !!S.tf.scav; }},
     {t:"When the job is done, press Collect all.", sq:null, done:function(){ return !!S.tf.collected; }},
     {t:"Buy a pickaxe from Mags (20 credits).", sq:13, done:function(){ return S.drills.length>0; }, btn:["shop","Open the shop","gear"]},
-    {t:"Send your Engineer to Dig at Depot 8.", sq:7, done:function(){ return !!S.tf.dig; }},
+    {t:"Hire an Engineer if needed, then dig at Depot 8.", sq:7, done:function(){ return !!S.tf.dig; }},
     {t:"Haul your ingots to the Trade square (square 25) and sell them.", sq:TRADE_SQ, done:function(){ return !!S.tf.haul; }},
     {t:"Buy a drill (50). Then save up for a mining rig: that\u2019s when the outpost starts working while you sleep.", sq:13, done:function(){ return S.drills.some(function(d){return d.kind!=="pick";}); }, btn:["shop","Open the shop","gear"]}
   ];
-  var STEP_LINES=["Good. Credits in your pocket.","An Engineer. Smart. Diggers make the money.","That's it. Hands in the dirt.","See? Work in, credits out.","A sharp rock on a stick. Civilisation, here we come.","Ingots. Now you're mining.","Sold. You've just done the whole economy. Again, but bigger.","A drill. You know the loop now. Go make me proud. And rich. Mostly rich."];
+  var STEP_LINES=["Good. Credits in your pocket.","Your first recruit. Here’s 10 for supplies.","That's it. Hands in the dirt.","See? Work in, credits out.","A sharp rock on a stick. Civilisation, here we come.","Ingots. Now you're mining.","Sold. You've just done the whole economy. Again, but bigger.","A drill. You know the loop now. Go make me proud. And rich. Mostly rich."];
   function tutStep(){ if(S.tutDone) return -1; for(var i=0;i<STEPS.length;i++){ if(!STEPS[i].done()) return i; } return STEPS.length; }
   function tutCheck(){
     if(S.tutDone) return; S.tutPaid=S.tutPaid||0;
@@ -36483,7 +36593,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
       ns.memorials.sort(function(a,b){ return (a.t||0)-(b.t||0); });
       if(S.castUsed) ns.castUsed=(ns.castUsed||[]).concat(S.castUsed.filter(function(c){ return (ns.castUsed||[]).indexOf(c)<0; }));
     }
-    delete ns.cloud;delete ns._pending;
+    leaveFront();delete ns.cloud;delete ns._pending;
     ns.atHatch=(ns.atHatch||[]).filter(id=>!ns.castUsed.includes(id));
     ns.people.forEach(p=>{if(p.job?.escortOf&&!ns.people.some(q=>q.id===p.job.escortOf))p.job=null;});
     selSq=null;selPerson=null;usePilot=false;
@@ -36493,6 +36603,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   }
   var pendingRestore=null;
   function confirmLoad(ns, how, t){
+    if(ns?.season&&!validSeason(ns.season))return toast("This faction save cannot be restored.");
     if(!ns||!Array.isArray(ns.people)||!Number.isFinite(ns.day0)||!Number.isFinite(ns.credits)||!Number.isFinite(ns.ingots)||!Array.isArray(ns.drills)||ns.people.some(p=>!p||!Object.hasOwn(ROLES,p.role)||!Array.isArray(p.traits)||!BOARD[p.pos]||typeof p.name!=='string')||JSON.stringify(ns).includes('<'))return toast('This save is unreadable. Your outpost was not changed.');
     ns=migrate(ns);
     var lost=(S&&S.memorials||[]).filter(function(m){ return (ns.people||[]).some(function(p){ return p.name===m.name; }); }).map(function(m){ return m.name; });
@@ -36617,16 +36728,17 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     return '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+path+'"/></svg><span>'+label+'</span>';
   }
   function selectTile(i){
-    selSq=i;usePilot=false;render();
+    if(front)return aimAt(i);selSq=i;usePilot=false;render();
     var box=document.getElementById('o2SqCard');
     if(box){sideEl.scrollTop=0;if(matchMedia('(max-width: 850px)').matches)box.scrollIntoView({block:'start'});}
   }
   function tickState(){
-    return [today(),fuel(),S.credits,S.ingots,S.people.map(p=>[p.id,!!ready(p),p.hurtUntil>now(),p.job&&p.job.id]),S.rigs.map(r=>[r.wear,rigReady(r),Math.floor((now()-r.since)/60000)]),tutStep()].join('|');
+    return [S.season?roundReady(S.season):false,today(),fuel(),S.credits,S.ingots,S.people.map(p=>[p.id,!!ready(p),p.hurtUntil>now(),p.job&&p.job.id]),S.rigs.map(r=>[r.wear,rigReady(r),Math.floor((now()-r.since)/60000)]),tutStep(),Object.keys(S.scrapSites||{}).map(i=>scrapLeft(i)).join("")].join('|');
   }
   var lastTick='';
   function tickUI(){
     if(busy||document.hidden||!root.classList.contains('op2-open'))return;
+    if(S.season)root.querySelectorAll('[data-time]').forEach(n=>{let t=roundTime(S.season);if(n.textContent!==t)n.textContent=t;});
     if(lastTick!==tickState()){render();return;}
     S.people.forEach(function(p){
       if(!p.job||ready(p))return;
@@ -36638,6 +36750,163 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
       if(b)b.style.width=Math.max(0,Math.min(100,(now()-p.job.start)/(p.job.end-p.job.start)*100))+'%';
     });
   }
+  function showSetup(){
+    const teams=typeof FACTION_DEFAULTS!=="undefined"?FACTION_DEFAULTS:FACTIONS;
+    const keys=["commonwealth","ncc","oldrepublic","ufa","bloom","ironworks"];
+    const choice={team:1,rivals:3,pace:1};
+    function option(group,value,label,style=""){
+      return `<button type="button" data-choice="${group}" data-value="${value}" aria-pressed="${choice[group]===value}" ${style}>${label}</button>`;
+    }
+    const host=modal(`<section class="seasonSetup" role="dialog" aria-modal="true" aria-labelledby="seasonTitle">
+      <header><span>Outpost / New season</span><h3 id="seasonTitle">Choose your faction</h3></header>
+      <div class="ssTeams" role="group" aria-label="Your faction">
+        ${teams.map(f=>option("team",f.id,`<img alt="" src="leaders/leader_${keys[f.id-1]}_primary.webp"><span>${f.name}<small>Home · Sq ${f.id+1}</small></span>`,`style="--team:${f.color}"`)).join("")}
+      </div>
+      <h4>AI rivals</h4>
+      <div class="ssRivals" role="group" aria-label="AI rivals">${[1,2,3,4,5].map(n=>option("rivals",n,n)).join("")}</div>
+      <h4>Real time per round</h4>
+      <div class="ssPace" role="group" aria-label="Time per round">${[[1,"Fast","1 minute"],[720,"Relaxed","12 hours"],[1440,"Eternal","24 hours"]].map(([n,title,time])=>option("pace",n,title+"<small>"+time+"</small>")).join("")}</div>
+      <p><strong>20 credits per round</strong> + 10 per occupied site.</p>
+      <p>Each faction gets one order. The clock unlocks the next round. All orders resolve together when you confirm. Rounds never stack while you’re away.</p>
+      <footer><button type="button" data-m="close">Later</button><button type="button" class="ssStart">Start season</button></footer>
+    </section>`);
+    const panel=host.querySelector(".seasonSetup");
+    panel.addEventListener("click",e=>{
+      const btn=e.target.closest("[data-choice]");
+      if(!btn)return;
+      const group=btn.dataset.choice;
+      choice[group]=Number(btn.dataset.value);
+      panel.querySelectorAll('[data-choice="'+group+'"]').forEach(b=>b.setAttribute("aria-pressed",String(b===btn)));
+    });
+    panel.querySelector(".ssStart").onclick=()=>{
+      host.classList.remove("o2-show");
+      beginSeason(choice.team,choice.rivals,choice.pace);
+    };
+    panel.addEventListener("keydown",e=>{
+      if(e.key==="Escape"){e.stopPropagation();panel.querySelector('[data-m="close"]').click();}
+      if(e.key!=="Tab")return;
+      const first=panel.querySelector("button"),last=panel.querySelector(".ssStart");
+      if(e.target===(e.shiftKey?first:last)){e.preventDefault();(e.shiftKey?last:first).focus();}
+    });
+    panel.querySelector("button").focus({preventScroll:true});
+  }
+
+  // Frontier contest. Each faction fields one flag team; workers cannot multiply orders.
+  let front=false,aim=null;
+  const army=id=>FACTION_DEFAULTS[id-1], initials=['CW','NC','OR','UF','BL','IW'];
+  const seasonSites=()=>[0,2,4,6,8,10].map(c=>idxAt(4,c)).concat([idxAt(8,5)]);
+  function validSeason(s){
+    return s&&[1,720,1440].includes(s.minutes)&&Number.isInteger(s.round)&&Number.isFinite(s.next)&&Array.isArray(s.history)&&Array.isArray(s.sides)&&s.sides.length>=2&&s.sides.length<=6&&s.sides.every(q=>Number.isInteger(q.id)&&army(q.id)&&Number.isInteger(q.pos)&&BOARD[q.pos]&&Number.isFinite(q.ap)&&Number.isFinite(q.score))&&Array.isArray(s.sites)&&s.sites.every(i=>seasonSites().includes(i))&&s.claims&&typeof s.claims==='object';
+  }
+  function beginSeason(id,n,minutes){
+    if(S.season||!army(id)||![1,2,3,4,5].includes(n)||![1,720,1440].includes(minutes))return;
+    let others=FACTION_DEFAULTS.map(f=>f.id).filter(x=>x!==id), ids=[id];
+    while(ids.length<=n)ids.push(others.splice(Math.floor(Math.random()*others.length),1)[0]);
+    let tiles=seasonSites(),s=S.season={minutes,round:0,next:0,claims:{},history:[],sides:ids.map(id=>({id,pos:id,ap:100,score:0})),sites:ids.map(i=>tiles[i-1]).sort((a,b)=>BOARD[a].col-BOARD[b].col).concat(tiles[6])};
+    S.people.forEach(p=>{if(!p.job&&p.pos===0)p.pos=id});
+    boardEl.querySelectorAll('.o2-tok').forEach(t=>t.remove());
+    planAI(s);save();campSwitch(false);
+    if(canOpenHatch())showHatch();
+  }
+  function roundReady(s){return s.next<=now()}
+  function roundTime(s){
+    let sec=Math.ceil((s.next-now())/1000);
+    if(sec<=0)return 'Ready';
+    return sec<3600?Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'):Math.floor(sec/3600)+'h '+Math.floor(sec%3600/60)+'m';
+  }
+  function travelCost(team,i){return 10*distance(team.pos,i)}
+  function planAI(s){
+    // Commit once, before the human can select a target, including on save/reload.
+    for(let t of s.sides.slice(1)){
+      let best=-Infinity;t.order=t.pos;
+      for(let i of s.sites){
+        let price=travelCost(t,i);if(price>t.ap)continue;
+        let own=s.claims[i]?.id===t.id;
+        let value=(own?-3:s.claims[i]?1:0)-price/20+Math.random()*3;
+        if(!s.round&&i===idxAt(4,2*(t.id-1)))value+=9;
+        if(value>best){best=value;t.order=i}
+      }
+    }
+  }
+  function resolveRound(i){
+    let s=S.season,t=s.sides[0];
+    if(!roundReady(s)||!s.sites.includes(i)&&i!==t.pos||travelCost(t,i)>t.ap)return;
+    let orders=s.sides.map((q,k)=>k?q.order:i),dest={},result=[];
+    for(let [j,q] of s.sides.entries()){
+      let to=orders[j],cost=travelCost(q,to);
+      q.ap=Math.min(100,q.ap-cost+30);q.pos=to;
+      (dest[to]??=[]).push(q.id);
+    }
+    s.round++;
+    for(let k of s.sites){
+      let arrivals=dest[k]||[];
+      if(arrivals.length===1)s.claims[k]={id:arrivals[0],round:s.round};
+      else if(arrivals.length>1||s.round-(s.claims[k]?.round||0)>=2)delete s.claims[k];
+    }
+    for(let q of s.sides){
+      let held=s.sites.filter(k=>s.claims[k]?.id===q.id).length;
+      let earned=20+10*held;q.score+=earned;
+      if(q===t)S.credits+=earned;
+      result.push({id:q.id,pos:q.pos,earned,tie:dest[q.pos].length>1});
+    }
+    s.last=result;s.history.unshift(result);s.history.length=Math.min(s.history.length,10);
+    s.next=now()+s.minutes*60000;aim=null;
+    planAI(s);log('Round '+s.round+': '+army(t.id).name+' earned '+result[0].earned+' credits. '+(result[0].tie?'Contested site.':''));
+    save();render();sfx('coin');sideEl.scrollTop=0;root.querySelector('.o2-main').scrollTop=0;
+  }
+  function roundLink(){
+    let s=S.season;
+    if(!s)return '<button class="o2-b" data-camp="season">Set up factions</button>';
+    return '<button class="o2-b frontLink" data-camp="front">Faction map · Round '+(s.round+1)+' · <span data-time>'+roundTime(s)+'</span></button>';
+  }
+  function openFront(){front=true;aim=null;toastEl?.classList.remove('o2-show');root.classList.add('front');campSwitch(true)}
+  function aimAt(i){
+    let s=S.season;
+    if(!s.sites.includes(i)&&i!==s.sides[0].pos)return toast('Select a marked site. Home bases are protected.');
+    aim=i;render();sideEl.scrollTop=0;
+    if(innerWidth<=850)sideEl.querySelector('.roundOrders')?.scrollIntoView({block:'nearest'});
+  }
+  function renderFront(){
+    let s=S.season,me=s.sides[0],ready=roundReady(s),cost=aim==null?0:travelCost(me,aim);
+    root.querySelector('#mapDay').textContent=me.ap+' / 100 squad points';
+    root.querySelector('#mapHint').textContent=army(me.id).name+' · You';
+    boardEl.querySelectorAll('.o2-sq').forEach((tile,i)=>{
+      let home=s.sides.find(q=>q.id===i),site=s.sites.includes(i),flags=s.sides.filter(t=>t.pos===i);
+      let tag=home?.id||s.claims[i]?.id;
+      tile.classList.toggle('flagged',!!home||site);
+      tile.classList.toggle('chosen',i===aim);
+      tile.classList.toggle('baseTile',!!home);
+      tile.style.setProperty('--flag',tag?army(tag).color:'#e4c685');
+      let label=home?initials[home.id-1]:site?String.fromCharCode(65+s.sites.indexOf(i)):'';
+      tile.dataset.flag=label;tile.dataset.flagCount=flags.length>1?String(flags.length):flags.length?'●':'';
+      tile.disabled=!site&&!home;
+      tile.title=home?army(home.id).name+' base':site?'Site '+label+' · '+(tag?army(tag).name:'Neutral')+' · '+travelCost(me,i)+' pts':'';
+      tile.setAttribute('aria-label',tile.title||'Terrain');
+    });
+    let siteName=i=>s.sites.includes(i)?'Site '+String.fromCharCode(65+s.sites.indexOf(i)):'Base';
+    let orders=s.sites.map(i=>'<button data-a="aim" data-i="'+i+'" class="siteBtn" aria-pressed="'+(aim===i)+'"><b>'+siteName(i)+' · '+travelCost(me,i)+'</b><small>'+(s.claims[i]?army(s.claims[i].id).name:!s.round&&i===idxAt(4,2*(me.id-1))?'Your approach':'Neutral')+'</small></button>').join('');
+    let rows=s.sides.map((q,k)=>'<div class="roundRow"><strong style="color:'+army(q.id).color+'">'+initials[q.id-1]+' · '+army(q.id).name+(k?'':' (you)')+'</strong><span>'+siteName(q.pos)+(s.last?.[k].tie?' · tie':'')+'</span><span>'+(s.last?'+'+s.last[k].earned+' / ':'')+q.score+'</span></div>').join('');
+    let action=aim==null?'Choose a site':cost>me.ap?'Too far · hold to recharge':(aim===me.pos?'Hold':'Move to '+siteName(aim))+' · '+cost+' pts · Resolve round';
+    let standing=s.sides.slice().sort((a,b)=>b.score-a.score);
+    let leader=new Set(standing.map(q=>q.score)).size===1?'Level scores':standing.filter(q=>q.score===standing[0].score).map(q=>initials[q.id-1]).join(' / ')+' leading';
+    sideEl.innerHTML='<section class="o2-card roundOrders"><div class="o2-h">Round '+(s.round+1)+' · '+({1:'Fast',720:'Relaxed',1440:'Eternal'})[s.minutes]+'<span data-time>'+roundTime(s)+'</span></div>'+
+      (s.last?'<div style="color:#efbd64">Round '+s.round+': +'+s.last[0].earned+' credits'+(s.last[0].tie?' · contested, no claim':'')+'</div>':'')+
+      '<p>'+(ready?'Pick one site. All factions move together when you confirm.':'Plan your next move. No faction moves while you’re away.')+'</p>'+
+      '<div class="siteGrid">'+orders+'</div><div class="actRow"><button class="o2-b" data-a="hold">Stay here</button><button class="o2-b o2-go" data-a="resolve" '+(!ready||aim==null||cost>me.ap?'disabled':'')+'>'+action+'</button></div>'+
+      '<p class="o2-jd">20 credits per round, plus 10 per site. A tie makes a site neutral. A claim lasts this round and the next. Each squad gets 30 points back per round.</p></section>'+
+      '<section class="o2-card"><div class="o2-h">'+leader+' <span>Last / Total</span></div>'+rows+'<p class="o2-jd">Only territory income counts here. Shop purchases, races and crew jobs never change the standings.</p></section>'+
+      '<button class="o2-b" data-a="crewMap">Switch to crew jobs</button>';
+    lastTick=tickState();
+  }
+  function leaveFront(){
+    if(!front)return;
+    front=false;aim=null;root.classList.remove('front');
+    boardEl.querySelectorAll('.o2-sq').forEach((t,i)=>{
+      t.disabled=false;t.classList.remove('flagged','chosen','baseTile');
+      t.title=squareInfo(i).name+' · '+(i+1)+' · '+RINGS[ringOf(i)].name;
+    });
+  }
+
   var fieldOpen=false, filterJob='near', routes=[], mapDrag=null;
   function fuel(){
     let t=now(),unit=H(1/6);
@@ -36657,33 +36926,41 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     walk(p,i);usePilot=false;save();render();sfx('click');
   }
   function campSwitch(show,filter='near'){
-    fieldOpen=show;filterJob=filter;selSq=null;usePilot=false;root.classList.toggle('inField',show);
+    if(!show)leaveFront();fieldOpen=show;filterJob=filter;selSq=null;usePilot=false;root.classList.toggle('inField',show);
     render();root.querySelector('.o2-main').scrollTop=0;sideEl.scrollTop=0;root.querySelector('#campRoom').scrollTop=0;
   }
   function crewState(p){
     if(p.job)return ready(p)?'Ready to collect':(JOBS[p.job.id]?.name||'Escort')+' · '+fmt(p.job.end-now())+' left';
     if(p.hurtUntil>now())return 'Injured · needs care';
-    return p.pos===0?'At camp':squareInfo(p.pos).name+' · awaiting orders';
+    return p.pos===(S.season?.sides[0].id||0)?'At camp':squareInfo(p.pos).name+' · awaiting orders';
   }
   function campPaint(){
     let p=byId(selPerson),room=root.querySelector('#campRoom'),done=S.people.find(q=>ready(q)&&!q.job.escortOf),fresh=canOpenHatch();
     let target=fresh?'hatch':done?'claim':p?'field':'hire',cta=fresh?'Open the hatch':done?'Collect '+first(done)+'’s haul':p?'Send a crew':'Hire a survivor';
     let heading=fresh?'Three knocks at the hatch.':!p?'The shelter is quiet.':done?first(done)+' has news.':p.job?first(p)+' is in the field.':'Where to, Commander?';
-    let line=fresh?'Three survivors need shelter. You have food for one.':!p?'Race for credits to bring in a new crew.':done?'Your crew keeps its position after you collect.':p.job?'Your crew is working. You can race while you wait.':'Choose a destination. You’ll see the cost before anyone moves.';
-    if(p?.job&&!done)cta='Check the field';
+    let line=fresh?'Three survivors need shelter. You have food for one.':!p?'Race for credits to bring in a new crew.':done?'Your crew keeps its position after you collect.':p.job?'Your crew is working. You can race while you wait.':'Crew jobs gather supplies. Open the faction map to compete for sites.';
+    if(!S.season){target='season';cta='Set up factions';heading='Your outpost.';line='Choose a faction, your rivals and how often you want to play. Nobody advances without you.';}
+    if(S.season&&p?.job&&!done)cta='Check the field';
     room.innerHTML='<section class="campHero"><div><small>Day '+dayNo()+' &nbsp; / &nbsp; Shelter hatch</small><h1>'+heading+'</h1><p>'+line+'</p><div class="campBtns"><button class="o2-b o2-go" data-camp="'+target+'">'+cta+'</button><button class="o2-b" data-camp="master">Call camp master</button></div></div></section>'+
       '<section class="campCrew"><div class="fieldTop"><strong>Your crew</strong><button class="o2-b" data-camp="field">'+(p?'View battlefield':'View terrain')+'</button></div>'+
       (S.people.length?S.people.map(q=>'<div class="campRow"><button class="campBio" data-camp="bio" data-member="'+q.id+'" style="background-image:'+faceUrl(q)+'" aria-label="Read '+q.name+'’s journal"></button><div><strong>'+q.name+'</strong> · '+ROLES[q.role].name+'<br><span data-clock="'+q.id+'">'+crewState(q)+'</span></div><button class="o2-b" data-camp="follow" data-member="'+q.id+'">'+(q.job?'Locate':'Orders')+'</button></div>').join(''):'<p>Your first survivor joins for free. No race required.</p>')+
       '<div class="campLinks"><button data-camp="reports">Camp log</button><button data-camp="guide">Field guide</button>'+(!window.G?.started?'<button data-camp="setup">Local race setup</button>':'')+'</div></section>';
+    if(S.season){
+      room.querySelector('.campHero small').textContent=army(S.season.sides[0].id).name+' / Home '+(S.season.sides[0].id+1);
+      room.querySelector('.campBtns').insertAdjacentHTML('beforeend',roundLink());
+    }
     if(!fieldOpen)return;
+    if(front)return renderFront();
     let pts=fuel(),dest=selSq!=null?selSq:p?.pos;
     root.querySelector('#mapDay').textContent=pts+' / 100 move points';
     let allowed=i=>!p||ringOf(i)<=powerOf(p);
-    let at=i=>squareInfo(i).jobs, near=(key)=>BOARD.map((_,i)=>i).filter(i=>allowed(i)&&at(i).includes(key)).sort((a,b)=>p?distance(p.pos,a)-distance(p.pos,b):a-b);
+    let at=i=>squareInfo(i).jobs, near=(key)=>BOARD.map((_,i)=>i).filter(i=>allowed(i)&&at(i).includes(key)&&(key!=='scrap'||scrapLeft(i)>0)).sort((a,b)=>p?distance(p.pos,a)-distance(p.pos,b):a-b);
     routes=filterJob==='near'?['scrap','search','dig'].map(k=>near(k)[0]).filter(i=>i!=null):near(filterJob).slice(0,4);
+    if(S.richSite!=null&&!routes.includes(S.richSite)&&['near','scrap'].includes(filterJob))routes.unshift(S.richSite);
     let cells=boardEl.querySelectorAll('.o2-sq'),path=new Set();
     if(p&&selSq!=null){let a=BOARD[p.pos],b=BOARD[selSq],r=a.row,c=a.col;while(r!==b.row||c!==b.col){r+=Math.sign(b.row-r);c+=Math.sign(b.col-c);path.add(idxAt(r,c))}}
     cells.forEach((cell,i)=>{
+      cell.classList.toggle('rich',i===S.richSite);
       cell.classList.toggle('dest',routes.includes(i)||i===selSq||i===0);
       cell.classList.toggle('onRoute',path.has(i));cell.classList.toggle('controlled',i===p?.pos);
       cell.classList.remove('o2-target');cell.setAttribute('aria-label',squareInfo(i).name+(p?' · '+fare(p,i)+' points':''));
@@ -36692,7 +36969,8 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     root.querySelector('#mapHint').textContent=dest!=null?squareInfo(dest).name:'Tap a location';
   }
   function campMaster(){
-    var p=byId(selPerson),active=!!p&&!p.job,valid=canOpenHatch(),note=valid?'Start by letting someone in. Bram knows the mines, Cole handles danger, and Yara can scout ahead.':!p?'Bring someone in through Mags’ shop. A Sprint finish pays even if you lose.':ready(p)?first(p)+' is waiting. Collect the haul, then give the next order.':p.job?first(p)+' is busy. You can check the battlefield or race while you wait.':p.hurtUntil>now()?'Get a med kit from Mags, or give your survivor time to heal.':fuel()<10?'Rest a while, or finish Sprint for 30 more points. Your crew stays put.':!S.tf.scav?'Try the scrapyard next to camp. A short first run leaves points for scouting.':S.ingots?'Take your ingots to market. Check the route before committing.':p.role==='engineer'&&!drillFor()?'Ask Mags for a pickaxe before mining. You can scout without tools.':'Scout for a find, or stay nearby and save points for the return trip.';
+    if(front){modal('<section class="hx hx-help"><div class="hx-label">Camp master / Faction orders</div><h3>Take a site</h3><p>Squares are homes. Circles are income sites. Your flag squad can take one order per round, separate from your working crew.</p><p>Each step costs 10 squad points. Hold to recover 30. Income is 20 plus 10 per claim. Move to another site next round to earn from both.</p><p>If two squads arrive together, neither earns that site. Rivals choose before you do. No turns happen while you are away.</p><footer><button data-m="close">Got it</button></footer></section>');return;}
+    var p=byId(selPerson),active=!!p&&!p.job,valid=canOpenHatch(),note=valid?'Start by letting someone in. Bram knows the mines, Cole handles danger, and Yara can scout ahead.':!p?'Bring someone in through Mags’ shop. A Sprint finish pays even if you lose.':ready(p)?first(p)+' is waiting. Collect the haul, then give the next order.':p.job?first(p)+' is busy. You can check the battlefield or race while you wait.':p.hurtUntil>now()?'Get a med kit from Mags, or give your survivor time to heal.':fuel()<10?'Rest a while, or finish Sprint for 30 more points. Your crew stays put.':!S.tf.scav?'Your base has two scrap loads. Gather one, then scout to reveal a rich site.':S.ingots?'Take your ingots to market. Check the route before committing.':p.role==='engineer'&&!drillFor()?'Ask Mags for a pickaxe before mining. You can scout without tools.':'Scout for a find, or stay nearby and save points for the return trip.';
     modal('<section class="hx hx-help"><div class="hx-label">Camp master / On duty</div><h3>Field briefing</h3><p>'+note+'</p><p><b>One shared pool.</b> Each square costs 10 points, including diagonals. Working where you stand costs no movement. Get 10 back every 10 minutes or 30 per Sprint, up to 100.</p><p>Choose a unit and tap a destination or drag its token. Confirm the route to move. A pilot escort pays for its own route too.</p><footer><button class="hx-quiet" data-m="close">Dismiss</button><button data-m="'+(valid?'hatch':!p?'campHire':ready(p)?'campClaim':active?'fieldVisit':'race')+'">'+(valid?'Open hatch':!p?'Hire crew':ready(p)?'Collect':active?'See battlefield':'Play Sprint')+'</button></footer></section>');
   }
   function planner(){
@@ -36706,9 +36984,9 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     else if(selSq==null){
       top+='<p>Choose a route or drag the portrait. Each square costs 10 points.</p>';
       top+=routes.map(i=>{
-        let job=filterJob==='near'?squareInfo(i).jobs.find(k=>['dig','scrap','search'].includes(k)):filterJob;
+        let job=i===S.richSite?'scrap':filterJob==='near'?squareInfo(i).jobs.find(k=>['dig','scrap','search'].includes(k)):filterJob;
         let label=({scrap:'Scrap',search:'Scout',dig:'Mine'})[job]||JOBS[job].name;
-        let site=squareInfo(i).name;
+        let site=(S.richSite===i?'Rich +30 · ':'')+squareInfo(i).name;
         if(job==='search'&&site==='Event Square')site='Ruins '+(i+1);
         let why=canStart(p,job,i);
         return '<button class="routePick" data-a="tutshow" data-sq="'+i+'"><span>'+label+' · '+site+(why?'<small>'+(why.startsWith('No free tool')?'Needs a pickaxe or drill':why)+'</small>':'')+'</span><b>'+fare(p,i)+' pts</b></button>';
@@ -36721,7 +36999,9 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     root.querySelector('#campRoom').onclick=e=>{
       let b=e.target.closest('[data-camp]');if(!b)return;
       let a=b.dataset.camp;
-      if(a==='master')campMaster();
+      if(a==='season'){showSetup();return}
+      if(a==='front'){openFront();return}
+      if(a==='master'){if(!S.season)modal('<section class="hx hx-help"><div class="hx-label">Camp master</div><h3>First orders</h3><p>Set up your faction first. I recommend one rival and a fast clock for your first try. The clock never forces you to move.</p><footer><button data-m="close">Back to camp</button></footer></section>');else campMaster();}
       if(a==='hatch')showHatch();
       if(a==='claim')collectAll();
       if(a==='guide')showBriefing();
@@ -36738,7 +37018,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
       if(e.target.id==='taskPick')campSwitch(true,e.target.value);
     });
     boardEl.addEventListener('pointerdown',e=>{
-      let sq=e.target.closest('.o2-sq');if(!sq||!sq.classList.contains('occupied'))return;
+      if(front)return;let sq=e.target.closest('.o2-sq');if(!sq||!sq.classList.contains('occupied'))return;
       let p=S.people.find(q=>q.pos===+sq.dataset.sq&&q.id===selPerson)||S.people.find(q=>q.pos===+sq.dataset.sq);
       if(!p||p.job)return;
       mapDrag={x:e.clientX,y:e.clientY,id:p.id,pid:e.pointerId};boardEl.setPointerCapture(e.pointerId);
@@ -36790,6 +37070,11 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   function onSide(e){
     var b=e.target.closest("[data-a]"); if(!b||b.disabled) return;
     var a=b.getAttribute("data-a"), id=+b.getAttribute("data-id")||0;
+    if(a==='front'){openFront();return;}
+    if(a==='crewMap'){leaveFront();campSwitch(true);return;}
+    if(a==='aim'){aimAt(+b.dataset.i);return;}
+    if(a==='hold'){aimAt(S.season.sides[0].pos);return;}
+    if(a==='resolve'){if(front&&aim!=null)resolveRound(aim);return;}
     if(a==="camp"){campSwitch(false);return;}
     if(a==="relocate"){travel(byId(selPerson),selSq);return;}
     if(a==="clear"){selSq=null;render();if(innerWidth<=850)boardEl.scrollIntoView({block:"center"});return;}
@@ -36866,7 +37151,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     selPerson=p.id;log(p.name+" joins the crew at the shelter.");
     log("The other two head for Ashville (square 42).");
     save(); render(); sfx("sparkle");
-    toast(first(p)+" is ready. Choose a destination.");
+
   }
 
   function openSheet(p){
@@ -36937,7 +37222,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
       var hrs=J.hours*(j==="command"?1:scale(selSq).time);
       html+='<div class="o2-job"><div><div class="o2-jt">'+J.name+' \u00b7 '+(hrs<1?Math.round(hrs*60)+"m":(Math.round(hrs*10)/10)+"h")+'</div><div class="o2-jd">'+J.desc+
         (rsk?' <span class="o2-risk">Risk for '+p.name.split(" ")[0]+': '+Math.round(rsk.hurt*100)+'% injury, '+Math.round(rsk.die*100)+'% death.</span>':'')+
-        (j!=="haul"&&p&&!why&&wageOf(p)?' Wage '+wageOf(p)+'.':'')+(why?' <i style="color:#8c93a0">('+why+')</i>':'')+'</div>'+
+        (p?jobPreview(p,j,selSq):'')+(why?' <i style="color:#8c93a0">('+why+')</i>':'')+'</div>'+
         (J.risk&&S.drones>0&&S.people.some(function(x){return x.role==="pilot"&&!x.job&&x!==p;})?'<label class="o2-jd" data-a="pilot" style="cursor:pointer;display:block;margin-top:4px"><input type="checkbox" '+(usePilot?'checked':'')+' style="pointer-events:none"> Send a Drone Pilot with a drone (halves the risk)</label>':'')+
         '</div><button class="o2-b'+(why?'':' o2-go')+'" data-a="job" data-job="'+j+'" '+(why?'disabled':'')+'>'+(charge?"Move &amp; work · "+charge+" pts":"Start here")+'</button></div>';
     });
@@ -36969,8 +37254,8 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     [].slice.call(boardEl.querySelectorAll(".o2-sq")).forEach(function(s){ s.classList.toggle("o2-target", +s.getAttribute("data-sq")===tgt); });
     var E=eraOf(); if(S.era==null) S.era=E; if(E>S.era){ S.era=E; log("A new era: "+ERAS[E].name+"."); toast("New era: "+ERAS[E].name); magsEvent("era"); sfx("fanfare"); save(); }
     campPaint();
-    if(!fieldOpen){lastTick=tickState();return;}
-    var html=planner()+(selSq!=null?squarePanel():'');
+    if(!fieldOpen||front){lastTick=tickState();return;}
+    var html=(S.season?'<button class="o2-b" data-a="front">Faction map · Round '+(S.season.round+1)+'</button>':'')+planner()+(selSq!=null?squarePanel():'');
     html+='<div class="o2-card"><div class="o2-h"><span>SURVIVORS \u00b7 '+S.people.length+'</span><span style="color:#8c93a0;letter-spacing:0;font-weight:400">'+(commandActive()?"Capitol command active: digs repeat":"")+'</span></div>'+
       (S.people.length? S.people.map(personRow).join("") : "No crew on duty.")+'</div>';
     if((S.rigs||[]).length){ var rdy=S.rigs.reduce(function(m,r){return m+rigReady(r);},0); html+='<div class="o2-card"><div class="o2-h"><span>MINING RIGS \u00b7 '+S.rigs.length+'/'+S.rigSlots+'</span>'+(rdy?'<button class="o2-b o2-go" data-a="rigs" style="padding:3px 10px;font-size:11px">Collect '+rdy+' load'+(rdy>1?'s':'')+'</button>':'')+'</div>'+S.rigs.map(function(r){ var c=rigReady(r); return '<div class="o2-jd">Depot '+(r.sq+1)+': '+(r.wear>=100?'<span class="o2-risk">broken</span>':(c?c+' ready':'digging, next in '+fmt(rigCycleMs()-(now()-r.since)%rigCycleMs()))+' \u00b7 condition '+(100-r.wear)+'%')+(c>=6?' \u00b7 storage full':'')+'</div>'; }).join("")+'</div>'; }
@@ -36983,7 +37268,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     lastTick=tickState();
   }
   function openOutpost(){
-    fieldOpen=false;root.classList.remove('inField');selSq=null;usePilot=false;
+    leaveFront();fieldOpen=false;root.classList.remove('inField');selSq=null;usePilot=false;
     var prevSeen=S&&S.lastSeen;
     ensureStart();
     var oi=document.getElementById("saIntro"); if(oi) oi.classList.add("sa-intro-hidden");
