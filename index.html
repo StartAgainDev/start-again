@@ -35986,7 +35986,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
 .missionTip,.patrolLog{font-size:14px;margin-top:8px;padding-top:8px}
 #saOp2.front .patrolBtns button{font-size:13px;padding:8px 10px}
 }
-#saOp2.front #yourUnit{transition:none}
+#saOp2.front #yourUnit{transition:none}#saOp2.front .o2-main{overflow-anchor:none}#saOp2.front #o2Board.placing{cursor:grabbing}
 
 #saOp2.front #o2Board .valleyMark{position:absolute;transform:translate(-50%,-50%);z-index:3;pointer-events:none;box-sizing:border-box;display:grid;place-items:center}
 #saOp2.front #o2Board .valleyMark svg,#saOp2.front #o2Board .cargoBadge svg{width:100%;height:100%;display:block}
@@ -36355,6 +36355,15 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
   box-shadow:inset 0 0 0 2px #92f5ddc4,inset 0 0 1.8cqw #2edaba63!important;cursor:crosshair
 }
 #saOp2.front #o2Board button.o2-sq.walkHere.reach[data-ring]{box-shadow:inset 0 0 0 3px #ffe09d!important}
+
+#saOp2.front #o2Board .salvagePin{color:#e6efad}
+#saOp2.front #o2Board .salvagePin.shed{color:#ffe194;background:#402b16;border-color:#e6b25c}
+#saOp2.front #o2Board .salvagePin.shed b{background:#f9ce84}
+#saOp2.front #o2Board .salvagePin.depot{color:#ffb899;background:#451e14;border-color:#eb9276}
+#saOp2.front #o2Board .salvagePin.depot b{background:#ffac8c}
+#saOp2.front #o2Board .fieldUnit .cargoBadge.lootBadge{background:#d8efb1;color:#132319;font:800 clamp(8px,1.7cqw,13px) system-ui}
+
+#saOp2.front #yourUnit.lift.previewWalk:before{content:"";position:absolute;inset:0;pointer-events:none;background:inherit;border-radius:50%;border:2px dashed #ffedaa;opacity:.62;transform:translate(var(--drag-x),var(--drag-y)) scale(.80)}
 </style>
 <script>
 (function(){
@@ -37558,26 +37567,116 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     for(const t of s.sides)t.ap=missionStride()*10;
     c.harvest=c.farm?(Number.isSafeInteger(c.harvest)?c.harvest:s.round+3):null;
     if(!Number.isSafeInteger(c.lastRound))c.lastRound=s.round;
-    if(!Array.isArray(c.plots)){
-      // One find in the starting view for each faction. Keep the others off
-      // flags, patrol lanes and the yard. Never move a cache on reload.
-      const locations=[[1,me.id],[2,3],[2,5],[3,1],[3,9],[4,3],[4,7],[5,0],
-        [5,9],[6,3],[6,8],[7,2],[8,1],[8,7],[9,6],[10,4],[10,9]];
-      c.plots=locations.map(([row,col])=>idxAt(row,col))
-        .filter(i=>i!==m.yard&&!s.sites.includes(i)&&!m.traps.includes(i)&&!m.bandits.includes(i))
-        .map(sq=>({sq,ready:s.round,stash:0}));
-    }
+    rareInit(s);
     for(const plot of c.plots)plot.stash=qty(plot.stash);
     return c;
   }
+  const finds={
+    van:{name:'Wrecked van',tag:'Wreck',value:10,tip:'Land here for 10 scrap.',icon:'M2 7H19V19H2ZM19 11H25L30 17V21H19ZM10 22A3 3 0 1 1 4 22A3 3 0 1 1 10 22M27 22A3 3 0 1 1 21 22A3 3 0 1 1 27 22'},
+    shed:{name:'Abandoned workshop',tag:'Search',value:20,tip:'Spend a turn searching for 20 scrap. Rivals can challenge you.',icon:'M2 12L16 3L30 12V25H24V13H8V25H2ZM10 15H22V18H10ZM10 20H22V23H10Z'},
+    depot:{name:'Guarded depot',tag:'Raid',value:20,tip:'Spend a turn fighting bandits for 20 scrap and 10 credits. Lose and go home without your haul.',icon:'M16 1L31 26H1ZM14 9V18H18V9ZM14 20V23H18V20Z'},
+    pile:{name:'Dropped cargo',tag:'Scrap',value:0,icon:'M2 10L16 3L30 10L16 16ZM3 13L14 18V27L3 21ZM29 13L18 18V27L29 21Z'}
+  };
+  function newFind(s,kind,old){
+    const c=s.camp,m=s.mission,open=[];
+    for(let i=0;i<BOARD.length;i++){
+      const {row,col}=BOARD[i];
+      if(row<3||row>9||col<1||col>9||i===old||i===m.yard||i===m.drop||s.sites.includes(i)||
+        missionHazard(s,i)||s.sides.some(t=>t.pos===i)||c.plots.some(p=>p.sq===i)||
+        i===s.radio?.family||i===s.radio?.panels)continue;
+      const apart=c.plots.filter(p=>p.kind).every(p=>distance(i,p.sq)>=3);
+      const zone=kind==='van'?row<=5:kind==='depot'?row>=6:true;
+      open.push({i,rank:(apart?8:0)+(zone?4:0)+(![5,7,9].includes(row)?1:0)+Math.random()});
+    }
+    open.sort((a,b)=>b.rank-a.rank);
+    if(!open.length)return false;
+    c.plots.push({sq:open[0].i,kind,ready:s.round,stash:0});
+    return true;
+  }
+  function rareInit(s){
+    const c=s.camp;
+    for(const t of s.sides.slice(1)){
+      t.cargo=Number.isSafeInteger(t.cargo)?Math.max(0,Math.min(20,t.cargo)):0;
+      t.scrap=Number.isSafeInteger(t.scrap)?Math.max(0,t.scrap):0;
+    }
+    if(c.rare)return;
+    c.plots=(c.plots||[]).filter(p=>p.stash>0).map(p=>({sq:p.sq,ready:null,stash:p.stash}));
+    c.replacements=[];c.rare=true;
+    for(const kind of ['van','shed','depot'])newFind(s,kind);
+  }
+  function findAt(s,t,i){
+    if(!t.air.seen.includes(i))return null;
+    return s.camp.plots.find(p=>p.sq===i&&(p.stash||p.kind&&p.ready<=s.round))||null;
+  }
+  function findInfo(p){return finds[p?.kind]||finds.pile}
   function settleLoot(s,i){
-    if(!s?.camp||!s.sides[0].air.seen.includes(i))return 0;
-    const plot=s.camp.plots.find(p=>p.sq===i);
-    if(!plot)return 0;
-    const cache=plot.ready!=null&&plot.ready<=s.round&&!s.mission.traps.includes(i)&&!s.mission.bandits.includes(i);
-    return plot.stash+(cache?10:0);
+    const p=findAt(s,s.sides[0],i);
+    return p?p.stash+findInfo(p).value:0;
   }
   function settleCache(s,i){return settleLoot(s,i)>0}
+  function needsSearch(p){return p?.kind==='shed'||p?.kind==='depot'}
+  function haul(s,t){return t===s.sides[0]?s.camp:t}
+  function roomFor(s,t){return (t===s.sides[0]?s.camp.capacity:20)-haul(s,t).cargo}
+  function scavengeGoal(s,t){
+    const m=s.mission,late=!!onFlags(s,t);
+    if(!late&&(m.carrier||m.loading===t.id||missionObjective(s,t)!=null))return null;
+    if(t.cargo)return late?t.id:null;
+    let best=null,value=-Infinity;
+    for(const p of s.camp.plots){
+      if(!findAt(s,t,p.sq)||p.sq===m.drop||p.sq===m.yard)continue;
+      const d=distance(p.sq,t.pos);
+      if(!late&&(d>2||BOARD[p.sq].row<BOARD[t.pos].row))continue;
+      const rank=(d===0?100:0)+Math.min(20,p.stash+findInfo(p).value)-d*5;
+      if(rank>value){value=rank;best=p.sq}
+    }
+    return best;
+  }
+  function collectFinds(s){
+    const c=s.camp,m=s.mission,me=s.sides[0];
+    // Resolve the shared site once, after all clashes. A defeated squad's
+    // dropped cargo enters play only after this turn's searches have ended.
+    for(const [k,t] of s.sides.entries()){
+      const move=m.moves[k],bag=haul(s,t),i=t.pos;
+      if(!move||move.retreat!=null)continue;
+      const mine=t===me,show=mine||airVisible(s,me,t),who=mine?'You':army(t.id).name;
+      if(i===t.id&&bag.cargo&&move.path.length>1){
+        if(show)m.events.unshift(mine?'Unloaded '+bag.cargo+' scrap at the outpost.':who+' brought home '+bag.cargo+' scrap.');
+        bag.scrap+=bag.cargo;bag.cargo=0;
+      }
+      const p=findAt(s,t,i);
+      if(!p)continue;
+      const info=findInfo(p),space=roomFor(s,t);
+      if(!space){if(mine)m.events.push('Cargo full. Unload at HOME first.');continue}
+      if(needsSearch(p)&&!move.search){
+        if(show&&move.path.length>1)m.events.unshift(mine?info.name+' found. '+info.tip:who+' reached the '+info.name.toLowerCase()+' at '+coords(i)+'. Contest it next turn.');
+        continue;
+      }
+      if(move.path.length===1&&!move.search&&!p.stash)continue;
+      const taken=Math.min(space,p.stash+info.value);
+      if(!taken)continue;
+      bag.cargo+=taken;
+      if(p.kind){
+        c.replacements.push({kind:p.kind,old:i,turn:s.round+8});
+        if(p.kind==='depot')move.depotBonus=10;
+      }
+      p.stash+=info.value-taken;delete p.kind;p.ready=null;
+      if(!p.stash)c.plots.splice(c.plots.indexOf(p),1);
+      if(show)m.events.unshift(who+' took '+taken+' scrap from '+coords(i)+'.'+(move.depotBonus?' +10 credits.':'')+(mine?' Return to HOME to unload.':''));
+    }
+    for(const [k,t] of s.sides.entries()){
+      const move=m.moves[k],bag=haul(s,t);
+      if(move?.retreat==null||!bag.cargo)continue;
+      if(!k&&radioProtect(s))continue;
+      const sq=move.path.at(-1);
+      let p=c.plots.find(p=>p.sq===sq);
+      if(!p){p={sq,ready:null,stash:0};c.plots.push(p)}
+      p.stash+=bag.cargo;
+      if(!k||me.air.seen.includes(sq))m.events.splice(1,0,(k?army(t.id).name+' dropped ':'You dropped ')+bag.cargo+' scrap at '+coords(sq)+'.');
+      bag.cargo=0;
+    }
+    c.replacements=c.replacements.filter(q=>q.turn>s.round||!newFind(s,q.kind,q.old));
+  }
+
   function settleDelivery(s){
     const c=s.camp,m=s.mission,me=s.sides[0];
     if(c.parts||c.power||me.pos!==me.id)return false;
@@ -37597,37 +37696,6 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       const food=c.farm*10;
       c.food+=food;c.harvest=s.round+3;
       m.events.push('Farm harvest: +'+food+' food.');
-    }
-    const move=m.moves.find(q=>q.id===me.id);
-    if(move?.retreat!=null&&c.cargo){
-      if(radioProtect(s))return;
-      const sq=move.path.at(-1);
-      let plot=c.plots.find(p=>p.sq===sq);
-      if(!plot){plot={sq,ready:null,stash:0};c.plots.push(plot)}
-      plot.stash+=c.cargo;
-      m.events.splice(1,0,'Dropped '+c.cargo+' scrap at '+coords(sq)+'. Return there to recover it.');
-      c.cargo=0;
-      return;
-    }
-    const arrived=move&&move.path.length>1&&move.retreat==null&&move.path.at(-1)===me.pos;
-    const available=arrived?settleLoot(s,me.pos):0;
-    if(available){
-      const taken=Math.min(available,c.capacity-c.cargo);
-      if(taken){
-        const plot=c.plots.find(p=>p.sq===me.pos),recovered=Math.min(plot.stash,taken);
-        plot.stash-=recovered;
-        if(taken>recovered){
-          plot.ready=s.round+4;
-          plot.stash+=10-(taken-recovered);
-        }
-        if(!plot.stash&&plot.ready==null)c.plots.splice(c.plots.indexOf(plot),1);
-        c.cargo+=taken;
-        m.events.push((recovered?'Recovered ':'Picked up ')+taken+' scrap. Cargo '+c.cargo+'/'+c.capacity+'. Return to base to unload.');
-      }else m.events.push('Cargo full. Return to base to unload, then come back for this scrap.');
-    }
-    if(arrived&&me.pos===me.id&&c.cargo){
-      m.events.push('Unloaded '+c.cargo+' scrap at the outpost.');
-      c.scrap+=c.cargo;c.cargo=0;
     }
   }
   function settleStop(s,key){
@@ -37764,7 +37832,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       c.parts?'We’ve set aside 10 scrap for the generator. Once it’s running, I can get the radio back on.':
       !c.farm&&c.scrap>=10?'We’ve got enough scrap to plant the first beds. Pick Farm to get us growing.':
       !c.farm&&s.round===0?'Race south for the scrapyard. Pick up scrap on the way, but don’t let a rival beat you to the parts.':
-      !c.farm?'Bring home 10 scrap from the valley and we can start growing food. Empty crates refill after four turns.':
+      !c.farm?'Bring home 10 scrap from the valley and we can start growing food. Look for wrecks, workshops and guarded depots. Rivals want them too.':
       c.food>=10&&!c.boost?'There’s food ready in the kitchen. A hot meal adds 1 to your next clash roll.':
       !c.workshop?'I can turn 20 scrap into a cart at the workshop. That’ll double what the squad can bring back.':
       c.farm===1?'Another 20 scrap gets the last garden bed planted. That’s twice the food every harvest.':
@@ -37812,17 +37880,19 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     const me=s.sides[0],m=s.mission;
     for(const plot of s.camp.plots){
       const i=plot.sq,value=settleLoot(s,i);
-      if(!value||me.pos===i||m.carrier===null&&m.drop===i||s.sides.some(t=>t.pos===i&&airVisible(s,me,t)))continue;
-      const tile=boardEl.querySelector('[data-sq="'+i+'"]'),msg=value+' scrap · Land here to collect';
+      if(!value||m.bandits.includes(i)||me.pos===i||m.carrier===null&&m.drop===i||s.sides.some(t=>t.pos===i&&airVisible(s,me,t)))continue;
+      const info=findInfo(plot),tile=boardEl.querySelector('[data-sq="'+i+'"]'),msg=info.name+' · '+(info.tip||value+' scrap on arrival');
       tile.title=msg;tile.setAttribute('aria-label',msg);
-      const pin=el('div','valleyMark salvagePin','<svg viewBox="0 0 32 27" aria-hidden="true"><path fill="#ab7543" stroke="#ffe3a1" stroke-width="1.5" d="M2 5L15 1L30 5V22L16 26L2 22Z"/><path fill="#60442c" d="M4 8L15 11V24L4 21Z"/><path fill="none" stroke="#ffe5a9" stroke-width="2" d="M2 6L16 10L30 6M16 10V25M4 8L14 23M18 23L29 9M8 4L22 8V24"/></svg><b>+'+value+'</b>');
+      const pin=el('div','valleyMark salvagePin '+(plot.kind||'pile'),'<svg viewBox="0 0 32 28" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="'+info.icon+'"/></svg><b>'+info.tag+'</b>');
       pin.dataset.cache=i;pin.setAttribute('aria-hidden','true');
       pin.style.left=(BOARD[i].col+.5)*100/11+'%';pin.style.top=(BOARD[i].row+.5)*100/11+'%';boardEl.append(pin);
     }
   }
   function cargoReadout(s){
     const c=s.camp;
-    const text=c.cargo?'Move onto HOME to unload.':s.camp.plots.some(p=>settleCache(s,p.sq))?'Land on a crate to collect scrap.':'Explore to find scrap crates.';
+    const me=s.sides[0],near=c.plots.filter(p=>findAt(s,me,p.sq)&&p.sq!==me.pos).sort((a,b)=>distance(a.sq,me.pos)-distance(b.sq,me.pos))[0];
+    const other=near&&s.sides.slice(1).find(t=>t.pos===near.sq&&airVisible(s,me,t));
+    const text=c.cargo?'Move onto HOME to unload.':near?(other?army(other.id).name+' at ':'')+findInfo(near).name+' · '+coords(near.sq)+(other?'. Contest it now.':near.kind==='van'?' · 10 scrap':near.kind==='depot'?' · Guarded':near.kind==='shed'?' · Search for 20':''):'Explore for rare salvage.';
     return '<div class="fieldCargo"><strong>Scrap '+c.cargo+'/'+c.capacity+'</strong><span>'+text+'</span></div>';
   }
 
@@ -38181,7 +38251,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       });
     }
     const risk=i=>{
-      const prize=!flags&&!carrying&&goal===i&&
+      const prize=(!hint&&goal===i&&!!findAt(s,t,i))||!flags&&!carrying&&goal===i&&
         (!m.carrier||visible.some(q=>q.id===m.carrier&&q.pos===i));
       if(occupied.has(i))return prize?3:carrying?84:52;
       if(patrols.includes(i)||forecast.has(i))return prize?6:carrying?95:62;
@@ -38201,7 +38271,10 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
         if(!fresh.length&&!flag)continue;
         const {row,col}=BOARD[i];
         let value=fresh.length*2-d*1.1-risk(i)-Math.abs(col-lane)*.8;
-        if(flags)value+=flag?(s.claims[i]?.id===t.id?8:48):0;
+        if(flags){
+          const survey=!hint&&(s.round+t.id)%3===0;
+          value+=survey?fresh.length*6:flag?(s.claims[i]?.id===t.id?8:48):0;
+        }
         else value+=fresh.filter(searchSouth).length*7-Math.max(0,6-row)*9;
         if(value>best){best=value;goal=i}
       }
@@ -38248,6 +38321,11 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     const m=s.mission;
     for(const t of s.sides.slice(1)){
       let goal=missionObjective(s,t);
+      const find=scavengeGoal(s,t);
+      if(find!=null){
+        t.order=find===t.pos?t.pos:missionStep(s,t,find);
+        continue;
+      }
       if(!onFlags(s,t)&&m.carrier&&m.carrier!==t.id){
         const convoy=s.sides.find(q=>q.id===m.carrier);
         if(convoy&&airVisible(s,t,convoy)){
@@ -38392,6 +38470,11 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       (arrivals[to]??=[]).push('bandit');
       return to;
     });
+    for(const mv of m.moves){
+      if(!mv.raid)continue;
+      const group=arrivals[mv.path[0]];
+      if(!group.includes('bandit'))group.push('bandit');
+    }
     for(const [key,ids] of Object.entries(arrivals)){
       if(ids.length<2)continue;
       const sq=Number(key);
@@ -38402,6 +38485,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
           m.moves.find(mv=>mv.id===id).retreat=t.id;
           continue;
         }
+        if(!m.bandits.includes(sq))continue;
         const {row,col}=BOARD[sq],lane=patrolLanes[row],camp=lane?.[2]??col;
         // Never send a defeated patrol onto a second occupied tile.
         const choices=Array.from({length:11},(_,c)=>c).sort((a,b)=>Math.abs(a-camp)-Math.abs(b-camp));
@@ -38474,6 +38558,11 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       if(path.length)seen.add(t.pos);
       t.air.seen=[...seen];
       const move={id:t.id,path:[from,...path]};
+      const site=findAt(s,t,from);
+      if(orders[k]===from&&(k||!patrolOrder)&&needsSearch(site)&&roomFor(s,t)>0){
+        move.search=true;
+        if(site.kind==='depot')move.raid=true;
+      }
       (dest[t.pos]??=[]).push(t.id);
       m.moves.push(move);
     }
@@ -38506,9 +38595,10 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       if(holder)s.claims[i]={id:holder.id,round:s.round};
       else if(s.round-(s.claims[i]?.round||0)>=2)delete s.claims[i];
     }
+    collectFinds(s);
     for(const t of s.sides){
       if(!t.yardReward&&t.air.seen.includes(m.yard)){t.yardReward=true;if(t===me)m.events.push("Scrapyard spotted at "+coords(m.yard)+".")}
-      const earned=raceAward(s,t,won,salvage);
+      const earned=raceAward(s,t,won,salvage)+(m.moves.find(q=>q.id===t.id)?.depotBonus||0);
       t.score+=earned;if(t===me)S.credits+=earned;
       const battle=m.battles.find(b=>b.winner===t.id||b.losers.includes(t.id));
       result.push({id:t.id,pos:t.pos,earned,tie:false,battle:battle?.sq??null,retreated:!!battle&&battle.winner!==t.id});
@@ -38800,48 +38890,73 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
         Object.assign(piece.style,xy(t.pos,(n%cols+.5)/cols,shared ? .83-.32*Math.floor(n/cols) : (Math.floor(n/cols)+.5)/Math.ceil(group.length/cols)));
         note(t.pos,'Rival · '+army(t.id).name);
       }
+      if(t!==me&&t.cargo&&airVisible(s,me,t)&&m.carrier!==t.id){
+        piece.append(el('span','cargoBadge lootBadge',String(t.cargo)));
+        note(t.pos,army(t.id).name+' carrying '+t.cargo+' scrap');
+      }
       if(m.carrier===t.id&&!m.winner){
         piece.append(el('span','cargoBadge',bolt));
         note(t.pos,'Generator · '+army(t.id).name);
       }
     }
     if(previous?.season!==s||previous.round+1!==s.round||matchMedia('(prefers-reduced-motion: reduce)').matches||!boardEl.animate)return;
-    // Split each route at the fog boundary. No hidden coordinate is used in a keyframe.
+    // All moving pieces share one document timeline. The underlying position
+    // is already authoritative, so a new turn can cancel playback immediately.
+    const beat=600;
     for(const move of m.moves||[]){
       const {id,path}=move,bandit=id==='bandit',team=s.sides.find(t=>t.id===id);
-      if(id===me.id||!path||path.length<2||(!bandit&&!team))continue;
-      const dest=path.at(-1),visible=i=>seen.has(i)&&(bandit||airVisible(s,me,team,i));
-      const end=bandit?patrols.get(dest):boardEl.querySelector('#rival'+id);
-      const step=Math.min(440,1350/(path.length-1)),delay=bandit?420:80;
-      let start=0;
-      while(start<path.length){
-        if(!visible(path[start])){start++;continue}
-        let last=start;
-        while(last+1<path.length&&visible(path[last+1]))last++;
-        const ghost=pin(bandit?'banditPin replayPin':'rivalPin replayPin',path[start],bandit?hood+'<b>Bandits</b>':'');
+      if(!path?.length||(!bandit&&!team)||path.length===1&&move.retreat==null)continue;
+      const visible=i=>seen.has(i)&&(bandit||id===me.id||airVisible(s,me,team,i));
+      const first=path.findIndex(visible);
+      if(first<0)continue;
+      const final=move.retreat??path.at(-1);
+      let node=bandit?patrols.get(final):id===me.id?squad:boardEl.querySelector('#rival'+id);
+      // Render the real token. Only a unit ending outside sight needs a
+      // temporary silhouette, and that silhouette never visits a hidden tile.
+      const transient=!node||node.hidden||!visible(final);
+      if(transient){
+        node=pin(bandit?'banditPin replayPin':'rivalPin replayPin',path[first],bandit?hood+'<b>Bandits</b>':'');
+        node.style.opacity='0';
         if(team){
-          ghost.style.backgroundImage='url('+unitPhoto(id)+')';
-          ghost.style.setProperty('--team',army(id).color);
-          ghost.dataset.code=initials[id-1];
-          if(m.carrier===id)ghost.append(el('span','cargoBadge',bolt));
+          node.style.backgroundImage='url('+unitPhoto(id)+')';
+          node.style.setProperty('--team',army(id).color);
+          node.dataset.code=initials[id-1];
+          if(m.carrier===id)node.append(el('span','cargoBadge',bolt));
         }
-        const frames=path.slice(start,last+1).map(i=>({...xy(i),opacity:1}));
-        const arrives=last===path.length-1;
-        if(start)frames.unshift({...xy(path[start]),opacity:0});
-        frames.push({...xy(path[last]),opacity:arrives?1:0});
-        const wait=delay+start*step, duration=(last-start)*step+300;
-        if(arrives&&end)fieldFrame.masks.push(end.animate([{opacity:0},{opacity:0}],{duration:wait+duration}));
-        ghost.style.opacity='0';
-        const playback=ghost.animate(frames,{duration,delay:wait,fill:start?'none':'backwards',easing:'ease-in-out'});
-        playback.onfinish=()=>ghost.remove();
-        start=last+1;
       }
+      const steps=Math.max(1,path.length-1),frames=[];
+      const frame=(i,time,opacity=1,easing='linear')=>{
+        frames.push({...xy(i),offset:time/steps,opacity,easing});
+      };
+      // A short settle at each tile keeps diagonal turns readable. Fade
+      // in place at fog edges; never draw a line across an unseen gap.
+      let anchor=path[first];
+      frame(anchor,0,first?0:1);
+      for(let j=1;j<=steps;j++){
+        const a=path[j-1],b=path[j]??a;
+        if(visible(a)&&visible(b)){
+          frame(a,j-1+.035,1,'cubic-bezier(.32,.04,.56,.99)');
+          frame(b,j-.045);
+          anchor=b;
+        }else if(visible(a)){
+          frame(a,j-.55,0);
+        }else if(visible(b)){
+          frame(anchor,j-.45,0);
+          frame(b,j-.44,0);
+          frame(b,j-.045);
+          anchor=b;
+        }
+        frame(anchor,j,visible(b)&&!(j===steps&&move.retreat!=null)?1:0);
+      }
+      const animation=node.animate(frames,{duration:steps*beat,fill:'backwards'});
+      if(transient)animation.onfinish=()=>node.remove();
+      fieldFrame.masks.push(animation);
     }
   }
 
   let tactic='',tacticSq=null;
   function patrolHelp(){
-    modal('<section class="hx hx-help"><h3>Search the southern valley</h3><p>All factions move up to two squares each turn. Diagonals count as one. Unused steps expire. You can end on fog, but cannot cross it. A safe landing reveals nearby ground. Traps stop you short. Bandits and rival squads roll for the square.</p><p>Land on scrap crates and return to your home square to unload. Tap an outpost building to use the scrap.</p><p>You have two single-use drones. Each reveals a 3 × 3 area anywhere on the map. Mags charges 500 credits to replace one.</p><p>Find the yard, load the parts and carry them home. If another team delivers first, collect the next set at the same yard.</p><footer><button data-m="close">Back</button></footer></section>');
+    modal('<section class="hx hx-help"><h3>Search the southern valley</h3><p>All factions move up to two squares each turn. Diagonals count as one. Unused steps expire. You can end on fog, but cannot cross it. A safe landing reveals nearby ground. Traps stop you short. Bandits and rival squads roll for the square.</p><p>Wrecks give 10 scrap on arrival. Search a workshop for 20, or fight for a depot with 20 scrap and 10 credits. Rivals can beat you to all three. Unload at HOME. Tap an outpost building to use the scrap.</p><p>You have two single-use drones. Each reveals a 3 × 3 area anywhere on the map. Mags charges 500 credits to replace one.</p><p>Find the yard, load the parts and carry them home. If another team delivers first, collect the next set at the same yard.</p><footer><button data-m="close">Back</button></footer></section>');
   }
   let patrolHint=false;
   function resetTactic(){tactic='';tacticSq=null;tapMode=false;aim=null;patrolHint=false}
@@ -38974,6 +39089,13 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       if(ready)extra=callText(s);
       if(['choice','waiting'].includes(s.radio.phase))actions+=mbtn('listen','Open radio',true);
     }
+    const local=findAt(s,me,me.pos);
+    if(ready&&!tactic&&!flight&&needsSearch(local)&&roomFor(s,me)>0&&m.loading!==me.id){
+      const info=findInfo(local);
+      h=info.name;note=info.tip+(roomFor(s,me)<info.value?' Only '+roomFor(s,me)+' fits. The rest stays here.':'');
+      actions=mbtn('stay',local.kind==='depot'?'Raid depot':'Search workshop',true)+actions.replace(mbtn('stay','Stay put'),'');
+      extra='You can also drag away and leave it for a rival.';
+    }
     const name=m.powered?(radioAllowed(s)&&s.radio.phase!=='done'?callTitle(s):'Valley patrol'):raceHeadline(s);
     const face=flight?airFace():unitPhoto(me.id);
     out='<section class="moveInfo missionBrief"><header><img src="'+face+'" alt=""><div><strong>'+name+'</strong>'+(badge?'<span>'+badge+'</span>':'')+'</div></header>'+(!m.powered?raceTrack(s):'')+
@@ -39014,7 +39136,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       s.airSafe=Array.from(new Set([...s.airSafe,...old]));
       s.flew=false;
     }
-    const legacy=!s.fogEdition,newCamp=!s.camp;
+    const legacy=!s.fogEdition,newCamp=!s.camp?.rare;
     missionInit(s);
     const firstRace=!s.mission.race,firstRadio=s.mission.powered&&!s.radio;
     raceInit(s);radioInit(s);S.drones=s.sides[0].air.stock;
@@ -39075,7 +39197,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
   }
   function fogControls(s,me){
     const n=me.air.stock;
-    return '<div class="fogControls">'+(n&&!s.flew?mbtn('launchFlight','Use drone · '+n+' left'):'<span>'+(s.flew?'Flight used · ':'')+(n===1?'1 drone left':'No drones left')+'</span>')+
+    return '<div class="fogControls">'+(n&&!s.flew?mbtn('launchFlight','Use drone · '+n+' left'):'<span>'+(s.flew?'Flight used · ':'')+(n===1?'1 drone left':n?n+' drones left':'No drones left')+'</span>')+
       (n<2?'<button type="button" class="hintLink" data-a="buyFlight">Buy drone · 500 credits</button>':'')+'</div>';
   }
   function fogStatus(s){
@@ -39173,7 +39295,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     s.last=result;s.history.unshift(result);s.history.length=Math.min(s.history.length,10);
     s.next=s.mission.powered?now()+s.minutes*60000:0;aim=null;
     s.flew=false;for(const rival of s.sides.slice(1))delete rival.order;operatorTurn(s);log('Round '+s.round+': '+army(t.id).name+' earned '+result[0].earned+' credits. '+(result[0].tie?'Contested site.':''));
-    save();render();sideEl.scrollTop=0;root.querySelector('.o2-main').scrollTop=0;if(!openDuel(s))sfx('coin');
+    save();render();sideEl.scrollTop=0;if(!openDuel(s))sfx('coin');
   }
   function roundLink(){return '<button class="o2-b o2-go" data-camp="front">Resume game</button>';}
   function openFront(){front=true;aim=null;toastEl?.classList.remove('o2-show');root.classList.add('front');campSwitch(true)}
@@ -39213,7 +39335,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       boardEl.querySelector('[data-sq="'+j+'"]').classList.add('reach');
     }
     boardEl.querySelector('[data-sq="'+i+'"]').classList.add('landing');
-    const label=risk||(i===t.pos?'Stay here':settleCache(S.season,i)?'Pick up '+settleLoot(S.season,i)+' scrap':i===S.season.mission.yard?'Scrapyard':siteTitle(i));
+    const label=risk||(i===t.pos?'Stay here':settleCache(S.season,i)?findInfo(findAt(S.season,t,i)).name+' · '+(findInfo(findAt(S.season,t,i)).tip||'Collect dropped scrap.'):i===S.season.mission.yard?'Scrapyard':siteTitle(i));
     fieldMessage(path.length?path.length+' of 2 steps · '+label:label);
   }
   function placeOrder(i){
@@ -39247,12 +39369,17 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       const d=heldPiece;if(!d||e.pointerId!==d.id)return;
       let dx=e.clientX-d.x,dy=e.clientY-d.y;
       if(!d.dragged&&Math.hypot(dx,dy)<5)return;
-      d.dragged=true;unit.style.translate=dx+'px '+dy+'px';
+      d.dragged=true;
+      if(unit.classList.contains('fly'))unit.style.translate=dx+'px '+dy+'px';
+      else{
+        unit.style.setProperty('--drag-x',dx/1.16+'px');unit.style.setProperty('--drag-y',dy/1.16+'px');
+        unit.classList.add('previewWalk');
+      }
       hoverRoute(pointToIndex(e.clientX,e.clientY));
     };
     function finish(e,abort){
       const d=heldPiece;if(!d||e.pointerId!==d.id)return;
-      heldPiece=null;unit.style.translate='';unit.classList.remove('lift');
+      heldPiece=null;unit.style.translate='';unit.classList.remove('lift','previewWalk');
       if(abort||!front){tapMode=false;aim=null;boardEl.classList.remove('placing');if(front)renderFront();return;}
       if(!d.dragged&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<5){select();return;}
       let i=pointToIndex(e.clientX,e.clientY);
@@ -39339,7 +39466,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     fieldMarkers(s);salvagePins(s);scoutMarks(s);callPin(s);
     patrolPanel(s);
     if(s.mission.powered&&s.mission.ack) {
-      const rows=s.sides.slice().sort((x,y)=>y.score-x.score).map(t=>'<div class="standing"><span style="color:'+army(t.id).color+'">'+army(t.id).name+(t===me?' · You':'')+'</span><b>'+t.score+'</b></div>').join('');
+      const rows=s.sides.slice().sort((x,y)=>y.score-x.score).map(t=>'<div class="standing"><span style="color:'+army(t.id).color+'">'+army(t.id).name+(t===me?' · You':'')+'</span><b>'+t.score+' pts · '+(t===me?s.camp.scrap:t.scrap)+' scrap</b></div>').join('');
       sideEl.insertAdjacentHTML('beforeend','<details class="standings"><summary>Faction standings</summary>'+rows+'</details>');
     }
   }
@@ -39349,7 +39476,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     boardEl.querySelectorAll('.flightMark').forEach(n=>n.remove());root.classList.remove('airborne');airMode='scout';
     front=false;aim=null;heldPiece=null;tapMode=false;root.classList.remove('front');boardEl.classList.remove('placing');
     boardEl.querySelectorAll('.rival').forEach(t=>t.remove());
-    let u=boardEl.querySelector('#yourUnit');u.classList.remove('lift');u.style.translate='';
+    let u=boardEl.querySelector('#yourUnit');u.classList.remove('lift','previewWalk');u.style.translate='';
     boardEl.querySelectorAll('.o2-sq').forEach((t,i)=>{
       t.removeAttribute('tabindex');t.classList.remove('haze','landmark','homeBase','hintSite','reach','landing');
       t.title=squareInfo(i).name+' · '+(i+1)+' · '+RINGS[ringOf(i)].name;
