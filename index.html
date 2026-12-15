@@ -1559,8 +1559,23 @@
 <!-- v7.35: leader movement powers (Forced March / Quiet Mile / Jury Rig) are now drag-to-square; landing square resolves normally. -->
 <!-- v7.35: Faction Secondary is now a full active Layer-1 leader (both faction leaders active, per v8.0). -->
 <!-- v7.35: one active faction leader (rulebook) + activatable faction reserve; movement powers only consumed on a completed move. -->
-<html lang="en">
+<html lang="en" class="sa-booting">
 <head>
+<style>
+html.sa-booting { background:#0d0f13; }
+html.sa-booting body { opacity:0; pointer-events:none; }
+html.sa-booting::before {
+  content:"START AGAIN\A Loading the Outpost…";
+  white-space:pre; position:fixed; inset:0; display:grid; place-content:center;
+  background:radial-gradient(ellipse at center,#22261e,#0d0f13 72%);
+  color:#e8d6a0; text-align:center; font:600 16px/2 system-ui,sans-serif; letter-spacing:2px;
+}
+</style>
+<script>
+window.addEventListener("DOMContentLoaded",function(){
+  document.documentElement.classList.remove("sa-booting");
+},{once:true});
+</script>
 <!-- v7.26e: MILITARY CARD TIMING FIX — (1) reroll/advance cards (Field Artillery, Howitzers, Assault Infantry) now offered at the ODD-STALL moment via runSiegeStallReacts, so they act on the real bad roll instead of pre-committing / firing late. (2) Sappers + Rifle Regiment offered pre-roll and RE-OPENED each battle position (Field/Gate/City) instead of only the first push (was gated by _startReactsOffered). (3) AUTO cards (War Wagons, Dispatch Riders, Grenadiers, Imperial Guard) now show a non-blocking milAutoNotice() toast for humans without touching the awaitingChoice choice-lock. -->
 
 <meta charset="UTF-8">
@@ -4021,6 +4036,18 @@ window.saEndArt = function(kind){ try{ var a=(window.SA_ENDART&&window.SA_ENDART
           '</div>';
       }
     }catch(e){}
+    if(window.saOutpost2 && (G.collapseType?.key==="sprint" || /Centre first/i.test(G.winReason||""))){
+      window.saOutpost2.settleRace();
+      var prize=window.saOutpost2.state()?.pendingSpoils;
+      title=prize?.won?"Sprint won":"Sprint complete";
+      if(prize){
+        prize.displayed=true;
+        sub=prize.lines.map(([label,n])=>label+(n?" +"+n:"")).join(" · ")+"<br><strong style='display:block;color:#efbd64;font-size:18px;margin-top:10px'>+"+prize.total+" credits · "+prize.after+" saved</strong>";
+        if(window.saOutpost2.state().people.some(p=>p.job&&p.job.end<=Date.now()))sub+="A job is ready to collect at the Outpost.";
+      }else sub="Your Outpost is safe.";
+      reasonHtml="";
+    }
+    card.style.maxHeight="94dvh";card.style.overflowY="auto";card.style.boxSizing="border-box";
     card.innerHTML =
       artHtml+
       '<div style="font-size:11px;letter-spacing:3px;color:'+accent+';opacity:.9;margin-bottom:8px;">'+(_bankEnd?"CIVILISATION IS DEAD · LAW IS DEAD":(win?"VICTORY":"GAME OVER"))+'</div>'+
@@ -4029,7 +4056,7 @@ window.saEndArt = function(kind){ try{ var a=(window.SA_ENDART&&window.SA_ENDART
       reasonHtml+
       '<div style="display:flex;gap:10px;justify-content:center;">'+
         '<button id="saWinAgain" style="cursor:pointer;padding:10px 18px;border-radius:8px;border:none;'+
-          'font-weight:bold;font-size:13px;background:'+(win?"#e0a94a":"#5a6270")+';color:#141a1f;">PLAY AGAIN</button>'+
+          'font-weight:bold;font-size:13px;background:'+(win?"#e0a94a":"#5a6270")+';color:#141a1f;">Back to Outpost</button>'+
         '<button id="saWinClose" style="cursor:pointer;padding:10px 18px;border-radius:8px;'+
           'border:1px solid rgba(207,214,221,0.35);background:transparent;color:#cfd6dd;font-size:13px;">CLOSE</button>'+
       '</div>'+
@@ -25928,7 +25955,11 @@ function requestResetGame(){
   }
   ov.style.display="flex";
 }
-function resetGame(){
+function resetGame(skipHome){
+  if(G && G.gameOver){
+    if(window.saOutpost2 && window.saOutpost2.settleRace) window.saOutpost2.settleRace();
+    if(window.saCelebrate) window.saCelebrate.reset();
+  }
   if(AI.timer){ clearTimeout(AI.timer); AI.timer=null; }
   clearGameTimers();              // cancel any pending faction-reroll / gathering-start timers
   if(typeof closeLeadership==="function") closeLeadership(); // close the Leadership panel if open
@@ -25939,7 +25970,7 @@ function resetGame(){
   setBanner(); fullUpdate();
   // INTRO_SCREEN_V1 (v7.85): after a reset (incl. the end-card PLAY AGAIN, which calls resetGame),
   // return the player to the full-screen intro / front door so they re-pick roster + guide.
-  try{ if(typeof window.saShowIntro==="function") window.saShowIntro(); }catch(e){}
+  try{ if(skipHome!==true && typeof window.saShowIntro==="function") window.saShowIntro(); }catch(e){}
 }
 
 // ---------- Setup menu logic ----------
@@ -28883,6 +28914,23 @@ var SA_TUT_AVATARS = {
     window.saShowIntro=showIntro;
     window.saHideIntro=hideIntro;
 
+    // Quick play uses the normal engine, without changing the local setup picker.
+    window.saQuickSprint=function(){
+      if(window.G && window.G.gameOver) window.resetGame(true);
+      hideIntro();
+      if(window.G && window.G.started) return;
+      var total=$("totalSel"), ai=$("aiSel");
+      total.value="2"; total.dispatchEvent(new Event("change"));
+      ai.value="1"; ai.dispatchEvent(new Event("change"));
+      applyIntroTheme();
+      window.startGame();
+    };
+    document.addEventListener("click",function(e){
+      if(e.target.id!=="saOp2Back" || !window.G || !window.G.gameOver) return;
+      e.stopImmediatePropagation();
+      window.resetGame();
+    },true);
+
     // NEW_GAME_ON_RESTART_V1 (v8.05): reset the live game state to a clean slate WITHOUT bouncing back to the
     // intro (resetGame() re-shows the intro; here we're already on it and about to start). Mirrors the state
     // teardown resetGame() does, then lets the normal Start flow build a fresh game with the CURRENT picker
@@ -28891,7 +28939,7 @@ var SA_TUT_AVATARS = {
       // Delegate to the engine's real resetGame() \u2014 it reassigns the engine-local G=freshGame() (setting our
       // hand-rolled window.G would NOT rebind the closure-scoped G the engine actually uses). resetGame() also
       // re-shows the intro, which is fine: we're already on it and about to Start again.
-      try{ if(typeof window.resetGame==="function"){ window.resetGame(); return; } }catch(e){}
+      try{ if(typeof window.resetGame==="function"){ window.resetGame(true); return; } }catch(e){}
       // Fallback if resetGame is somehow unavailable.
       try{ if(window.AI && window.AI.timer){ clearTimeout(window.AI.timer); window.AI.timer=null; } }catch(e){}
       try{ if(typeof clearGameTimers==="function") clearGameTimers(); }catch(e){}
@@ -29556,7 +29604,8 @@ var SA_TUT_AVATARS = {
         // "Main page" \u2014 return to the front-door intro screen (non-destructive over the current game).
         try{ endTour(); }catch(_){}
         try{ if(typeof endP2==="function") endP2(); }catch(_){}
-        try{ if(typeof window.saShowIntro==="function") window.saShowIntro(); }catch(_){}
+        if(window.saOutpost2) window.saOutpost2.open();
+        else if(typeof window.saShowIntro==="function") window.saShowIntro();
       }
       else if(act==="reset"){
         // "Reset game" \u2014 confirm-gated reset (dialog, then resetGame() returns to the intro).
@@ -35053,8 +35102,8 @@ var SA_TUT_AVATARS = {
     // Override the terminal opener so the globe/single-player button shows the paywall instead.
     try{ window.saOpenTerminal = function(){ showGate(); return false; }; }catch(e){}
   }
-  if(document.readyState==="complete"||document.readyState==="interactive"){ setTimeout(lock,300); }
-  else { window.addEventListener("load", function(){ setTimeout(lock,300); }); }
+  lock();
+  document.addEventListener("DOMContentLoaded", lock, {once:true});
   setInterval(lock, 1500); // keep it locked even if the module reassigns saOpenTerminal later
 })();
 </script>
@@ -35296,6 +35345,283 @@ var SA_TUT_AVATARS = {
     #saOp2Shop .mg-grid{max-width:300px;margin:0 auto;} #saOp2Shop .mg-tabs button{padding:7px 10px;}
   }
   @media (max-width:900px){ #saOp2 .o2-main{flex-direction:column;} #saOp2 .o2-boardwrap{align-self:center;} #saOp2 .o2-side{min-width:0;} }
+#saOp2{background:radial-gradient(ellipse at 20% 20%,#1c2929,#0c1112 75%);font:14px/1.45 system-ui,sans-serif;color:#f6eedc;z-index:100035}
+body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajControls){visibility:hidden}
+#saOp2 *,#saOp2Modal *{box-sizing:border-box}
+#saOp2 .o2-top{background:#101617;gap:8px;padding:12px 3vw;border-color:#34403f;flex:none}
+#saOp2 .o2-brand b{font:900 20px/1 system-ui;letter-spacing:.02em;color:#efe9da}
+#saOp2 .o2-brand small{color:#efbd64;margin-top:5px;font:700 11px/1 monospace;letter-spacing:.15em}
+#saOp2 .o2-res{margin-left:1vw;gap:16px}
+#saOp2 .o2-pill{background:none;padding:0;border:0;color:#adbcb9}
+#saOp2 .o2-pill b{font-size:16px;color:#efbd64}
+#saOp2 button.o2-b{min-height:40px;font:650 14px/1.2 system-ui;border:1px solid #44504e;color:#f6eedc;background:#202b2b;border-radius:5px;padding:9px 13px}
+#saOp2 button.o2-go,#saOp2 #o2Collect:not(:disabled){background:#efbd64;color:#19160e;border-color:#efbd64}
+#saOp2 button.o2-b:hover:not(:disabled){border-color:#efbd64;filter:brightness(1.15)}
+#saOp2 :focus-visible,#saOp2Modal :focus-visible{outline:3px solid #ffdc91;outline-offset:2px}
+#saOp2 .o2-main{width:min(100%,1390px);margin:auto;padding:clamp(14px,2vw,30px);gap:clamp(20px,3vw,44px);align-items:stretch;overscroll-behavior:contain}
+#saOp2 .o2-boardwrap{width:min(52%,max(416px,calc(100dvh - 240px)),720px);margin-left:auto}
+#saOp2 .o2-board{width:100%;border:0;border-radius:0;background:#0d1313;box-shadow:0 0 0 5px #0d1313,0 0 0 6px #374442;container-type:inline-size}
+#saOp2 .o2-sq[data-ring]{border:1px solid #0d1313;font:650 2cqw/1 system-ui;display:flex;flex-direction:column;gap:.5cqw;align-items:center;justify-content:center;animation:none;padding:0;color:#f7efdb;background:linear-gradient(135deg,rgba(var(--rc),.25),rgba(var(--rc),.11));box-shadow:inset 0 0 0 1px rgba(var(--rc),.25);border-radius:4px;touch-action:manipulation}
+#saOp2 .o2-sq[data-ring] svg{width:3.45cqw;height:3.45cqw;stroke:rgb(var(--rc));stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;fill:none}
+#saOp2 .o2-sq.o2-over[data-ring]{opacity:.53;background:rgba(var(--rc),.13)}
+#saOp2 .o2-sq.o2-cap[data-ring],#saOp2 .o2-sq.o2-mags[data-ring]{box-shadow:inset 0 0 0 1.5px rgb(var(--rc))}
+#saOp2 .o2-sq[data-ring]:is(.o2-sel,:focus-visible,.o2-target){color:white;opacity:1;outline:2px solid #efbd64;outline-offset:-2px;z-index:1;background:#665232}
+#saOp2 .o2-sq[data-ring]:hover{opacity:1;outline:1px solid #ffdf97;outline-offset:-1px}
+#saOp2 .o2-sq[data-ring].o2-sel{outline-color:white}
+#saOp2 .o2-sq[data-ring].occupied>*{visibility:hidden}
+#saOp2 .o2-tok{width:7.8%;transform:translate(-10%,-10%);box-shadow:0 0 0 2px #101617}
+#saOp2 .fieldTop,#saOp2 .fieldFoot{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#saOp2 .fieldTop{margin:0 0 19px}
+#saOp2 .fieldTop strong{font-size:clamp(20px,2.1vw,32px);letter-spacing:-.04em}
+#saOp2 .fieldTop span,#saOp2 .o2-h{font:700 12px/1.3 ui-monospace,monospace;color:#efbd64;letter-spacing:.11em;text-transform:uppercase}
+#saOp2 .fieldFoot{margin-top:16px;color:#b6c1bc;font-size:13px}
+#saOp2 .o2-side{overflow:auto;overscroll-behavior:contain;padding:1px 8px 55px 1px;max-width:610px;margin-right:auto;scrollbar-width:thin;scrollbar-color:#50605c transparent;gap:14px}
+#saOp2 .o2-card{background:#161f20;border:1px solid #33403f;border-radius:7px;padding:16px;flex:none}
+#saOp2 .o2-card .o2-h{margin-bottom:12px}
+#saOp2 .o2-tut{background:linear-gradient(115deg,#302a1d,#1f221e);border-color:#635638;box-shadow:none}
+#saOp2 .orderBody{display:flex;align-items:center;gap:14px}
+#saOp2 .orderBody strong,#saOp2 .o2-pname{font-size:18px;letter-spacing:-.02em}
+#saOp2 .orderBody button{flex:none;margin-left:auto}
+#saOp2 .o2-tutface{flex-basis:58px;height:58px}
+#saOp2 .o2-jd,#saOp2 .o2-sqsub,#saOp2 .o2-log,#saOp2 .o2-pmeta{font:14px/1.45 system-ui;color:#bac7c3;overflow-wrap:anywhere}
+#saOp2 .o2-person{padding:12px;gap:12px;flex-wrap:wrap}
+#saOp2 .o2-person.o2-sel{background:#1c2929;border-color:#5e7771}
+#saOp2 .o2-face{flex-basis:76px;height:96px;border-radius:5px;border-width:1px}
+#saOp2 .o2-pinfo{min-width:140px}
+#saOp2 .o2-quote{font:14px/1.4 Georgia;color:#eadab7;white-space:normal;margin:6px 0}
+#saOp2 .o2-pstat{font-size:13px;color:#a7dac5}
+#saOp2 .o2-bar{margin-top:6px;height:5px}
+#saOp2 .o2-bar i{background:#8cceaf}
+#saOp2 .o2-job{padding:12px 0;border-color:#354443}
+#saOp2 .o2-sqtitle{font:700 20px/1.3 system-ui;color:#fff1ce}
+#saOp2 .o2-sqtitle small{display:block;margin:3px 0 6px}
+#saOp2 .o2-jt{font-size:15px}
+#saOp2 .o2-side summary{cursor:pointer;color:#e6dac4;font-weight:600}
+#saOp2 .o2-side details[open] summary{margin-bottom:12px}
+#saOp2 .o2-ring.o2-lock{opacity:.84}
+#saOp2 .o2-ring span{color:#b6c8c5}
+#saOp2 .o2-log{max-height:275px}
+#saOp2 .o2-log>div{padding:6px 0}
+#saOp2 #o2SqCard{border-color:#997847;scroll-margin-top:8px}
+#saOp2 .o2-job>div{min-width:0}
+#saOp2 .o2-job button{flex:none}
+#saOp2 .o2-job .o2-pick{flex-wrap:wrap}
+@media(max-width:1150px){#saOp2 .o2-pill:nth-child(3),#saOp2 .o2-pill:nth-child(4){display:none}#saOp2 .o2-top{padding:10px}#saOp2 .o2-res{gap:8px;margin:0}#saOp2 .orderBody{flex-wrap:wrap}#saOp2 .orderBody>div:nth-child(2){flex:1;min-width:180px}#saOp2 .o2-boardwrap{width:48%}}
+@media(min-width:851px){#saOp2 .o2-main{flex-direction:row}#saOp2 .o2-boardwrap{align-self:flex-start}}
+#saOp2 .o2-sq.o2-target{animation:none}
+#vpTrack{display:none!important}
+#boardCol:after{content:"SPRINT   /   Reach the centre first";display:block;font:600 12px/1.5 system-ui;color:#e9cf9a;padding:5px;text-align:center;letter-spacing:.06em}
+#saOp2Toast{max-width:min(90vw,560px);width:max-content;font-size:13px}
+#saWinOverlay div:has(>#saWinAgain) #saOp2WinBtn{background:#efbd64!important;color:#161b1b!important;border-color:#efbd64!important}
+#saOp2 .o2-top button[hidden]{display:none}
+#saOp2 .o2-person button.o2-face{padding:0;background-size:cover}
+#saOp2 .fieldFoot #mapHint{flex:1}
+#saOp2 .o2-main .o2-boardwrap{max-width:calc(100dvh - 216px)}
+#saOp2 .o2-ring{gap:5px;flex-wrap:wrap}
+#saOp2 .o2-pill:nth-child(4){margin-right:4px}
+#saOp2 .o2-side .o2-job label{cursor:pointer}
+#saOp2Modal .o2-mbox{overscroll-behavior:contain;scrollbar-width:thin}
+#saOp2Modal .o2-jd{font:14px/1.5 system-ui;color:#c3cbc5}
+#saOp2Modal .o2-mfoot{flex-wrap:wrap}
+#saOp2Talent .o2-tbox{max-height:92dvh;overflow-y:auto}
+#saOp2Back{background:#1b2829;color:#f9e1a6;border:1px solid #86734c}
+#boardCol .controls.controls-sticky{background:#101617;border-color:#40504c}
+#boardCol .controls.controls-sticky button{background:#1d2929;border:1px solid #465250;border-radius:5px;color:#edece5}
+#boardCol .controls.controls-sticky :is(#rollBtn,#moveBtn,#endTurnBtn):enabled{background:#efbd64;border-color:#efbd64;color:#151c1b}
+#saWinOverlay div:has(>#saWinAgain){flex-wrap:wrap}
+#saWinOverlay div:has(>#saWinStats){margin-bottom:6px}
+@media(max-width:850px){
+ #saOp2 .o2-main .o2-boardwrap{max-width:100%}
+ #saOp2 .fieldFoot #mapHint{font-size:12px;overflow-wrap:anywhere}
+ #saOp2 .o2-ring{font-size:12px}
+ #saOp2 .o2-top #o2Collect{order:10;flex:1}
+ #saOp2 .o2-top #o2Race{flex-grow:1}
+ #saOp2 .o2-top #o2Race:only-child{width:auto}
+ #leftCol #leftScroll>h2{display:none!important}
+ #leftCol #pills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:4px 0}
+ #leftCol #pills>*{margin:0;padding:6px;min-width:0;font-size:12px}
+ #leftCol #banner{padding:6px;min-height:0;font-size:14px}
+ #leftCol #playerActions,#leftCol #playerActions .pa-row{display:flex;gap:4px;flex-wrap:wrap;margin:0}
+ #leftCol #playerActions .pa-row{flex:2}
+ #leftCol #playerActions button{flex:1;font-size:12px;min-height:36px;padding:5px;margin:0;width:auto}
+ #leftCol #playerStats{font-size:12px;margin:4px 0;padding:5px}
+ #boardCol .controls.controls-sticky{gap:4px;padding:5px;justify-content:center}
+ #boardCol .controls.controls-sticky button{font-size:12px;padding:6px;min-height:38px}
+ #boardCol .controls.controls-sticky #die{width:30px;height:36px;min-width:30px}
+ #saOp2Back{top:8px;bottom:auto;left:auto;right:8px;font-size:12px;padding:8px;min-height:38px}
+ #sajBar{position:static!important;width:max-content;margin:8px auto 20px}
+ #saOp2 .o2-main .o2-boardwrap .fieldTop{margin-top:0}
+ #saOp2 .o2-main{flex-direction:column;padding:14px;gap:12px;align-items:center}
+ #saOp2 .o2-side{display:contents}
+ #saOp2 .o2-card,#saOp2 .o2-boardwrap{width:min(100%,560px);align-self:center;margin:0}
+ #saOp2 .o2-tut{order:-2}#saOp2 .o2-boardwrap{order:-1}
+ #saOp2 .o2-top{gap:5px;justify-content:space-between}
+ #saOp2 .o2-brand b{font-size:16px}#saOp2 .o2-brand small{font-size:10px}
+ #saOp2 .o2-res{margin-left:auto}#saOp2 .o2-sp{display:block;flex-basis:100%;height:0}
+ #saOp2 button.o2-b{font-size:13px;padding:8px;min-height:40px}
+ #saOp2 .o2-card{padding:12px}#saOp2 .orderBody{gap:9px}
+ #saOp2 .o2-tutface{display:none}#saOp2 .fieldTop{margin-bottom:12px}
+ #saOp2 .fieldFoot{margin-top:12px}#saOp2 .o2-person{padding:8px}
+ #saOp2 .o2-sq[data-ring] span{display:none}#saOp2 .o2-sq[data-ring] svg{width:5cqw;height:5cqw}
+ #saOp2 .o2-job{flex-wrap:wrap}#saOp2 .o2-job>div{flex:1;min-width:155px}
+ #saOp2 .o2-face{flex-basis:55px;height:72px}
+ #saOp2 .o2-main:after{content:"";display:block;flex:none;height:45px}
+}
+
+/* Exchange and save centre */
+#saOp2Shop,#saOp2Modal:has(.o2-sv){
+  --pad:clamp(6px,2vw,20px);--gold:#efbd64;--cream:#f6efde;--muted:#b7c4bf;--line:#354340;
+  padding:var(--pad);background:rgba(4,9,10,.86);color-scheme:dark;box-sizing:border-box;
+  font-family:system-ui,sans-serif;line-height:1.42;overscroll-behavior:contain;
+}
+#saOp2Shop *,#saOp2Modal .o2-mbox:has(.o2-sv) *{box-sizing:border-box}
+#saOp2Shop .mg-box,#saOp2Modal .o2-mbox:has(.o2-sv){
+  max-height:calc(100vh - 2 * var(--pad));max-height:calc(100dvh - 2 * var(--pad));
+  background:#101617;color:var(--cream);border:1px solid #53605b;box-shadow:0 22px 80px #0009;
+  border-radius:14px;box-sizing:border-box;overflow-wrap:anywhere
+}
+#saOp2Shop .mg-box{height:min(790px,100dvh)}
+#saOp2Shop .mg-top{flex:none;background:#192122;border-color:var(--line)}
+#saOp2Shop .mg-title b{color:var(--cream);letter-spacing:.08em}
+#saOp2Shop :is(.mg-title span,.mg-name,.mg-inf span,.mg-note,.mg-ch span,.mg-gh span,.mg-trust span,.mg-empty,.mg-pr s){color:var(--muted);font-size:13px}
+#saOp2Shop .mg-wallet span,#saOp2Shop .mg-x{background:#101617;border-color:var(--line);color:var(--muted)}
+#saOp2Shop .mg-x{width:44px;height:44px;color:var(--cream)}
+#saOp2Shop .mg-wallet b,#saOp2Shop .mg-pr{color:var(--gold);font-variant-numeric:tabular-nums}
+#saOp2Shop .mg-main{flex:1;overflow:hidden;padding:0;gap:0}
+#saOp2Shop .mg-keeper{padding:16px;flex-basis:26%;overflow:auto}
+#saOp2Shop .mg-portrait{flex-shrink:0;border-color:#72654d;background-position:50% 20%;margin-bottom:4px}
+#saOp2Shop .mg-say{font-family:Georgia,serif;font-size:15px;background:#eee3c8}
+#saOp2Shop .mg-say:before{border-bottom-color:#eee3c8}
+#saOp2Shop .mg-right,#saOp2Modal .o2-mbox:has(.o2-sv){
+  min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-color:#576762 #101617;
+}
+#saOp2Shop .mg-right{padding:0 14px 18px 4px;scroll-padding-top:76px;display:block}
+#saOp2Shop .mg-tabs{position:sticky;top:0;z-index:2;background:#101617;gap:4px;padding:12px 0;margin-bottom:2px}
+#saOp2Shop .mg-tabs button{flex:1;padding:6px 3px;color:var(--muted);background:transparent;border-color:transparent}
+#saOp2Shop .mg-tabs button.mg-on,#saOp2Shop .mg-upb.mg-on,#saOp2Shop .mg-item.mg-on{background:#30291e;border-color:#bd9148;color:var(--gold)}
+#saOp2Shop :is(.mg-item,.mg-upb,.mg-trust,.mg-ch),#saOp2Modal .o2-sv{background:#192122;border-color:var(--line);color:var(--cream)}
+#saOp2Shop .mg-item:not([data-g]){cursor:default}
+#saOp2Shop .mg-icon{border-color:#485451;border-radius:8px}
+#saOp2Shop .mg-icon:not(.mg-face){background:#101617;color:var(--gold)}
+#saOp2Shop :is(.mg-inf b,.mg-trust b,.mg-gh,.mg-ch p){color:var(--cream)}
+#saOp2Shop .mg-inf .mg-own{color:#bdde91}
+#saOp2Shop .mg-item.mg-locked,#saOp2Shop .mg-ch.mg-locked,#saOp2Shop .mg-cell.mg-lockc,#saOp2Shop button[disabled]{opacity:.78}
+#saOp2Shop .mg-cell.mg-have{opacity:1}
+#saOp2Shop .mg-grid{grid-template-columns:repeat(3,minmax(0,1fr));max-width:400px}
+#saOp2Shop .mg-cell{min-width:0;padding:4px;aspect-ratio:auto;min-height:clamp(88px,13vw,120px)}
+#saOp2Shop .mg-upg{min-width:min(230px,100%)}
+#saOp2Shop .mg-acts{flex-wrap:wrap}
+#saOp2Shop button,#saOp2Modal .o2-mbox:has(.o2-sv) button{min-height:44px;touch-action:manipulation}
+#saOp2Shop .mg-box button:is([data-g=buy],[data-g=sup],[data-g=hire],[data-g=hirev],.mg-acts button,.mg-ch button),
+#saOp2Modal .o2-sv .o2-go,#saOp2Modal .o2-mbox:has(.o2-sv) .o2-mfoot button{background:var(--gold);border-color:var(--gold);color:#101617}
+#saOp2Shop :focus-visible,#saOp2Modal .o2-mbox:has(.o2-sv) :focus-visible{outline:2px solid #fff2c8;outline-offset:2px}
+@media(hover:hover){
+  #saOp2Shop button:enabled:hover,#saOp2Shop .mg-item[data-g]:hover,#saOp2Modal .o2-mbox:has(.o2-sv) button:hover{border-color:var(--gold);filter:brightness(1.12)}
+}
+#saOp2Modal .o2-mbox:has(.o2-sv){width:min(560px,100%);padding:clamp(12px,3vw,22px);padding-bottom:0;scroll-padding-bottom:80px}
+#saOp2Modal .o2-mbox:has(.o2-sv) h3{color:var(--cream);font-size:26px}
+#saOp2Modal .o2-mbox:has(.o2-sv) :is(.o2-kick,.o2-svh){color:var(--gold);font-size:12px;letter-spacing:.11em}
+#saOp2Modal .o2-mbox:has(.o2-sv) .o2-jd,#saOp2Modal .o2-rp small{font-size:14px;color:var(--muted);line-height:1.48}
+#saOp2Modal .o2-sv{margin-top:12px;padding:14px}
+#saOp2Modal .o2-sv .o2-b:not(.o2-go){background:#23302f;border-color:#52625d;color:var(--cream)}
+#saOp2Modal .o2-sv .o2-b{font-size:14px}
+#saOp2Modal .o2-sv .o2-pick{margin-top:10px;gap:8px}
+#saOp2Modal .o2-rp{border-color:var(--line);padding:10px 0;font-size:14px}
+#saOp2Modal .o2-rp button{flex:none}
+#saOp2Modal .o2-sv :is(textarea,input),#saOp2Modal .o2-rc{
+  background:#101617!important;color:var(--cream)!important;border-color:#596760!important;
+  font-size:16px!important;letter-spacing:normal!important;min-height:44px
+}
+#saOp2Modal .o2-sv textarea{min-height:84px;resize:vertical}
+#saOp2Modal .o2-sv summary{padding:12px 0;margin:0}
+#saOp2Modal details.o2-sv{padding-block:2px}
+#saOp2Modal .o2-mbox:has(.o2-sv) .o2-mfoot{bottom:0;padding:10px 0;margin:10px 0 0;background:#101617;border-top:1px solid var(--line)}
+#saOp2Modal .o2-mbox:has(.o2-sv) .o2-mfoot button{min-width:108px}
+@media(max-width:760px) and (min-height:501px){
+  #saOp2Shop .mg-keeper{flex:none;align-items:center;padding:12px 12px 0;gap:12px;max-height:26dvh}
+  #saOp2Shop .mg-portrait{flex:0 0 68px;width:68px;aspect-ratio:1;margin:0}
+  #saOp2Shop .mg-say{flex:1;min-height:0;font-size:14px;padding:8px 10px}
+  #saOp2Shop .mg-say:before{left:-10px;top:18px;transform:rotate(-90deg)}
+}
+@media(max-width:760px){
+  #saOp2Shop .mg-right{padding:0 9px 14px;scrollbar-gutter:auto}
+  #saOp2Shop .mg-ups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));flex:1 1 100%}
+  #saOp2Shop .mg-upb{padding:6px}
+  #saOp2Shop .mg-grid{margin:auto;gap:5px}
+}
+@media(max-width:560px){
+  #saOp2Shop .mg-top{display:grid;grid-template-columns:1fr auto;gap:6px;padding:8px 10px}
+  #saOp2Shop .mg-x{grid-column:2;grid-row:1}
+  #saOp2Shop .mg-wallet{grid-column:1/-1;flex-wrap:wrap}
+  #saOp2Shop .mg-wallet span{padding:1px 8px}
+  #saOp2Shop .mg-title b{font-size:16px}
+  #saOp2Shop .mg-title span{font-size:12px;margin-top:4px}
+  #saOp2Shop .mg-tabs{gap:1px;padding:8px 0}
+  #saOp2Shop .mg-tabs button{flex:1 0 auto;font-size:clamp(11px,3.35vw,13px);padding:4px 2px}
+  #saOp2Shop .mg-item{display:grid;grid-template-columns:42px minmax(0,1fr);gap:8px 10px;padding:10px;align-items:start}
+  #saOp2Shop .mg-icon{height:42px;font-size:21px}
+  #saOp2Shop .mg-pr{grid-column:2;flex-direction:row;flex-wrap:wrap;align-items:center;white-space:normal;font-size:14px}
+  #saOp2Shop .mg-pr button{margin-left:auto;min-width:78px}
+  #saOp2Modal .o2-sv{padding-inline:10px}
+  #saOp2Modal .o2-sv div:has(>input#o2Rc){flex-direction:column}
+  #saOp2Modal .o2-pick button,#saOp2Modal .o2-mbox:has(.o2-sv) .o2-mfoot button{flex:1 1 auto}
+}
+@media(max-height:500px){
+  #saOp2Shop .mg-main{flex-direction:row}
+  #saOp2Shop .mg-keeper{flex:0 0 24%;flex-direction:column;align-items:stretch;padding:8px}
+  #saOp2Shop .mg-portrait{width:100%;flex:none;height:76px}
+  #saOp2Shop .mg-top,#saOp2Shop .mg-tabs{padding-block:4px}
+  #saOp2Shop .mg-ups{flex:1 1 100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-height:500px) and (max-width:560px){
+  #saOp2Shop .mg-main{flex-direction:column}
+  #saOp2Shop .mg-keeper{flex:none;flex-direction:row;max-height:60px}
+  #saOp2Shop .mg-portrait{width:44px;height:44px}
+  #saOp2Shop .mg-say{font-size:13px;min-height:0;padding:4px}
+}
+@media(prefers-reduced-motion:reduce){#saOp2Shop .mg-box *{animation:none!important;transition:none!important}}
+
+#saOp2Modal:has(.hx){background:rgba(5,10,11,.83);backdrop-filter:blur(5px)}
+#saOp2Modal .o2-mbox:has(.hx){background:#101617;color:#f6eedc;padding:0;border:1px solid #57605a;border-radius:8px;box-shadow:0 18px 80px #0009;max-height:calc(100dvh - 32px);overscroll-behavior:contain}
+#saOp2Modal .hx{padding:clamp(16px,2.4vw,28px);font:14px/1.45 system-ui,sans-serif;color:#bdc5bf;text-align:left;letter-spacing:normal;text-transform:none}
+#saOp2Modal .hx .hx-label,#saOp2Modal .hx-photo span{font:700 11px/1.3 ui-monospace,monospace;letter-spacing:.13em;text-transform:uppercase;color:#efbd64}
+#saOp2Modal .hx>.hx-label:before{content:"";display:inline-block;width:28px;height:9px;margin-right:10px;background:repeating-linear-gradient(-60deg,#efbd64 0 3px,transparent 3px 6px)}
+#saOp2Modal .hx h3{font:800 clamp(29px,4vw,43px)/1.08 system-ui,sans-serif;letter-spacing:-.04em;color:#faf2df;margin:8px 0}
+#saOp2Modal .hx-lineup{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:20px 0 16px}
+#saOp2Modal .hx article{display:flex;flex-direction:column;overflow:hidden;background:#192122;border:1px solid #414b49;border-radius:5px}
+#saOp2Modal .hx article.hx-rec,#saOp2Modal .hx article:focus-within{border-color:#efbd64}
+#saOp2Modal .hx-photo{height:clamp(155px,29vh,306px);background-size:cover;background-position:50% 20%;position:relative}
+#saOp2Modal .hx-photo:after{content:"";position:absolute;inset:65% 0 0;background:linear-gradient(transparent,#192122)}
+#saOp2Modal .hx-photo span{position:absolute;top:10px;left:10px;padding:5px 8px;background:#efbd64;color:#101617;border-radius:2px;letter-spacing:.06em}
+#saOp2Modal .hx-info{display:flex;flex-direction:column;flex:1;padding:8px 15px 15px}
+#saOp2Modal .hx-name{font-weight:750;font-size:clamp(21px,2.2vw,27px);letter-spacing:-.035em;line-height:1.2;color:#faf2df;margin:4px 0}
+#saOp2Modal .hx-skill{color:#e0e5d9;font-size:13px}
+#saOp2Modal .hx-voice{font:15px/1.4 Georgia,serif;color:#b4bdb6;margin:12px 0 16px;flex:1}
+#saOp2Modal .hx button{min-height:44px;padding:9px 12px;background:#efbd64;color:#101617;border:1px solid #efbd64;border-radius:4px;font:750 14px/1.25 system-ui,sans-serif;letter-spacing:normal;text-transform:none}
+#saOp2Modal .hx button.hx-quiet{background:none;color:#ece3d0;border-color:#57605a;flex-shrink:0}
+#saOp2Modal .hx button:hover{background:#ffda91;color:#101617}
+#saOp2Modal .hx button:focus-visible{outline:2px solid white;outline-offset:3px}
+#saOp2Modal .hx footer{display:flex;align-items:center;justify-content:space-between;gap:14px;font-size:13px}
+#saOp2Modal .hx b{color:#faf2df}
+#saOp2Modal .hx-help p{padding-top:12px;border-top:1px solid #343e3c}
+@media(max-width:700px){
+  #saOp2Modal:has(.hx){padding:8px}
+  #saOp2Modal .o2-mbox:has(.hx){max-height:calc(100dvh - 16px)}
+  #saOp2Modal .hx{padding:14px;font-size:13px}
+  #saOp2Modal .hx h3{font-size:clamp(22px,6vw,30px)}
+  #saOp2Modal .hx-lineup{grid-template-columns:1fr;margin:12px 0;gap:9px}
+  #saOp2Modal .hx article{flex-direction:row}
+  #saOp2Modal .hx-photo{height:auto;width:35%;background-position:center 18%}
+  #saOp2Modal .hx-photo span{inset:auto 0 0;text-align:center;font-size:10px;z-index:1;padding:4px 1px}
+  #saOp2Modal .hx-info{padding:10px}
+  #saOp2Modal .hx-name{font-size:20px;margin:2px 0}
+  #saOp2Modal .hx-skill{font-size:12px;margin-bottom:8px;flex:1}
+  #saOp2Modal .hx-voice{display:none}
+  #saOp2Modal .hx footer{gap:8px;flex-wrap:wrap}
+  #saOp2Modal .hx-pick footer button{width:100%}
+  #saOp2Modal .hx-help footer button{flex:1}
+}
+
 </style>
 <script>
 (function(){
@@ -35494,7 +35820,7 @@ var SA_TUT_AVATARS = {
     if(n===1) return {name:"Shelter Hatch",sub:"Start. Your people sat out the collapse huddled in a basement shelter. New survivors climb out here.",jobs:["scavenge","longshift"],teaser:true};
     if(n===37) return {name:"Capitol",sub:"Washington Wasteland's capital. Station a Veteran General here to keep Depot digs running.",jobs:["command","patrol"]};
     if(t==="FACTION") return {name:"Faction Square",sub:"Your faction's home ground. Rest and train.",jobs:["train"]};
-    if(n>=8&&n<=12||n===15) return {name:"Depot "+n,sub:"An income faucet. Dig for ingots with a pickaxe or drill, or set a mining rig here.",jobs:["dig"]};
+    if(n>=8&&n<=12||n===15) return {name:"Depot "+n,sub:"Dig for ingots with a pickaxe or drill, or set a mining rig here.",jobs:["dig"]};
     if(n>=16&&n<=18) return {name:"Hospital",sub:"Injured survivors recover here.",jobs:["treat"]};
     if(n===19) return {name:"Black Site",sub:"Fort Hope. The richest ground in the gathering zone, and the most dangerous.",jobs:["blacksite"]};
     if(n===20) return {name:"Collapse Line",sub:"Where the old world ended. Nothing to do here.",jobs:[]};
@@ -35627,7 +35953,7 @@ var SA_TUT_AVATARS = {
     if(J.roles.indexOf(p.role)<0) return "Needs "+J.roles.map(function(r){return ROLES[r].name;}).join(" or ");
     if(J.minRank && rankOf(p)<J.minRank) return "Needs "+RANKS[J.minRank].name+" rank";
     if(curSq!=null && powerOf(p)<ringOf(curSq)) return "Needs Power "+ringOf(curSq)+" (has "+powerOf(p)+")";
-    if(J.needDrill && !drillFor()) return "No free tool (make a pickaxe at a Progress Square, sq 13)";
+    if(J.needDrill && !drillFor()) return "No free tool (buy a pickaxe at Mags’ shop)";
     if(job==="repair" && !mostWorn()) return "Nothing needs repair"; if(job==="repair" && !(curSq===84) && S.credits<COST.repair+wageOf(p)) return "Needs 10 credits";
     if(job==="haul" && S.ingots<1) return "No ingots to sell";
     if(job!=="haul" && S.credits<wageOf(p)) return "Can't afford the "+wageOf(p)+" wage";
@@ -35768,16 +36094,16 @@ var SA_TUT_AVATARS = {
     S.races++; if(won) S.wins++; S.credits+=total;
     log((won?"Race won":"Race finished")+": +"+total+" credits"+(crate&&!crate[1]?" and "+crate[0].replace("Supply crate: ","")+"":"")+".");
     magsEvent(won?(S.streak>=3?"streak":"win"):"loss");
+    if(S.races===1&&S.adopted&&!S.tf.collected){var starter=S.people.find(q=>q.castId===S.adopted&&q.job?.id==='scavenge');if(starter)starter.job.end=Math.min(now(),starter.job.end);}
     S.pendingSpoils={won:won, lines:lines.map(function(l){return [l[0],l[1]];}), total:total, before:before, after:S.credits};
     save();
-    toast((won?"Victory: +":"Race finished: +")+total+" credits");
   }
   function decorateWinCard(){
     var again=document.getElementById("saWinAgain"); if(!again || document.getElementById("saOp2WinBtn")) return;
     var b=document.createElement("button"); b.id="saOp2WinBtn"; b.type="button";
     b.style.cssText="cursor:pointer;padding:10px 18px;border-radius:8px;border:1px solid #b7d07a;background:#1f2a1c;color:#e3f0c8;font-weight:bold;font-size:13px;margin:0 4px;";
-    b.textContent="\u26CF BACK TO OUTPOST";
-    b.onclick=function(){ var ov=document.getElementById("saWinOverlay"); if(ov) ov.remove(); try{ window.resetGame && window.resetGame(); }catch(e){} openOutpost(); };
+    b.textContent="Back to Outpost";again.hidden=true;
+    b.onclick=function(){ again.click(); };
     again.insertAdjacentElement("afterend", b);
   }
 
@@ -36025,19 +36351,11 @@ var SA_TUT_AVATARS = {
     while(S.tutPaid<STEPS.length && STEPS[S.tutPaid].done()){
       var i=S.tutPaid; S.tutPaid++;
       if(i>=1){ S.credits+=10; log("Mags\u2019 orders: step "+(i+1)+" done. +10 credits."); }
-      toast("Mags: \u201c"+STEP_LINES[i]+"\u201d"+(i>=1?" +10":"")); sfx(i>=1?"coin":"sparkle");
+      if(i>=1)sfx("coin");
     }
     if(S.tutPaid>=STEPS.length){ S.tutDone=true; log("Mags\u2019 orders complete. You know the loop now."); sfx("fanfare"); }
   }
-  function tutCard(){
-    var k=tutStep(); if(k<0||k>=STEPS.length) return "";
-    var st=STEPS[k], b=st.btn;
-    return '<div class="o2-card o2-tut"><div class="o2-h"><span>MAGS\u2019 ORDERS \u00b7 STEP '+(k+1)+' OF '+STEPS.length+'</span><button class="o2-b o2-ghost" data-a="tutskip" style="padding:2px 8px;font-size:10.5px">Skip</button></div>'+
-      '<div class="o2-tutrow"><div class="o2-tutface"></div><div class="o2-jd" style="color:#e9e1cf;font-size:13px">'+st.t+(k>=1?' <span style="color:#b7d07a">+10 credits</span>':'')+'</div></div>'+
-      '<div class="o2-era" style="margin-top:8px">'+STEPS.map(function(_,i){return '<span class="'+(i<k?'on':'')+'"></span>';}).join("")+'</div>'+
-      '<div class="o2-pick">'+(st.sq!=null?'<button class="o2-b" data-a="tutshow" data-sq="'+st.sq+'">Show me</button>':'')+(b?'<button class="o2-b o2-go" data-a="'+b[0]+'"'+(b[2]?' data-tab="'+b[2]+'"':'')+'>'+b[1]+'</button>':'')+'</div></div>';
-  }
-  function tutTarget(){ var k=tutStep(); return (k>=0&&k<STEPS.length)?STEPS[k].sq:null; }
+  function tutTarget(){ var k=tutStep();if(k===6&&!S.ingots)return null;return (k>=0&&k<STEPS.length)?STEPS[k].sq:null; }
 
   // ---- Welcome-back report ----
   function awayReport(prevSeen){
@@ -36080,13 +36398,13 @@ var SA_TUT_AVATARS = {
   // 3) Cloud save: no account. The server hands out a recovery code; the game quietly backs up to it.
   // 4) Save code (old copy/paste text), kept under "More options".
   var CLOUD_URL="";   // set to the deployed Worker URL, e.g. https://start-again-saves.<account>.workers.dev
-  try{ var cq=new URLSearchParams(location.search).get("cloud"); if(cq) CLOUD_URL=cq; }catch(e){}
+  try{ var cq=new URLSearchParams(location.search).get("cloud"); if(cq&&location.hostname==="localhost"&&cq==="http://localhost:8788") CLOUD_URL=cq; }catch(e){}
   var DAYS_KEY=KEY+"_days", CLOUD_KEY=KEY+"_cloud";
   function lsGet(k){ try{ return window.SA_LS?SA_LS.getItem(k):null; }catch(e){ return null; } }
   function lsSet(k,v){ try{ if(window.SA_LS) SA_LS.setItem(k,v); }catch(e){} }
   function snapDays(){ try{ return JSON.parse(lsGet(DAYS_KEY)||"{}")||{}; }catch(e){ return {}; } }
   function snapshotDaily(){
-    if(!S || !S.people) return; var d=snapDays(), k=today(); if(d[k]) return;
+    if(!S||!S.people||(!S.people.length&&!S.races&&!S.memorials.length)) return; var d=snapDays(), k=today(); if(d[k]) return;
     d[k]={t:now(), day:dayNo(), s:S};
     var keys=Object.keys(d).sort(function(a,b){ return d[a].t-d[b].t; }); while(keys.length>7){ delete d[keys.shift()]; }
     lsSet(DAYS_KEY, JSON.stringify(d));
@@ -36104,14 +36422,20 @@ var SA_TUT_AVATARS = {
       ns.memorials.sort(function(a,b){ return (a.t||0)-(b.t||0); });
       if(S.castUsed) ns.castUsed=(ns.castUsed||[]).concat(S.castUsed.filter(function(c){ return (ns.castUsed||[]).indexOf(c)<0; }));
     }
-    ns.cloud=S&&S.cloud?S.cloud:ns.cloud;
+    delete ns.cloud;delete ns._pending;
+    ns.atHatch=(ns.atHatch||[]).filter(id=>!ns.castUsed.includes(id));
+    ns.people.forEach(p=>{if(p.job?.escortOf&&!ns.people.some(q=>q.id===p.job.escortOf))p.job=null;});
+    selSq=null;selPerson=null;usePilot=false;
     S=ns; S.log.unshift({t:now(), m:"Outpost restored ("+how+")."}); save();
     [].slice.call(boardEl.querySelectorAll(".o2-tok")).forEach(function(t){t.remove();});
     render(); toast("Outpost restored."); sfx("sparkle");
   }
+  var pendingRestore=null;
   function confirmLoad(ns, how, t){
+    if(!ns||!Array.isArray(ns.people)||!Number.isFinite(ns.day0)||!Number.isFinite(ns.credits)||!Number.isFinite(ns.ingots)||!Array.isArray(ns.drills)||ns.people.some(p=>!p||!Object.hasOwn(ROLES,p.role)||!Array.isArray(p.traits)||!BOARD[p.pos]||typeof p.name!=='string')||JSON.stringify(ns).includes('<'))return toast('This save is unreadable. Your outpost was not changed.');
+    ns=migrate(ns);
     var lost=(S&&S.memorials||[]).filter(function(m){ return (ns.people||[]).some(function(p){ return p.name===m.name; }); }).map(function(m){ return m.name; });
-    S._pending={s:ns, how:how};
+    pendingRestore={s:ns,how:how};
     modal('<div class="o2-kick">RESTORE</div><h3>Load this outpost?</h3>'+
       '<div class="o2-spoil"><span>Saved</span><b>'+(t?when(t):"unknown")+'</b></div>'+
       '<div class="o2-spoil"><span>Contains</span><b>'+summary(ns)+'</b></div>'+
@@ -36119,7 +36443,7 @@ var SA_TUT_AVATARS = {
       (lost.length?'<div class="o2-jd" style="margin-top:8px;color:#e0a07a">'+lost.join(", ")+' died since then and will stay in the memorial. The dead don\u2019t come back.</div>':'<div class="o2-jd" style="margin-top:8px">Anyone who has died stays in the memorial.</div>')+
       '<div class="o2-mfoot"><button class="o2-sec" data-m="savemenu">Cancel</button><button data-m="doload">Restore it</button></div>');
   }
-  function saveCodeModal(){
+  function saveCodeModal(){pendingRestore=null;
     snapshotDaily();
     var d=snapDays(), keys=Object.keys(d).sort(function(a,b){ return d[b].t-d[a].t; });
     var cl=cloudState(), code="";
@@ -36130,7 +36454,7 @@ var SA_TUT_AVATARS = {
         : '<div class="o2-sv"><div class="o2-svh">CLOUD SAVE</div><div class="o2-jd">Free, no account. You get a recovery code; your outpost backs itself up so you can get it back on any device. Recommended on iPhone and iPad, where Safari can wipe saves.</div><div class="o2-pick"><button class="o2-b o2-go" data-m="cloudon">Turn on cloud save</button></div></div>')+
       '<div class="o2-sv"><div class="o2-svh">GOT A RECOVERY CODE?</div><div style="display:flex;gap:6px"><input id="o2Rc" placeholder="XXXX-XXXX-XXXX-XXXX" style="flex:1;min-width:0;background:#0f0c08;color:#e9e1cf;border:1px solid #4a3c20;border-radius:8px;padding:7px 9px;font-size:13px;letter-spacing:.08em;text-transform:uppercase"><button class="o2-b" data-m="cloudget">Restore</button></div></div>';
     var m=modal('<div class="o2-kick">SAVE &amp; RESTORE</div><h3>Keep your outpost safe</h3>'+
-      '<div class="o2-jd" style="margin-bottom:8px">The game saves by itself in this browser every few seconds. These are your backups.</div>'+
+      '<div class="o2-jd" style="margin-bottom:8px">Progress saves in this browser. Download a file to keep a copy on another device.</div>'+
       cloudHtml+
       '<div class="o2-sv"><div class="o2-svh">RESTORE POINTS \u00b7 LAST 7 DAYS</div>'+(keys.length?keys.map(function(k,i){ var r=d[k]; return '<div class="o2-rp"><span><b>'+(i===0?'Today, start of play':'Day '+r.day)+'</b> \u00b7 '+when(r.t)+'<br><small>'+summary(r.s)+'</small></span>'+(i===0&&keys.length===1?'':'<button class="o2-b" data-m="restoreday" data-k="'+k+'">Restore</button>')+'</div>'; }).join(""):'<div class="o2-jd">Your first restore point is made today.</div>')+'</div>'+
       '<div class="o2-sv"><div class="o2-svh">SAVE FILE</div><div class="o2-jd">Download your outpost as a file, or load one.</div><div class="o2-pick"><button class="o2-b" data-m="download">Download save file</button><button class="o2-b" data-m="upload">Load save file</button><input type="file" id="o2File" accept=".json,.sav,application/json" style="display:none"></div></div>'+
@@ -36153,7 +36477,7 @@ var SA_TUT_AVATARS = {
     if(a==="cloudget"){ var v=((document.getElementById("o2Rc")||{}).value||"").trim(); if(!v) toast("Enter your recovery code."); else cloudGet(v); return true; }
     if(a==="restoreday"){ var d=snapDays()[b.getAttribute("data-k")]; if(d) confirmLoad(JSON.parse(JSON.stringify(d.s)),"restore point",d.t); return true; }
     if(a==="savemenu"){ saveCodeModal(); return true; }
-    if(a==="doload"){ var p=S._pending; S._pending=null; if(p) applyLoaded(p.s,p.how); return false; }
+    if(a==="doload"){ var p=pendingRestore;pendingRestore=null; if(p) applyLoaded(p.s,p.how); return false; }
     return false;
   }
   function downloadSave(){
@@ -36222,60 +36546,104 @@ var SA_TUT_AVATARS = {
     var ox=(idx%2)*2.6 - 1.3, oy=Math.floor(idx/2)*2.6 - 1.3; if(n.length===1){ ox=0; oy=0; }
     tok.style.left=(r.l + r.w/2 - 3.1 + ox)+"%"; tok.style.top=(r.t + r.w/2 - 3.1 + oy)+"%";
   }
-  function snapBoard(){
-    try{ var c=document.getElementById("board"); if(c){ if(typeof window.fullUpdate==="function"&&window.G&&!window.G.started) {} boardEl.style.backgroundImage="url("+c.toDataURL("image/png")+")"; } }catch(e){}
+  function mark(i){
+    var info=squareInfo(i),k=info.jobs[0],l=ringOf(i);
+    var labels={scavenge:'Home',dig:'Dig',train:'Train',treat:'Heal',blacksite:'Fort',repair:'Fix',haul:'Trade',search:'Scout',salvage:'Risk',bigsalvage:'Deep',killzone:'Kill',patrol:'Guard',command:'HQ',centre:'Goal'};
+    var paths={scavenge:'M3 11 12 3 21 11V21H15V14H9V21H3Z',dig:'M3 6Q12 0 21 12L14 9 4 21 2 19 12 8Z',train:'M4 11 12 5 20 11M4 18 12 12 20 18',treat:'M9 3H15V9H21V15H15V21H9V15H3V9H9Z',repair:'M14 3A6 6 0 0 0 8 11L2 18 6 22 13 15A6 6 0 0 0 21 8L17 11 13 7 16 3Z',haul:'M3 8H21L16 3M21 16H3L8 21',search:'M16 16L22 22M18 10A8 8 0 1 1 2 10A8 8 0 1 1 18 10',salvage:'M12 2 22 21H2ZM12 9V13M12 17V17.5',bigsalvage:'M12 2 22 12 12 22 2 12ZM10 9V15M14 9V15',killzone:'M4 4 20 20M4 20 20 4M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12',patrol:'M12 2 20 5V11Q20 18 12 22Q4 18 4 11V5Z',centre:'M4 22V3H20L17 8 20 13H4',shop:'M3 10 5 4H19L21 10ZM5 10V21H19V10M10 21V15H14V21',wall:'M3 7H21M3 12H21M3 17H21',capital:'M2 8 12 2 22 8ZM5 11V18M12 11V18M19 11V18M2 21H22'};
+    var label=({13:'Mags',19:'Line',41:'Hire',55:'Valley',67:'Port',84:'Forge',104:'Gate',113:'Core',114:'Cache'})[i]||labels[k]||'Line';
+    var path=paths[info.mags||info.shop?'shop':CAPS[i]||k==='blacksite'?'capital':k]||paths.wall;
+    return '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+path+'"/></svg><span>'+label+'</span>';
   }
+  function selectTile(i){
+    selSq=i;usePilot=false;render();
+    var box=document.getElementById('o2SqCard');
+    if(box){sideEl.scrollTop=0;if(matchMedia('(max-width: 850px)').matches)box.scrollIntoView({block:'start'});}
+  }
+  function tickState(){
+    return [today(),S.credits,S.ingots,S.people.map(p=>[p.id,!!ready(p),p.hurtUntil>now(),p.job&&p.job.id]),S.rigs.map(r=>[r.wear,rigReady(r),Math.floor((now()-r.since)/60000)]),tutStep()].join('|');
+  }
+  var lastTick='';
+  function tickUI(){
+    if(busy||document.hidden||!root.classList.contains('op2-open'))return;
+    if(lastTick!==tickState()){render();return;}
+    S.people.forEach(function(p){
+      if(!p.job||ready(p))return;
+      var row=sideEl.querySelector('.o2-person[data-id="'+p.id+'"]');if(!row)return;
+      var t=row.querySelector('.o2-pstat'),b=row.querySelector('.o2-bar i');
+      var txt=(JOBS[p.job.id]||{name:'Escort duty'}).name+' · sq '+(p.job.sq+1)+' · '+fmt(p.job.end-now())+' left';
+      if(t&&t.textContent!==txt)t.textContent=txt;
+      if(b)b.style.width=Math.max(0,Math.min(100,(now()-p.job.start)/(p.job.end-p.job.start)*100))+'%';
+    });
+  }
+  function directions(){
+    var k=tutStep(),p=byId(selPerson),eng=S.people.find(q=>q.role==='engineer'),work=S.people.find(q=>q.job&&!q.job.escortOf),done=S.people.find(q=>ready(q)&&!q.job.escortOf);
+    var title,body,action;
+    function btn(a,label,extra){return '<button class="o2-b" data-a="'+a+'" '+(extra||'')+'>'+label+'</button>'}
+    if(!S.people.length){
+      if(!S.adopted&&!S.memorials.length&&!S.castUsed?.length){title='Someone is at the hatch';body='Choose your first survivor for free.';action=btn('hatch','Open the hatch');}
+      else {title='Rebuild your crew';body='Sprint pays credits even if you finish last.';action=btn('shop','Find a recruit','data-tab="hire"');}
+    }else if(done){title=first(done)+' is back';body='Collect the job to free up your survivor.';action=btn('collect','Collect','data-id="'+done.id+'"');}
+    else if(work&&(!S.tf.collected||k===6&&work.job.id==='dig'||k===6&&work.job.id==='haul')){
+      title=first(work)+' is working';body='Race for credits while you wait. Finished jobs stay here until you collect.';action=btn('race','Play Sprint');
+    }else if(!eng&&k>=0){title='Bring an Engineer home';body='Only Engineers can dig. '+((S.atHatch||[]).includes('bram')?'Bram is in Ashville for 60 credits.':'Mags hires Engineers for 100 credits.');action=(S.atHatch||[]).includes('bram')?btn('tutshow','Find Bram','data-sq="41"'):btn('shop','Hire','data-tab="hire"');}
+    else if(k>=0&&k<STEPS.length){var st=STEPS[k];title=['Open the hatch','Hire an Engineer','Gather supplies','Collect your supplies','Get a pickaxe','Mine your first ingots','Sell your ingots','Upgrade your tools'][k];body=st.t;action=st.btn?btn(st.btn[0],st.btn[1],'data-tab="'+(st.btn[2]||'')+'"'):st.sq!=null?btn('tutshow','Show jobs','data-sq="'+st.sq+'"'):'';}
+    else{title=ERAS[eraOf()].name;body=ERAS[eraOf()].goal;action=btn('brief','Field guide');}
+    return '<section class="o2-card o2-tut"><div class="o2-h">Mags’ orders '+(k>=0&&k<8?'<span>'+(k+1)+' / 8</span>':'')+'</div><div class="orderBody"><div class="o2-tutface"></div><div><strong>'+title+'</strong><div class="o2-jd">'+body+'</div></div>'+action+'</div></section>';
+  }
+
   function build(){
     root=el("div"); root.id="saOp2"; root.setAttribute("role","main"); root.setAttribute("aria-label","The Outpost");
     root.innerHTML='<div class="o2-top"><div class="o2-brand"><b>START AGAIN</b><small>THE OUTPOST \u00b7 SPRINT</small></div>'+
       '<div class="o2-res" id="o2Res"></div><div class="o2-sp"></div>'+
-      '<button class="o2-b o2-go" id="o2Shop" type="button" title="Mags\u2019 Exchange, square 14">\u26C1 Mags\u2019 Exchange</button>'+
-      '<button class="o2-b" id="o2Daily" type="button">Daily rations</button>'+
-      '<button class="o2-b" id="o2Collect" type="button">Collect all</button>'+
-      '<button class="o2-b o2-go" id="o2Race" type="button">\u2691 Race (Sprint)</button>'+
-      '<button class="o2-b o2-ghost" id="o2Save" type="button" title="Back up or move your outpost">Save</button></div>'+
-      '<div class="o2-main"><div class="o2-boardwrap"><div class="o2-board" id="o2Board"></div></div><div class="o2-side" id="o2Side"></div></div>';
+      '<button class="o2-b" id="o2Shop">Mags’ shop</button><button class="o2-b" id="o2Daily">Rations</button><button class="o2-b" id="o2Collect">Collect</button><button class="o2-b" id="o2Save">Save</button><button class="o2-b o2-go" id="o2Race">Play Sprint</button></div>'+
+      '<div class="o2-main"><div class="o2-boardwrap"><div class="fieldTop"><strong>Outpost map</strong><span id="mapDay"></span></div><div class="o2-board" id="o2Board"></div><div class="fieldFoot"><span id="mapHint">Select a location</span><button class="o2-b" id="o2Guide">Guide</button><button class="o2-b" id="o2Setup">Local setup</button></div></div><div class="o2-side" id="o2Side"></div></div>';
     document.body.appendChild(root);
     boardEl=root.querySelector("#o2Board"); sideEl=root.querySelector("#o2Side");
     // squares
     for(var i=0;i<BOARD.length;i++){
-      var r=sqRect(i), R=ringOf(i), d=el("div","o2-sq"+(CAPS[i]?" o2-cap":"")+(i===13?" o2-mags":""),""); d.style.cssText="left:"+r.l+"%;top:"+r.t+"%;width:"+r.w+"%;height:"+r.w+"%;--rc:"+RINGS[R].col; d.setAttribute("data-sq",i); d.setAttribute("data-ring",R); d.title=RINGS[R].name+(R?" \u00b7 needs Power "+R:"");
+      var r=sqRect(i), R=ringOf(i), d=el("button","o2-sq"+(CAPS[i]?" o2-cap":"")+(i===13?" o2-mags":""),""); d.style.cssText="left:"+r.l+"%;top:"+r.t+"%;width:"+r.w+"%;height:"+r.w+"%;--rc:"+RINGS[R].col; d.setAttribute("data-sq",i); d.setAttribute("data-ring",R); d.title=RINGS[R].name+(R?" \u00b7 needs Power "+R:"");
+      d.type='button';d.innerHTML=mark(i);d.title=squareInfo(i).name+' · '+(i+1)+' · '+d.title;d.setAttribute('aria-label',d.title);
       boardEl.appendChild(d);
     }
-    boardEl.addEventListener("click",function(e){ var s=e.target.closest(".o2-sq"); if(!s) return; selSq=+s.getAttribute("data-sq"); sfx("click"); render(); if(window.innerWidth<900){ var sp=document.getElementById("o2SqCard"); if(sp&&sp.scrollIntoView) sp.scrollIntoView({block:"start",behavior:"smooth"}); } });
+    boardEl.addEventListener("click",function(e){var d=e.target.closest('.o2-sq');if(d){sfx('click');selectTile(+d.dataset.sq)}});
+    boardEl.addEventListener("mouseover",function(e){var d=e.target.closest('.o2-sq');if(d)root.querySelector('#mapHint').textContent=squareInfo(+d.dataset.sq).name+' · '+(+d.dataset.sq+1);});
+    boardEl.onmouseleave=function(){root.querySelector('#mapHint').textContent='Select a location'};
+    sideEl.addEventListener("pointercancel",function(){busy=false});
     var tm=el("div"); tm.id="saOp2Talent"; document.body.appendChild(tm);
     tm.addEventListener("click",function(e){ var b=e.target.closest("[data-t]"); if(!b) return; var p=byId(+tm.getAttribute("data-pid")); if(p){ p.traits.push(b.getAttribute("data-t")); p.pick=Math.max(0,(p.pick||0)-1); log(p.name+" learned "+TRAITS[b.getAttribute("data-t")].name+"."); save(); } tm.classList.remove("o2-show"); render(); });
     sideEl.addEventListener("click",onSide);
     sideEl.addEventListener("pointerdown",function(){ busy=true; }); document.addEventListener("pointerup",function(){ setTimeout(function(){ busy=false; },60); });
     root.querySelector("#o2Daily").onclick=claimDaily;
     root.querySelector("#o2Collect").onclick=collectAll;
-    root.querySelector("#o2Race").onclick=function(){ closeOutpost(); try{ var f=window.saShowIntro; (f&&f.__orig?f.__orig:f)(); }catch(e){} };
+    root.querySelector("#o2Race").onclick=function(){ closeOutpost(); window.saQuickSprint(); };
+    root.querySelector("#o2Setup").onclick=function(){ closeOutpost(); (window.saShowIntro.__orig||window.saShowIntro)(); };
+    root.querySelector("#o2Guide").onclick=showBriefing;
     root.querySelector("#o2Save").onclick=saveCodeModal;
     root.querySelector("#o2Shop").onclick=function(){ openShop(); };
     var shp=el("div"); shp.id="saOp2Shop"; document.body.appendChild(shp); shp.addEventListener("click",function(e){ if(e.target===shp){ closeShop(); return; } onShop(e); });
     var back=el("button"); back.id="saOp2Back"; back.type="button"; back.textContent="\u26CF Outpost"; back.onclick=openOutpost; document.body.appendChild(back);
-    window.saOutpost2={open:openOutpost, state:function(){return S;}, addCredits:function(n){ S.credits+=n; save(); render(); }, addIngots:function(n){ S.ingots+=n; save(); render(); renderShop(); }, shop:openShop};
+    window.render_game_to_text=()=>JSON.stringify({screen:root.classList.contains("op2-open")?"outpost":"sprint",square:selSq==null?null:selSq+1,crew:S?.people.map(p=>[p.name,p.job?.id]),credits:S?.credits});window.saOutpost2={settleRace:checkRaceEnd,open:openOutpost, state:function(){return S;}, addCredits:function(n){ S.credits+=n; save(); render(); }, addIngots:function(n){ S.ingots+=n; save(); render(); renderShop(); }, shop:openShop};
   }
   function onSide(e){
     var b=e.target.closest("[data-a]"); if(!b||b.disabled) return;
     var a=b.getAttribute("data-a"), id=+b.getAttribute("data-id")||0;
-    if(a==="sel"){ selPerson=id; sfx("click"); render(); return; }
+    if(a==="clear"){selSq=null;render();if(innerWidth<=850)boardEl.scrollIntoView({block:"center"});return;}
+    if(a==="sel"){ usePilot=false;selPerson=id; sfx("click");if(selSq!=null)selectTile(selSq);else render();return;}
     if(a==="pilot"){ usePilot=!usePilot; render(); return; }
     if(a==="race"){ root.querySelector("#o2Race").click(); return; }
     if(a==="brief"){ showBriefing(); return; }
     if(a==="talent"){ openTalent(byId(id)); return; }
     if(a==="sheet"){ openSheet(byId(id)); return; }
-    if(a==="hatch"){ if(!S.adopted&&!S.people.length) showHatch(); return; }
+    if(a==="hatch"){ if(canOpenHatch())showHatch(); return; }
     if(a==="hatchhire"){ var cid=b.getAttribute("data-c"), cc=castById(cid); if(cc){ if(S.credits<COST.ashville) return toast("Not enough credits"); hireAt(cc.role,false,COST.ashville,true,cid); } return; }
-    if(a==="job"){ var p=byId(selPerson); if(!p) return; var pil=null; if(usePilot){ pil=S.people.filter(function(x){return x.role==="pilot"&&!x.job&&!(x.hurtUntil>now());})[0]; if(S.drones<1) pil=null; } startJob(p,b.getAttribute("data-job"),selSq,pil); return; }
+    if(a==="job"){ var p=byId(selPerson); if(!p) return; var pil=null; if(usePilot&&JOBS[b.dataset.job].risk){ pil=S.people.filter(function(x){return x!==p&&x.role==="pilot"&&!x.job&&!(x.hurtUntil>now());})[0]; if(S.drones<1) pil=null;if(pil&&S.credits<wageOf(pil)+wageOf(p))return toast("Not enough credits for both wages.");usePilot=false; } startJob(p,b.getAttribute("data-job"),selSq,pil); return; }
     if(a==="collect"){ collect(byId(id)); return; }
     if(a==="fullgame"){ try{ if(typeof window.saOpenTerminal==="function") window.saOpenTerminal(); }catch(e){} return; }
     if(a==="hire"){ if(S.credits<COST.ashville) return toast("Not enough credits"); hireAt(b.getAttribute("data-role"),false,COST.ashville,true); return; }
     if(a==="shop"){ openShop(b.getAttribute("data-tab")||undefined); return; }
     if(a==="rigs"){ collectRigs(); save(); render(); return; }
     if(a==="tutskip"){ S.tutDone=true; save(); render(); return; }
-    if(a==="tutshow"){ selSq=+b.getAttribute("data-sq"); render(); var t=boardEl.querySelector('.o2-sq[data-sq="'+selSq+'"]'); if(t&&t.scrollIntoView) t.scrollIntoView({block:"center",behavior:"smooth"}); return; }
-    if(a==="savecode"){ saveCodeModal(); return; }
+    if(a==="tutshow"){var sq=+b.dataset.sq;if(sq===7){var eng=S.people.find(q=>q.role==='engineer'&&!q.job);if(eng)selPerson=eng.id;}selectTile(sq);return;}
   }
   function openTalent(p){
     if(!p||!p.pick) return; var opts=Object.keys(TRAITS).filter(function(t){return !has(p,t);}).sort(function(){return Math.random()-.5;}).slice(0,3);
@@ -36287,38 +36655,57 @@ var SA_TUT_AVATARS = {
   }
   function modal(html){ var m=document.getElementById("saOp2Modal"); if(!m){ m=el("div"); m.id="saOp2Modal"; document.body.appendChild(m); m.addEventListener("click",function(e){ var b=e.target.closest("[data-m]"); if(!b) return; var a=b.getAttribute("data-m"); if(saveMenuAction(a,b)) return; m.classList.remove("o2-show"); if(a==="race") root.querySelector("#o2Race").click(); if(a==="hatch") setTimeout(showHatch,60); if(a==="adopt") adopt(b.getAttribute("data-c")); if(a==="collectall") collectEverything(); if(a==="loadcode") loadCode(); }); } m.classList.remove("o2-wide"); m.innerHTML='<div class="o2-mbox">'+html+'</div>'; m.classList.add("o2-show"); return m; }
   function nextGoal(){ if(!S.people.length) return {label:"First survivor", cost:COST.recruit}; if(!S.drills.length) return {label:"First pickaxe", cost:COST.pick}; if(!S.drills.some(function(d){return d.kind!=="pick";})) return {label:"First drill", cost:COST.drill}; if(!(S.rigs||[]).length) return {label:"First mining rig", cost:COST.rig}; return {label:"Next survivor", cost:COST.recruit}; }
+  function canOpenHatch(){
+    return !S.adopted && !S.people.length && !(S.memorials||[]).length;
+  }
   function showBriefing(){
-    S.seenBrief=true; save();
-    modal('<div class="o2-kick">BEFORE YOU START</div><h3>Your civilisation starts in a shelter</h3><ul>'+
-      '<li><b>You start with almost nothing:</b> a basement shelter, no tools, no credits, and three people knocking at the hatch.</li>'+
-      '<li><b>Race Sprint to earn credits.</b> A win pays most and can drop a supply crate. Placing pays a little, so you race more.</li>'+
-      '<li><b>Spend it at Mags\u2019 Exchange.</b> One shop for everything: hire survivors, buy pickaxes, drills, drones and mining rigs, and upgrade your gear with ingots.</li>'+
-      '<li><b>They grow old, get hurt, and can die</b> on dangerous missions. Tools break. Wages eat into your income.</li>'+
-      '<li><b>It never ends, and it never punishes you for leaving.</b> Jobs finish while you\u2019re away and wait for you.</li>'+
-      '</ul><div class="o2-jd" style="color:#c9b37a;font-size:12.5px;margin-bottom:6px">Somewhere out there, the powerful sat out the end in real bunkers: reactors, clean air, satellite feeds. That story is the full game.</div><div class="o2-jd" style="color:#9aa3b0;font-size:12.5px">Free to play. The Outpost is saved in this browser; use Save code to back it up.</div>'+
-      '<div class="o2-mfoot"><button class="o2-sec" data-m="close">Look around</button><button data-m="hatch">Open the hatch</button></div>');
+    var fresh=!S.seenBrief;
+    if(fresh){ S.seenBrief=true; save(); }
+    if(fresh && canOpenHatch()) return showHatch();
+    var eligible=canOpenHatch();
+    modal('<section class="hx hx-help" role="dialog" aria-labelledby="hx-title">'+
+      '<div class="hx-label">Outpost / Field guide</div><h3 id="hx-title">Life at the shelter</h3>'+
+      '<p><b>Race for credits.</b> Play Sprint while your crew works. A win pays the most and can bring home a supply crate.</p>'+
+      '<p><b>Put your crew to work.</b> Choose a location and assign a survivor. Jobs finish while you’re away. Collect the haul when you return.</p>'+
+      '<p><b>Visit Mags’ Exchange.</b> Hire survivors and buy tools. An engineer with a pickaxe can dig for ingots to upgrade your gear.</p>'+
+      '<p><b>Watch the risks.</b> Wages cost credits, tools wear out and survivors age. Death on a mission is permanent.</p>'+
+      '<p>Your outpost saves in this browser. Use Save code to back it up.</p>'+
+      '<footer><button class="hx-quiet" data-m="close">Back to outpost</button>'+
+      (eligible?'<button data-m="hatch">Open the hatch</button>':'<button data-m="race">Race for credits</button>')+'</footer></section>');
   }
   function showHatch(){
-    var picks=STARTERS.map(castById);
-    var m=modal('<div class="o2-hatch"><div class="o2-kick">DAY 1 \u00b7 SHELTER HATCH</div><h3>Three people are knocking at the hatch</h3>'+
-      '<div class="o2-hsay"><div class="o2-tutface"></div><div>\u201cFound these three on the road. You\u2019ve got food for one. First one\u2019s on the house. After that, I\u2019m a businesswoman.\u201d <b>\u2014 Mags</b></div></div>'+
-      '<div class="o2-hcards">'+picks.map(function(c){ return '<div class="o2-hcard'+(c.role==="engineer"?' o2-rec':'')+'"><div class="o2-hface" style="background-image:url(leaders/'+c.face+'.webp)"><span class="o2-htag">'+ROLES[c.role].name.toUpperCase()+'</span>'+(c.role==="engineer"?'<span class="o2-hrec">MAGS RECOMMENDS</span>':'')+'</div><div class="o2-hb"><div class="o2-hn">'+c.name+'</div><div class="o2-hm">Age '+c.age+' \u00b7 '+({engineer:"Can dig for ingots",general:"Safer on missions",pilot:"Flies drones, halves risk"}[c.role])+'</div><div class="o2-hs">'+c.story+'</div><div class="o2-hq">\u201c'+c.hello+'\u201d</div><div class="o2-hw">Wants: '+c.want.t.split(":")[0]+'</div><button data-m="adopt" data-c="'+c.id+'">Let '+c.name.split(" ")[0]+' in</button></div></div>'; }).join("")+'</div>'+
-      '<div class="o2-jd" style="margin-top:10px">Whoever you let in starts scavenging straight away. It takes about 10 minutes, so it\u2019s done when your first race ends. The other two head for Ashville. You may meet them again.</div></div>');
+    if(!canOpenHatch()) return showBriefing();
+    var skill={engineer:"Digs for ingots with a pickaxe.",general:"Faces less risk on missions.",pilot:"Halves mission risk with a drone."};
+    var m=modal('<section class="hx hx-pick" role="dialog" aria-labelledby="hx-title">'+
+      '<div class="hx-label">Day 01 / Shelter hatch</div><h3 id="hx-title">Choose your first survivor</h3>'+
+      '<div class="hx-intro">Three knocks at the hatch. You have food for one. The others will head to Ashville.</div>'+
+      '<div class="hx-lineup">'+STARTERS.map(castById).map(function(c){
+        var rec=c.role==="engineer";
+        return '<article'+(rec?' class="hx-rec"':'')+'><div class="hx-photo" style="background-image:url(leaders/'+c.face+'.webp)">'+
+          (rec?'<span>Mags’ pick</span>':'')+'</div>'+
+          '<div class="hx-info"><div class="hx-label">'+ROLES[c.role].name+' · '+c.age+'</div>'+
+          '<div class="hx-name">'+c.name+'</div><div class="hx-skill">'+skill[c.role]+'</div>'+
+          '<div class="hx-voice">“'+c.hello+'”</div>'+
+          '<button data-m="adopt" data-c="'+c.id+'">Let '+c.name.split(" ")[0]+' in</button></div></article>';
+      }).join("")+'</div>'+
+      '<footer><div><b>First recruit is free.</b> They’ll start scavenging while you race for credits.</div>'+
+      '<button class="hx-quiet" data-m="close">Look around first</button></footer></section>');
     m.classList.add("o2-wide");
   }
   function adopt(cid){
-    var c=castById(cid); if(!c||S.people.length) return;
+    if(!canOpenHatch()||STARTERS.indexOf(cid)<0) return;
+    var c=castById(cid); if(!c) return;
     var p=newPerson(c.role,false,cid); p.traits=[]; S.people.push(p);
     S.atHatch=STARTERS.filter(function(x){return x!==cid;});
-    S.adopted=cid;
-    // first job: a short scavenge so something is waiting after race 1
-    p.job={id:"scavenge", sq:0, start:now(), end:now()+Math.min(H(2), 10*60000), hours:2, drill:null, pilot:null, wage:0, auto:false}; S.tf.scav=1;
+    S.adopted=cid; S.seenBrief=true;
+    var start=now();
+    p.job={id:"scavenge", sq:0, start:start, end:start+Math.min(H(2),10*60000), hours:2, drill:null, pilot:null, wage:0, auto:false}; S.tf.scav=1;
     log(p.name+" climbs down into the shelter. "+first(p)+" is scavenging at the Shelter Hatch.");
     log("The other two head for Ashville (square 42).");
     save(); render(); sfx("sparkle");
-    modal('<div class="o2-kick">YOUR FIRST SURVIVOR</div><h3>'+p.name+' is in</h3><div style="display:flex;gap:14px;align-items:flex-start"><div class="o2-sface" style="background-image:'+faceUrl(p)+'"></div><div><div class="o2-hq" style="font-size:14px">\u201c'+c.hello+'\u201d</div><div class="o2-jd" style="margin-top:8px">'+first(p)+' is scavenging at the Shelter Hatch. Tap '+hisher(c)+' portrait any time to read '+hisher(c)+' story and journal.</div><div class="o2-jd" style="margin-top:6px;color:#c9b37a">Now race Sprint for credits. You\u2019ll have something to collect when you get back.</div></div></div>'+
-      '<div class="o2-mfoot"><button class="o2-sec" data-m="close">Look around</button><button data-m="race">\u2691 Race for credits</button></div>');
+    toast(first(p)+" is scavenging. Race Sprint for credits.");
   }
+
   function openSheet(p){
     if(!p) return; var c=castById(p.castId), rk=rankOf(p), st=p.st||{};
     var days=Math.max(1,Math.round((now()-(p.joined||now()))*SPEED/(24*HOUR)));
@@ -36334,25 +36721,13 @@ var SA_TUT_AVATARS = {
   function showSpoils(){
     var sp=S.pendingSpoils; if(!sp) return; S.pendingSpoils=null; save();
     var g=nextGoal(), from=Math.min(100,Math.round(sp.before/g.cost*100)), to=Math.min(100,Math.round(sp.after/g.cost*100));
-    var m=modal('<div class="o2-kick">'+(sp.won?'VICTORY SPOILS':'RACE RESULT')+'</div><h3>'+(sp.won?'You reached the Centre first':'You made it back')+'</h3>'+
+    var m=modal('<div class="o2-kick">'+(sp.won?'VICTORY SPOILS':'RACE RESULT')+'</div><h3>'+(sp.won?'Sprint won':'You made it back')+'</h3>'+
       sp.lines.map(function(l){ return '<div class="o2-spoil"><span>'+l[0]+'</span><b>'+(l[1]?'+'+l[1]+' cr':'\u2714')+'</b></div>'; }).join("")+
       '<div class="o2-total">+'+sp.total+' credits \u00b7 '+sp.after+' saved</div>'+
       '<div class="o2-jd">'+g.label+': '+sp.after+' / '+g.cost+(sp.after>=g.cost?' \u2014 you can afford it now!':'')+'</div><div class="o2-mbar"><i style="width:'+from+'%"></i></div>'+
       '<div class="o2-mfoot"><button class="o2-sec" data-m="race">Race again</button><button data-m="close">To the outpost</button></div>');
     setTimeout(function(){ var i=m.querySelector(".o2-mbar i"); if(i) i.style.width=to+"%"; }, 120);
     sfx(sp.won?"fanfare":"coin"); var tEl=m.querySelector(".o2-total"); if(tEl){ var n=0, step=Math.max(1,Math.round(sp.total/20)); var iv=setInterval(function(){ n=Math.min(sp.total,n+step); tEl.textContent="+"+n+" credits \u00b7 "+(sp.after-sp.total+n)+" saved"; if(n>=sp.total){ clearInterval(iv); sfx("coin"); } },45); }
-  }
-  function emptyState(){
-    var need=COST.recruit, pct=Math.min(100,Math.round(S.credits/need*100)), can=S.credits>=need;
-    var first=!S.memorials.length;
-    return '<div style="padding:4px 2px">'+
-      '<div class="o2-jt" style="font-size:15px">'+(first?'Everyone is still in the shelter':'Nobody is left')+'</div>'+
-      '<div class="o2-jd" style="margin:4px 0 8px">Race Sprint to save up for '+(first?'your first':'a new')+' survivor. A win pays 20 credits, drops a supply crate and builds a streak bonus. Any other finish pays 10. A survivor costs '+need+' at Mags\u2019 Exchange.</div>'+
-      '<div class="o2-bar" style="height:8px"><i style="width:'+pct+'%;background:#d0a94e"></i></div>'+
-      '<div class="o2-jd" style="margin:4px 0 10px">'+S.credits+' / '+need+' credits'+(S.races?' \u00b7 '+S.races+' races, '+S.wins+' wins':'')+'</div>'+
-      (can? '<div class="o2-jd" style="margin-bottom:6px">You can afford your first survivor.</div><button class="o2-b o2-go" data-a="shop" data-tab="hire">Hire at Mags\u2019 Exchange</button>'
-           : (first&&!S.adopted?'<button class="o2-b o2-go" data-a="hatch">Open the hatch</button> ':'')+'<button class="o2-b o2-go" data-a="race">\u2691 Race (Sprint)</button>')+
-      '</div>';
   }
   function personRow(p){
     var R=ROLES[p.role], rk=rankOf(p), st="", warn=false, pct=0;
@@ -36361,7 +36736,7 @@ var SA_TUT_AVATARS = {
     else st="Idle at square "+(p.pos+1);
     var nextXp=RANKS[rk+1]?RANKS[rk+1].xp:null;
     return '<div class="o2-person'+(selPerson===p.id?' o2-sel':'')+'" data-a="sel" data-id="'+p.id+'">'+
-      '<div class="o2-face" data-a="sheet" data-id="'+p.id+'" title="Open '+first(p)+'\u2019s story" style="cursor:pointer;background-image:'+faceUrl(p)+';border-color:'+(p.role==="engineer"?"#7fb0d0":p.role==="pilot"?"#b7d07a":"#d0a94e")+'"></div>'+
+      '<button class="o2-face" data-a="sheet" data-id="'+p.id+'" title="Open '+first(p)+'\u2019s story" style="cursor:pointer;background-image:'+faceUrl(p)+';border-color:'+(p.role==="engineer"?"#7fb0d0":p.role==="pilot"?"#b7d07a":"#d0a94e")+'"></button>'+
       '<div class="o2-pinfo"><div class="o2-pname">'+p.name+'</div>'+
       '<div class="o2-pmeta">'+R.name+' \u00b7 '+RANKS[rk].name+' \u00b7 Power '+powerOf(p)+' \u00b7 age '+p.age+' \u00b7 wage '+wageOf(p)+'/job'+(p.traits.length?' \u00b7 '+p.traits.map(traitName).join(", "):"")+'</div>'+
       (p.journal&&p.journal[0]?'<div class="o2-quote">\u201c'+p.journal[0].m+'\u201d</div>':'')+
@@ -36376,7 +36751,7 @@ var SA_TUT_AVATARS = {
   }
   function squarePanel(){
     if(selSq==null) return '<div class="o2-card"><div class="o2-h">THE BOARD</div><div class="o2-jd">Tap a square to see its jobs. Once you have survivors, send them anywhere on the board. Like Phase 2 of the main game, each ring\u2019s colour is its power level: deeper rings pay more and are more dangerous. Striped rings are locked until a survivor is strong enough. Finished jobs wait for you.</div></div>';
-    var info=squareInfo(selSq), p=byId(selPerson), L=ringOf(selSq), html='<div class="o2-card" id="o2SqCard"><div class="o2-sqtitle">'+info.name+' <small style="font-size:12px;color:#8c93a0">sq '+(selSq+1)+' \u00b7 '+RINGS[L].name+(L?' \u00b7 needs Power '+L:'')+'</small></div><div class="o2-sqsub">'+info.sub+(L>1?' Pay \u00d7'+scale(selSq).pay.toFixed(1)+', risk \u00d7'+scale(selSq).risk.toFixed(2)+'.':'')+'</div>';
+    var info=squareInfo(selSq), p=byId(selPerson), L=ringOf(selSq), html='<div class="o2-card" id="o2SqCard"><button style="float:right" class="o2-b" data-a="clear">Close</button><div class="o2-sqtitle">'+info.name+' <small style="font-size:12px;color:#8c93a0">sq '+(selSq+1)+' \u00b7 '+RINGS[L].name+(L?' \u00b7 needs Power '+L:'')+'</small></div><div class="o2-sqsub">'+info.sub+(L>1?' Pay \u00d7'+scale(selSq).pay.toFixed(1)+', risk \u00d7'+scale(selSq).risk.toFixed(2)+'.':'')+'</div>';
     if(info.mags){ html+='<div class="o2-job"><div><div class="o2-jt">Mags Calder</div><div class="o2-jd">Gear, upgrades, hiring and supplies. Trust: '+TRUST[trustLvl()].name+'.</div></div><button class="o2-b o2-go" data-a="shop">Enter the shop</button></div>'; }
     if(info.shop==="hire"){
       (S.atHatch||[]).forEach(function(cid){ var cc=castById(cid); if(!cc) return; html+='<div class="o2-job"><div style="display:flex;gap:10px;align-items:center"><div class="o2-face" style="background-image:url(leaders/'+cc.face+'.webp)"></div><div><div class="o2-jt">'+cc.name+' is in Ashville \u00b7 '+COST.ashville+'</div><div class="o2-jd">'+ROLES[cc.role].name+'. You turned '+(cc.g==="m"?"him":"her")+' away on Day 1. \u201cStill need a hand? No hard feelings. Mostly.\u201d No bad habits.</div></div></div><button class="o2-b o2-go" data-a="hatchhire" data-c="'+cid+'" '+(S.credits<COST.ashville?'disabled':'')+'>Bring '+(cc.g==="m"?"him":"her")+' home</button></div>'; });
@@ -36384,26 +36759,28 @@ var SA_TUT_AVATARS = {
         ["engineer","general","pilot"].map(function(r){return '<button class="o2-b" data-a="hire" data-role="'+r+'" '+(S.credits<COST.ashville?'disabled':'')+'>'+ROLES[r].name+'</button>';}).join("")+'</div></div></div>';
     }
     if(DEPOTS.indexOf(selSq)>=0){ var rg=(S.rigs||[]).filter(function(r){return r.sq===selSq;})[0]; if(rg){ var rc=rigReady(rg); html+='<div class="o2-job"><div><div class="o2-jt">Mining rig</div><div class="o2-jd">'+(rg.wear>=100?'Broken. Repair it at a Progress Square or with a repair kit.':(rc?rc+' cycle'+(rc>1?'s':'')+' ready to collect.':'Digging. Next load in '+fmt(rigCycleMs()-(now()-rg.since)%rigCycleMs())+'.'))+' Condition '+(100-rg.wear)+'%.</div></div>'+(rc?'<button class="o2-b o2-go" data-a="rigs">Collect</button>':'')+'</div>'; } }
+    if(p&&info.jobs.length)html+='<div class="o2-h" style="margin-top:12px">Assign '+p.name+'</div>';
     info.jobs.forEach(function(j){
       var J=JOBS[j]; var why=p?canStart(p,j,selSq):"Pick a survivor first";
-      var rsk=p?jobRisk(j,p,false,selSq):null;
+      var rsk=p?jobRisk(j,p,usePilot&&S.drones>0&&S.people.some(x=>x!==p&&x.role==="pilot"&&!x.job&&!(x.hurtUntil>now())),selSq):null;
       var hrs=J.hours*(j==="command"?1:scale(selSq).time);
       html+='<div class="o2-job"><div><div class="o2-jt">'+J.name+' \u00b7 '+(hrs<1?Math.round(hrs*60)+"m":(Math.round(hrs*10)/10)+"h")+'</div><div class="o2-jd">'+J.desc+
         (rsk?' <span class="o2-risk">Risk for '+p.name.split(" ")[0]+': '+Math.round(rsk.hurt*100)+'% injury, '+Math.round(rsk.die*100)+'% death.</span>':'')+
-        (p&&!why&&wageOf(p)?' Wage '+wageOf(p)+'.':'')+(why?' <i style="color:#8c93a0">('+why+')</i>':'')+'</div>'+
+        (j!=="haul"&&p&&!why&&wageOf(p)?' Wage '+wageOf(p)+'.':'')+(why?' <i style="color:#8c93a0">('+why+')</i>':'')+'</div>'+
         (J.risk&&S.drones>0&&S.people.some(function(x){return x.role==="pilot"&&!x.job&&x!==p;})?'<label class="o2-jd" data-a="pilot" style="cursor:pointer;display:block;margin-top:4px"><input type="checkbox" '+(usePilot?'checked':'')+' style="pointer-events:none"> Send a Drone Pilot with a drone (halves the risk)</label>':'')+
         '</div><button class="o2-b'+(why?'':' o2-go')+'" data-a="job" data-job="'+j+'" '+(why?'disabled':'')+'>Send</button></div>';
     });
-    if(info.teaser) html+='<div class="o2-job" style="opacity:.85"><div><div class="o2-jt">\uD83D\uDD12 The real bunkers</div><div class="o2-jd">Reactors, clean air, satellite feeds, and the people who run the world from them. Full game only.</div></div><button class="o2-b" data-a="fullgame">See full game</button></div>';
     if(!info.jobs.length && !info.shop && !info.mags) html+='<div class="o2-jd">No jobs here.</div>';
     return html+'</div>';
   }
   function render(){
     if(S) checkWants();
     if(!root || !root.classList.contains("op2-open")) return;
-    var day=Math.floor((now()-S.day0)/(24*HOUR))+1;
-    root.querySelector("#o2Res").innerHTML='<span class="o2-pill">Credits <b>'+S.credits+'</b></span><span class="o2-pill">Ingots <b>'+S.ingots+'</b></span><span class="o2-pill">Tools <b>'+S.drills.filter(function(d){return d.wear<100;}).length+'/'+S.drills.length+'</b></span><span class="o2-pill">Drones <b>'+S.drones+'</b></span><span class="o2-pill">Day <b>'+day+'</b></span><span class="o2-pill" title="Your strongest survivor\u2019s Power. Greyed squares need more.">Power <b>'+teamPower()+'</b></span>';
-    var dbtn=root.querySelector("#o2Daily"); var noOne=!S.people.length; dbtn.disabled=noOne||(S.lastDaily===today()); dbtn.textContent=noOne?"Rations: hire first":(S.lastDaily===today()?"Rations collected":"Rations +20");
+    tutCheck();var day=dayNo();root.querySelector('#mapDay').textContent='Day '+day+' / Power '+teamPower();
+    var collectBtn=root.querySelector('#o2Collect'),hasJob=S.people.some(p=>ready(p)&&!p.job.escortOf)||S.rigs.some(r=>rigReady(r)>0);
+    collectBtn.hidden=!hasJob;collectBtn.textContent='Collect all';
+    root.querySelector("#o2Res").innerHTML='<span class="o2-pill">Credits <b>'+S.credits+'</b></span><span class="o2-pill">Ingots <b>'+S.ingots+'</b></span><span class="o2-pill">Tools <b>'+S.drills.filter(function(d){return d.wear<100;}).length+'/'+S.drills.length+'</b></span><span class="o2-pill">Drones <b>'+S.drones+'</b></span>';
+    var dbtn=root.querySelector("#o2Daily"); var noOne=!S.people.length; dbtn.disabled=noOne||(S.lastDaily===today()); dbtn.hidden=dbtn.disabled;dbtn.textContent=noOne?"Rations: hire first":(S.lastDaily===today()?"Rations collected":"Rations +20");
     // tokens
     S.people.forEach(function(p){
       var t=boardEl.querySelector('[data-pid="'+p.id+'"]');
@@ -36413,36 +36790,39 @@ var SA_TUT_AVATARS = {
     [].slice.call(boardEl.querySelectorAll(".o2-tok")).forEach(function(t){ if(!byId(+t.getAttribute("data-pid"))) t.remove(); });
     [].slice.call(boardEl.querySelectorAll(".o2-rig")).forEach(function(x){x.remove();});
     (S.rigs||[]).forEach(function(rg){ var rr=sqRect(rg.sq), rc=rigReady(rg), dv=el("div","o2-rig"+(rg.wear>=100?" o2-rigbroke":(rc?" o2-rigready":"")),"\u2692"); dv.style.cssText="left:"+(rr.l+rr.w*.55)+"%;top:"+(rr.t+rr.w*.08)+"%;width:"+(rr.w*.38)+"%;height:"+(rr.w*.38)+"%;"; dv.title="Mining rig"; boardEl.appendChild(dv); });
-    var tp=teamPower();
-    [].slice.call(boardEl.querySelectorAll(".o2-sq")).forEach(function(s){ var i=+s.getAttribute("data-sq"); s.classList.toggle("o2-sel", i===selSq); s.classList.toggle("o2-over", ringOf(i)>tp); });
+    var tp=teamPower();var occupied=new Set(S.people.map(p=>p.pos));
+    [].slice.call(boardEl.querySelectorAll(".o2-sq")).forEach(function(s){ var i=+s.getAttribute("data-sq"); s.classList.toggle("occupied",occupied.has(i));s.classList.toggle("o2-sel", i===selSq); s.classList.toggle("o2-over", ringOf(i)>tp); });
     if(selPerson==null || !byId(selPerson)) selPerson=S.people[0]?S.people[0].id:null;
-    tutCheck(); var tgt=tutTarget();
+    var tgt=tutTarget();
     [].slice.call(boardEl.querySelectorAll(".o2-sq")).forEach(function(s){ s.classList.toggle("o2-target", +s.getAttribute("data-sq")===tgt); });
     var E=eraOf(); if(S.era==null) S.era=E; if(E>S.era){ S.era=E; log("A new era: "+ERAS[E].name+"."); toast("New era: "+ERAS[E].name); magsEvent("era"); sfx("fanfare"); save(); }
-    var html=tutCard()+saveCard()+'<div class="o2-card"><div class="o2-h"><span>ERA '+(E+1)+' \u00b7 '+ERAS[E].name.toUpperCase()+'</span><button class="o2-b o2-ghost" data-a="brief" style="padding:3px 8px;font-size:11px">How it works</button></div>'+
-      '<div class="o2-era">'+ERAS.map(function(_,i){return '<span class="'+(i<=E?'on':'')+'"></span>';}).join("")+'</div><div class="o2-jd">Next: '+ERAS[E].goal+'</div></div>';
+    var html=(selSq!=null?squarePanel():'')+directions();
     html+='<div class="o2-card"><div class="o2-h"><span>SURVIVORS \u00b7 '+S.people.length+'</span><span style="color:#8c93a0;letter-spacing:0;font-weight:400">'+(commandActive()?"Capitol command active: digs repeat":"")+'</span></div>'+
-      (S.people.length? S.people.map(personRow).join("") : emptyState())+'</div>';
+      (S.people.length? S.people.map(personRow).join("") : "No crew on duty.")+'</div>';
     if((S.rigs||[]).length){ var rdy=S.rigs.reduce(function(m,r){return m+rigReady(r);},0); html+='<div class="o2-card"><div class="o2-h"><span>MINING RIGS \u00b7 '+S.rigs.length+'/'+S.rigSlots+'</span>'+(rdy?'<button class="o2-b o2-go" data-a="rigs" style="padding:3px 10px;font-size:11px">Collect '+rdy+' load'+(rdy>1?'s':'')+'</button>':'')+'</div>'+S.rigs.map(function(r){ var c=rigReady(r); return '<div class="o2-jd">Depot '+(r.sq+1)+': '+(r.wear>=100?'<span class="o2-risk">broken</span>':(c?c+' ready':'digging, next in '+fmt(rigCycleMs()-(now()-r.since)%rigCycleMs()))+' \u00b7 condition '+(100-r.wear)+'%')+(c>=6?' \u00b7 storage full':'')+'</div>'; }).join("")+'</div>'; }
-    html+=squarePanel()+ringsCard();
-    html+='<div class="o2-card"><div class="o2-h">REPORTS</div><div class="o2-log">'+S.log.slice(0,25).map(function(l){return '<div>'+l.m+'</div>';}).join("")+'</div>'+
+    html+=saveCard()+'<details class="o2-card"><summary>Power levels &amp; regions</summary>'+ringsCard()+'</details>';
+    html+='<div class="o2-card"><details><summary>Reports &amp; memorial</summary><div class="o2-log">'+S.log.slice(0,25).map(function(l){return '<div>'+l.m+'</div>';}).join("")+'</div>'+
       (S.memorials.length?'<div class="o2-h" style="margin-top:10px">MEMORIAL</div><div class="o2-log">'+S.memorials.slice(-8).reverse().map(function(m){return '<div class="o2-mem">'+(m.face!=null?'<i style="background-image:url(leaders/'+(m.face||"s/drifter")+'.webp)"></i>':'')+'<span><b>'+m.name+'</b>, '+ROLES[m.role].name+', '+m.how+' at '+m.age+(m.days?' after '+m.days+' day'+(m.days>1?'s':'')+' with you':'')+(m.last?'<em>\u201c'+m.last+'\u201d</em>':'')+'</span></div>';}).join("")+'</div>':'')+'</div>';
-    sideEl.innerHTML=html;
-  }
-  function saveCodeDialog(){
-    var code=""; try{ code=btoa(unescape(encodeURIComponent(JSON.stringify(S)))); }catch(e){}
-    var v=prompt("Your save code. Copy it to back up your outpost.\nTo load an outpost, paste its code here and press OK.", code);
-    if(v && v!==code){ try{ S=migrate(JSON.parse(decodeURIComponent(escape(atob(v.trim()))))); save(); [].slice.call(boardEl.querySelectorAll(".o2-tok")).forEach(function(t){t.remove();}); render(); toast("Outpost loaded."); }catch(e){ toast("That save code didn't work."); } }
+    var expanded=Array.from(sideEl.querySelectorAll('details')).map(x=>x.open);
+    sideEl.innerHTML=html.slice(0,-6)+'</details></div>';
+    sideEl.querySelectorAll('details').forEach((d,i)=>{d.open=!!expanded[i]});
+    lastTick=tickState();
   }
   function openOutpost(){
     var prevSeen=S&&S.lastSeen;
     ensureStart();
     var oi=document.getElementById("saIntro"); if(oi) oi.classList.add("sa-intro-hidden");
-    snapBoard(); root.classList.add("op2-open"); document.getElementById("saOp2Back").style.display="none";
+    root.classList.add("op2-open");
+    if(S.pendingSpoils){selSq=null;sideEl.scrollTop=0;root.querySelector('.o2-main').scrollTop=0;}
+     document.getElementById("saOp2Back").style.display="none";
+    var live=window.G&&G.started&&!G.gameOver;
+    root.querySelector('#o2Race').textContent=live?'Resume Sprint':'Play Sprint';
+    root.querySelector('#o2Setup').hidden=!!live;
     render(); welcomeBack();
-    if(!S.seenBrief) setTimeout(showBriefing, 300); else if(S.pendingSpoils) setTimeout(showSpoils, 300); else setTimeout(function(){ awayReport(prevSeen); }, 300);
+    if(S.pendingSpoils)root.querySelector('.o2-main').scrollTop=0;
+    if(!S.seenBrief) showBriefing(); else if(S.pendingSpoils){if(S.pendingSpoils.displayed){S.pendingSpoils=null;save();}else showSpoils();} else if(!document.querySelector('#saOp2Modal.o2-show')) awayReport(prevSeen);
   }
-  function closeOutpost(){ root.classList.remove("op2-open"); document.getElementById("saOp2Back").style.display="block"; }
+  function closeOutpost(){ document.getElementById('saOp2Modal')?.classList.remove('o2-show');root.classList.remove("op2-open"); document.getElementById("saOp2Back").style.display="block"; }
   var welcomed=false;
   function welcomeBack(){
     if(welcomed) return; welcomed=true;
@@ -36456,10 +36836,110 @@ var SA_TUT_AVATARS = {
     // Route the in-game "Main page" / Play Again back to the Outpost (the home screen).
     (function hook(){ if(typeof window.saShowIntro!=="function"){ return setTimeout(hook,100); } var orig=window.saShowIntro; if(orig.__o2) return;
       var w=function(){ orig(); if(!(window.G&&window.G.started)) openOutpost(); else { document.getElementById("saOp2Back").style.display="block"; } }; w.__o2=true; w.__orig=orig; window.saShowIntro=w; })();
-    if(!isBattle) setTimeout(openOutpost, 400);
+    if(!isBattle) openOutpost();
     setInterval(function(){ checkRaceEnd(); decorateWinCard(); if(window.G&&window.G.started&&!root.classList.contains("op2-open")) document.getElementById("saOp2Back").style.display="block"; }, 800);
-    setInterval(function(){ if(!busy) render(); }, 1000);
+    setInterval(tickUI,1000);document.addEventListener("visibilitychange",tickUI);
   }
+// Preserve dialog interaction state across the game's synchronous redraws.
+(function(){
+  var draw=renderShop, show=modal, previous=new WeakMap();
+  function focus(node){ if(node) node.focus({preventScroll:true}); }
+  function setUp(host,box,title){
+    box.setAttribute("role","dialog"); box.setAttribute("aria-modal","true");
+    box.setAttribute("aria-label",title); box.tabIndex=-1;
+    if(previous.has(host)) return;
+    previous.set(host,document.activeElement);
+    var observer=new MutationObserver(function(){
+      if(host.classList.contains("o2-show")) return;
+      observer.disconnect();
+      var opener=previous.get(host); previous.delete(host);
+      if(opener && opener.isConnected) focus(opener);
+      else if(opener && opener.id) focus(document.getElementById(opener.id));
+      else if(host.id==="saOp2Shop") focus(document.querySelector('#saOp2 [data-a="shop"]'));
+    });
+    observer.observe(host,{attributes:true,attributeFilter:["class"]});
+  }
+  function key(node){
+    return node && ["g","k","r","c","t","m"].map(function(a){return node.getAttribute("data-"+a)||"";}).join("/");
+  }
+  function match(host,id){
+    return Array.from(host.querySelectorAll("[data-g],[data-m]")).find(function(n){return !n.disabled && key(n)===id;});
+  }
+  renderShop=function(){
+    var host=document.getElementById("saOp2Shop");
+    if(!host || !host.classList.contains("o2-show")) return;
+    var old=host.querySelector(".mg-right"), tab=host.querySelector(".mg-tabs .mg-on");
+    var same=previous.has(host) && tab && tab.dataset.t===shopTab;
+    var y=same ? old.scrollTop : 0, id=key(document.activeElement);
+    draw.apply(this,arguments);
+    var box=host.querySelector(".mg-box"), right=box.querySelector(".mg-right");
+    setUp(host,box,"Mags’ Exchange");
+    box.querySelector(".mg-say").setAttribute("role","status");
+    box.querySelector(".mg-tabs").setAttribute("aria-label","Shop categories");
+    box.querySelector(".mg-tabs").setAttribute("role","group");
+    box.querySelectorAll(".mg-tabs button,.mg-upb").forEach(function(b){b.setAttribute("aria-pressed",b.classList.contains("mg-on"));});
+    box.querySelectorAll(".mg-portrait,.mg-item[data-g=sel]").forEach(function(item){
+      var name=item.querySelector(".mg-inf b");
+      var trigger=name || item;
+      trigger.tabIndex=0;
+      trigger.setAttribute("role","button");
+      trigger.setAttribute("aria-label",name ? "Inspect "+name.textContent : "Talk to Mags Calder");
+      if(name) trigger.setAttribute("aria-pressed",item.classList.contains("mg-on"));
+      trigger.onkeydown=function(e){
+        if(e.key==="Enter" || e.key===" "){e.preventDefault();trigger.click();}
+      };
+      if(name) item.querySelector("button").setAttribute("aria-label","Buy "+name.textContent);
+    });
+    box.querySelectorAll(".mg-item button[data-g=hire],.mg-item button[data-g=sup]").forEach(function(b){
+      b.setAttribute("aria-label",b.textContent+" "+b.closest(".mg-item").querySelector(".mg-inf b").textContent);
+    });
+    var next=same && match(box,id);
+    if(same && document.activeElement===document.body && id==="/////"){
+      var selected=box.querySelector(".mg-item.mg-on .mg-inf b");
+      if(selected) next=selected;
+    }
+    focus(next || box.querySelector(".mg-tabs .mg-on"));
+    right.scrollTop=y;
+  };
+  modal=function(html){
+    if(html.indexOf("data-m=\"doload\"")>=0){
+      var confirmHost=show.apply(this,arguments);
+      setUp(confirmHost,confirmHost.querySelector(".o2-mbox"),"Confirm restore");
+      focus(confirmHost.querySelector('[data-m="savemenu"]'));
+      return confirmHost;
+    }
+    if(html.indexOf("o2-sv")<0) return show.apply(this,arguments);
+    var old=document.querySelector("#saOp2Modal.o2-show .o2-sv");
+    var y=old ? old.closest(".o2-mbox").scrollTop : 0;
+    var id=key(document.activeElement);
+    var m=show.apply(this,arguments), box=m.querySelector(".o2-mbox");
+    setUp(m,box,"Save and restore");
+    [["o2Code","Current save code"],["o2Load","Paste a save code"],["o2Rc","Recovery code"]].forEach(function(pair){
+      var input=box.querySelector("#"+pair[0]);
+      if(input) input.setAttribute("aria-label",pair[1]);
+    });
+    focus((old && match(box,id)) || box);
+    box.scrollTop=y;
+    return m;
+  };
+  document.addEventListener("keydown",function(e){
+    if(e.defaultPrevented || (e.key!=="Escape" && e.key!=="Tab")) return;
+    var m=document.querySelector("#saOp2Modal.o2-show");
+    var host=m || document.querySelector("#saOp2Shop.o2-show");
+    if(!host || (m && !m.querySelector('.o2-sv,[data-m="doload"]'))) return;
+    if(e.key==="Escape"){
+      e.preventDefault(); e.stopPropagation();
+      host.querySelector(m?'[data-m="close"],[data-m="savemenu"]':'.mg-x').click();
+      return;
+    }
+    var controls=Array.from(host.querySelectorAll("button:enabled,summary,input,textarea,[tabindex='0']")).filter(function(n){return n.getClientRects().length;});
+    var i=controls.indexOf(document.activeElement);
+    if(controls.length && (i<0 || (e.shiftKey ? i===0 : i===controls.length-1))){
+      e.preventDefault(); controls[e.shiftKey ? controls.length-1 : 0].focus();
+    }
+  },true);
+})();
+
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",boot); else boot();
 })();
 </script>
