@@ -37963,6 +37963,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       <div class="ssTeams" role="group" aria-label="Your faction">
         ${teams.map(f=>option("team",f.id,`<img alt="" src="leaders/leader_${keys[f.id-1]}_primary.webp"><span>${f.name}</span>`,`style="--team:${f.color}"`)).join("")}
       </div>
+      <p>Faction style is cosmetic. No special abilities or bonuses. <strong class="ssHome" aria-live="polite">Start: ${coords(choice.team)}</strong></p>
       <h4>Rival factions</h4>
       <div class="ssRivals" role="group" aria-label="AI rivals">${[1,2,3,4,5].map(n=>option("rivals",n,n)).join("")}</div>
       <h4>Wait between turns after power returns</h4>
@@ -37977,6 +37978,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       if(!btn)return;
       const group=btn.dataset.choice;
       choice[group]=Number(btn.dataset.value);
+      if(group==='team')panel.querySelector('.ssHome').textContent='Start: '+coords(choice.team);
       panel.querySelectorAll('[data-choice="'+group+'"]').forEach(b=>b.setAttribute("aria-pressed",String(b===btn)));
     });
     panel.querySelector(".ssStart").onclick=()=>{
