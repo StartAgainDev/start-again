@@ -35174,6 +35174,14 @@ var SA_TUT_AVATARS = {
   #saOp2 .o2-quote{font-size:11.5px;color:#cdbb8e;font-family:Georgia,serif;margin:2px 0 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   #saOp2 .o2-mem{display:flex;gap:8px;align-items:flex-start;margin-bottom:6px;} #saOp2 .o2-mem i{flex:0 0 28px;height:28px;border-radius:50%;background-size:cover;background-position:center 18%;filter:grayscale(.85);border:1px solid #6b5a35;}
   #saOp2 .o2-mem em{display:block;color:#cdbb8e;font-family:Georgia,serif;font-style:normal;font-size:11.5px;}
+  #saOp2Modal .o2-sv{background:#15110b;border:1px solid #3d321c;border-radius:10px;padding:10px 12px;margin-top:8px;}
+  #saOp2Modal .o2-svh{font-size:10.5px;letter-spacing:.16em;color:#d0a94e;font-weight:700;margin-bottom:5px;}
+  #saOp2Modal .o2-rc{font-family:"Courier New",monospace;font-size:20px;letter-spacing:.12em;color:#f3e6c4;background:#0f0c08;border:1px dashed #8a6d2c;border-radius:8px;padding:8px;text-align:center;margin:8px 0 6px;user-select:all;}
+  #saOp2Modal .o2-rp{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #2a2316;font-size:12.5px;color:#e9e1cf;} #saOp2Modal .o2-rp:first-of-type{border-top:0;}
+  #saOp2Modal .o2-rp small{color:#9aa3b0;}
+  #saOp2Modal .o2-pick{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;}
+  #saOp2Modal .o2-b{cursor:pointer;padding:7px 11px;border-radius:8px;border:1px solid #6b5a35;background:#221b10;color:#e9e1cf;font-weight:600;font-size:12.5px;}
+  #saOp2Modal .o2-b.o2-go{background:#d9b45a;color:#1a1408;border-color:#c9a24a;}
   #saOp2Modal .o2-kick{font-size:11px;letter-spacing:.22em;color:#d0a94e;font-weight:700;}
   #saOp2Modal h3{margin:4px 0 10px;font-family:Georgia,serif;color:#ffe8b8;font-size:24px;}
   #saOp2Modal ul{margin:0 0 12px;padding-left:18px;line-height:1.6;font-size:14px;color:#d8ccb4;}
@@ -35565,7 +35573,7 @@ var SA_TUT_AVATARS = {
     try{ var b=window.SA_LS?SA_LS.getItem(KEY+"_bak"):null; if(b){ var o=JSON.parse(b); if(o&&o.s) return migrate(o.s); } }catch(e){} return null; }
   var S=load();
   var _bakT=0;
-  function save(){ if(!S) return; S.lastSeen=now(); try{ if(window.SA_LS) SA_LS.setItem(KEY, JSON.stringify(S)); }catch(e){} if(now()-_bakT>60000){ _bakT=now(); try{ if(window.SA_LS) SA_LS.setItem(KEY+"_bak", JSON.stringify({t:now(), s:S})); }catch(e){} } }
+  function save(){ if(!S) return; S.lastSeen=now(); try{ snapshotDaily(); cloudPush(false); }catch(e){} try{ if(window.SA_LS) SA_LS.setItem(KEY, JSON.stringify(S)); }catch(e){} if(now()-_bakT>60000){ _bakT=now(); try{ if(window.SA_LS) SA_LS.setItem(KEY+"_bak", JSON.stringify({t:now(), s:S})); }catch(e){} } }
   function rnd(a){ return a[Math.floor(Math.random()*a.length)]; }
   function newPerson(role, veteran, castId){
     var r=ROLES[role], c=castId?castById(castId):(castFree(role)[0]||null);
@@ -36058,20 +36066,127 @@ var SA_TUT_AVATARS = {
   // ---- Save safety: rolling backup + weekly nudge + better save dialog ----
   var BAK=KEY+"_bak";
   function backup(){ try{ if(window.SA_LS && S) SA_LS.setItem(BAK, JSON.stringify({t:now(), s:S})); }catch(e){} }
-  function needsBackupNudge(){ return S.people.length>0 && S.tutDone && (!S.lastCode || now()-S.lastCode > 7*24*3600*1000); }
+  function needsBackupNudge(){ if(CLOUD_URL && cloudState().code) return false; return S.people.length>0 && S.tutDone && (!S.lastCode || now()-S.lastCode > 7*24*3600*1000); }
   function saveCard(){
     if(!needsBackupNudge()) return "";
-    return '<div class="o2-card o2-tut"><div class="o2-h"><span>BACK UP YOUR OUTPOST</span></div><div class="o2-jd" style="color:#e9e1cf">Mags: \u201cSome browsers wipe their memory. Copy your save code somewhere safe, once a week. Takes ten seconds.\u201d</div><div class="o2-pick"><button class="o2-b o2-go" data-a="savecode">Copy save code</button></div></div>';
+    return '<div class="o2-card o2-tut"><div class="o2-h"><span>BACK UP YOUR OUTPOST</span></div><div class="o2-jd" style="color:#e9e1cf">Mags: \u201cSome browsers wipe their memory. '+(CLOUD_URL?'Turn on cloud save and write the code down. Takes ten seconds.':'Download a save file once a week. Takes ten seconds.')+'\u201d</div><div class="o2-pick"><button class="o2-b o2-go" data-a="savecode">'+(CLOUD_URL?'Turn on cloud save':'Back up now')+'</button></div></div>';
+  }
+  // ---- SAVE & RESTORE (Steele: players can save, restore to a point, and recover a lost outpost; deaths stay permanent) ----
+  // 1) Restore points: one snapshot per day, last 7 days, kept in this browser.
+  // 2) Save file: download / load a .json file.
+  // 3) Cloud save: no account. The server hands out a recovery code; the game quietly backs up to it.
+  // 4) Save code (old copy/paste text), kept under "More options".
+  var CLOUD_URL="";   // set to the deployed Worker URL, e.g. https://start-again-saves.<account>.workers.dev
+  try{ var cq=new URLSearchParams(location.search).get("cloud"); if(cq) CLOUD_URL=cq; }catch(e){}
+  var DAYS_KEY=KEY+"_days", CLOUD_KEY=KEY+"_cloud";
+  function lsGet(k){ try{ return window.SA_LS?SA_LS.getItem(k):null; }catch(e){ return null; } }
+  function lsSet(k,v){ try{ if(window.SA_LS) SA_LS.setItem(k,v); }catch(e){} }
+  function snapDays(){ try{ return JSON.parse(lsGet(DAYS_KEY)||"{}")||{}; }catch(e){ return {}; } }
+  function snapshotDaily(){
+    if(!S || !S.people) return; var d=snapDays(), k=today(); if(d[k]) return;
+    d[k]={t:now(), day:dayNo(), s:S};
+    var keys=Object.keys(d).sort(function(a,b){ return d[a].t-d[b].t; }); while(keys.length>7){ delete d[keys.shift()]; }
+    lsSet(DAYS_KEY, JSON.stringify(d));
+  }
+  function summary(s){ var ppl=(s.people||[]).length; return ppl+" survivor"+(ppl===1?"":"s")+" \u00b7 "+(s.credits||0)+" credits \u00b7 "+(s.ingots||0)+" ingots"; }
+  function when(t){ try{ var d=new Date(t); return d.toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"})+" "+d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"}); }catch(e){ return ""; } }
+  // Deaths are permanent: anyone in the current memorial stays dead in whatever save is loaded.
+  function applyLoaded(ns, how){
+    ns=migrate(ns);
+    if(S && S.memorials && S.memorials.length){
+      var dead=S.memorials.map(function(m){ return m.name; });
+      ns.people=(ns.people||[]).filter(function(p){ return dead.indexOf(p.name)<0; });
+      var have=(ns.memorials||[]).map(function(m){ return m.name+"|"+m.t; });
+      S.memorials.forEach(function(m){ if(have.indexOf(m.name+"|"+m.t)<0) ns.memorials.push(m); });
+      ns.memorials.sort(function(a,b){ return (a.t||0)-(b.t||0); });
+      if(S.castUsed) ns.castUsed=(ns.castUsed||[]).concat(S.castUsed.filter(function(c){ return (ns.castUsed||[]).indexOf(c)<0; }));
+    }
+    ns.cloud=S&&S.cloud?S.cloud:ns.cloud;
+    S=ns; S.log.unshift({t:now(), m:"Outpost restored ("+how+")."}); save();
+    [].slice.call(boardEl.querySelectorAll(".o2-tok")).forEach(function(t){t.remove();});
+    render(); toast("Outpost restored."); sfx("sparkle");
+  }
+  function confirmLoad(ns, how, t){
+    var lost=(S&&S.memorials||[]).filter(function(m){ return (ns.people||[]).some(function(p){ return p.name===m.name; }); }).map(function(m){ return m.name; });
+    S._pending={s:ns, how:how};
+    modal('<div class="o2-kick">RESTORE</div><h3>Load this outpost?</h3>'+
+      '<div class="o2-spoil"><span>Saved</span><b>'+(t?when(t):"unknown")+'</b></div>'+
+      '<div class="o2-spoil"><span>Contains</span><b>'+summary(ns)+'</b></div>'+
+      '<div class="o2-spoil"><span>Right now</span><b>'+summary(S)+'</b></div>'+
+      (lost.length?'<div class="o2-jd" style="margin-top:8px;color:#e0a07a">'+lost.join(", ")+' died since then and will stay in the memorial. The dead don\u2019t come back.</div>':'<div class="o2-jd" style="margin-top:8px">Anyone who has died stays in the memorial.</div>')+
+      '<div class="o2-mfoot"><button class="o2-sec" data-m="savemenu">Cancel</button><button data-m="doload">Restore it</button></div>');
   }
   function saveCodeModal(){
-    var code=""; try{ code=btoa(unescape(encodeURIComponent(JSON.stringify(S)))); }catch(e){}
-    var m=modal('<div class="o2-kick">SAVE CODE</div><h3>Back up or move your outpost</h3>'+
-      '<div class="o2-jd">Copy this code and keep it somewhere safe (notes app, email to yourself). Paste a code below to load an outpost on another device.</div>'+
-      '<textarea id="o2Code" readonly style="width:100%;height:70px;margin:8px 0;background:#0f0c08;color:#e9e1cf;border:1px solid #4a3c20;border-radius:8px;font-size:11px;padding:6px;box-sizing:border-box">'+code+'</textarea>'+
-      '<textarea id="o2Load" placeholder="Paste a save code here to load it" style="width:100%;height:46px;background:#0f0c08;color:#e9e1cf;border:1px solid #4a3c20;border-radius:8px;font-size:11px;padding:6px;box-sizing:border-box"></textarea>'+
-      '<div class="o2-mfoot"><button class="o2-sec" data-m="close">Close</button><button class="o2-sec" data-m="loadcode">Load pasted code</button><button data-m="copycode">Copy my code</button></div>');
+    snapshotDaily();
+    var d=snapDays(), keys=Object.keys(d).sort(function(a,b){ return d[b].t-d[a].t; });
+    var cl=cloudState(), code="";
+    try{ code=btoa(unescape(encodeURIComponent(JSON.stringify(S)))); }catch(e){}
+    var cloudHtml = !CLOUD_URL ? '' :
+      (cl.code
+        ? '<div class="o2-sv"><div class="o2-svh">CLOUD SAVE \u00b7 ON</div><div class="o2-jd">Your outpost backs itself up. If this browser forgets it, enter your recovery code on any device.</div><div class="o2-rc">'+cl.code+'</div><div class="o2-jd">'+(cl.last?'Last backed up '+when(cl.last)+'.':'Backing up\u2026')+' Write the code down or screenshot it. It\u2019s the only key.</div><div class="o2-pick"><button class="o2-b" data-m="cloudcopy">Copy code</button><button class="o2-b" data-m="cloudnow">Back up now</button></div></div>'
+        : '<div class="o2-sv"><div class="o2-svh">CLOUD SAVE</div><div class="o2-jd">Free, no account. You get a recovery code; your outpost backs itself up so you can get it back on any device. Recommended on iPhone and iPad, where Safari can wipe saves.</div><div class="o2-pick"><button class="o2-b o2-go" data-m="cloudon">Turn on cloud save</button></div></div>')+
+      '<div class="o2-sv"><div class="o2-svh">GOT A RECOVERY CODE?</div><div style="display:flex;gap:6px"><input id="o2Rc" placeholder="XXXX-XXXX-XXXX-XXXX" style="flex:1;min-width:0;background:#0f0c08;color:#e9e1cf;border:1px solid #4a3c20;border-radius:8px;padding:7px 9px;font-size:13px;letter-spacing:.08em;text-transform:uppercase"><button class="o2-b" data-m="cloudget">Restore</button></div></div>';
+    var m=modal('<div class="o2-kick">SAVE &amp; RESTORE</div><h3>Keep your outpost safe</h3>'+
+      '<div class="o2-jd" style="margin-bottom:8px">The game saves by itself in this browser every few seconds. These are your backups.</div>'+
+      cloudHtml+
+      '<div class="o2-sv"><div class="o2-svh">RESTORE POINTS \u00b7 LAST 7 DAYS</div>'+(keys.length?keys.map(function(k,i){ var r=d[k]; return '<div class="o2-rp"><span><b>'+(i===0?'Today, start of play':'Day '+r.day)+'</b> \u00b7 '+when(r.t)+'<br><small>'+summary(r.s)+'</small></span>'+(i===0&&keys.length===1?'':'<button class="o2-b" data-m="restoreday" data-k="'+k+'">Restore</button>')+'</div>'; }).join(""):'<div class="o2-jd">Your first restore point is made today.</div>')+'</div>'+
+      '<div class="o2-sv"><div class="o2-svh">SAVE FILE</div><div class="o2-jd">Download your outpost as a file, or load one.</div><div class="o2-pick"><button class="o2-b" data-m="download">Download save file</button><button class="o2-b" data-m="upload">Load save file</button><input type="file" id="o2File" accept=".json,.sav,application/json" style="display:none"></div></div>'+
+      '<details class="o2-sv"><summary class="o2-svh" style="cursor:pointer">MORE OPTIONS: SAVE CODE</summary>'+
+      '<textarea id="o2Code" readonly style="width:100%;height:60px;margin:8px 0;background:#0f0c08;color:#e9e1cf;border:1px solid #4a3c20;border-radius:8px;font-size:11px;padding:6px;box-sizing:border-box">'+code+'</textarea>'+
+      '<textarea id="o2Load" placeholder="Paste a save code here to load it" style="width:100%;height:42px;background:#0f0c08;color:#e9e1cf;border:1px solid #4a3c20;border-radius:8px;font-size:11px;padding:6px;box-sizing:border-box"></textarea>'+
+      '<div class="o2-pick"><button class="o2-b" data-m="copycode">Copy my code</button><button class="o2-b" data-m="loadcode">Load pasted code</button></div></details>'+
+      '<div class="o2-mfoot"><button data-m="close">Done</button></div>');
+    var fi=m.querySelector("#o2File"); if(fi) fi.onchange=function(){ var f=fi.files&&fi.files[0]; if(!f) return; var r=new FileReader(); r.onload=function(){ try{ var o=JSON.parse(r.result); var ns=o&&o.outpost?o.outpost:o; if(!ns||!ns.people) throw 0; confirmLoad(ns,"save file",o.savedAt||ns.lastSeen); }catch(e){ toast("That file isn\u2019t an outpost save."); } }; r.readAsText(f); };
     return m;
   }
+  // Buttons inside the save menu that must NOT close it.
+  function saveMenuAction(a, b){
+    if(a==="copycode"){ copyCode(); return true; }
+    if(a==="cloudcopy"){ var c=cloudState().code; try{ navigator.clipboard.writeText(c).then(function(){ toast("Recovery code copied."); },function(){ toast(c); }); }catch(e){ toast(c); } S.lastCode=now(); save(); return true; }
+    if(a==="cloudnow"){ cloudPush(true); return true; }
+    if(a==="download"){ downloadSave(); return true; }
+    if(a==="upload"){ var fi=document.getElementById("o2File"); if(fi) fi.click(); return true; }
+    if(a==="cloudon"){ cloudOn(); return true; }
+    if(a==="cloudget"){ var v=((document.getElementById("o2Rc")||{}).value||"").trim(); if(!v) toast("Enter your recovery code."); else cloudGet(v); return true; }
+    if(a==="restoreday"){ var d=snapDays()[b.getAttribute("data-k")]; if(d) confirmLoad(JSON.parse(JSON.stringify(d.s)),"restore point",d.t); return true; }
+    if(a==="savemenu"){ saveCodeModal(); return true; }
+    if(a==="doload"){ var p=S._pending; S._pending=null; if(p) applyLoaded(p.s,p.how); return false; }
+    return false;
+  }
+  function downloadSave(){
+    try{
+      var data=JSON.stringify({game:"start-again-outpost", v:VERSION, savedAt:now(), outpost:S});
+      var blob=new Blob([data],{type:"application/json"}), url=URL.createObjectURL(blob), a=document.createElement("a");
+      a.href=url; a.download="start-again-outpost-day"+dayNo()+".json"; document.body.appendChild(a); a.click();
+      setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); },500);
+      S.lastCode=now(); save(); toast("Save file downloaded."); sfx("sparkle"); render();
+    }catch(e){ toast("Download blocked here. Use the save code under More options."); }
+  }
+  // ---- Cloud (no account) ----
+  function cloudState(){ try{ return JSON.parse(lsGet(CLOUD_KEY)||"{}")||{}; }catch(e){ return {}; } }
+  function cloudSet(o){ lsSet(CLOUD_KEY, JSON.stringify(o)); if(S){ S.cloud={code:o.code}; } }
+  function api(method, path, body){
+    return fetch(CLOUD_URL.replace(/\/$/,"")+path, {method:method, headers:body?{"Content-Type":"application/json"}:{}, body:body?JSON.stringify(body):undefined})
+      .then(function(r){ return r.json().then(function(j){ if(!r.ok) throw new Error(j&&j.error||("HTTP "+r.status)); return j; }); });
+  }
+  function cloudOn(){
+    if(!CLOUD_URL) return; toast("Turning on cloud save\u2026");
+    api("POST","/v1/new",{s:S}).then(function(j){ cloudSet({code:j.code, last:now()}); S.lastCode=now(); save(); sfx("fanfare"); saveCodeModal(); toast("Cloud save is on. Write down your code."); })
+      .catch(function(){ toast("Couldn\u2019t reach the save server. Try again later."); });
+  }
+  var _cloudT=0, _cloudBusy=false;
+  function cloudPush(force){
+    var cs=cloudState(); if(!CLOUD_URL||!cs.code||_cloudBusy) return;
+    if(!force && now()-_cloudT<5*60*1000) return; _cloudT=now(); _cloudBusy=true;
+    api("PUT","/v1/save/"+encodeURIComponent(cs.code),{s:S}).then(function(){ cs.last=now(); cloudSet(cs); if(force){ toast("Backed up."); var m=document.getElementById("saOp2Modal"); if(m&&m.classList.contains("o2-show")&&m.querySelector(".o2-rc")) saveCodeModal(); } })
+      .catch(function(){ if(force) toast("Backup failed. It\u2019ll try again later."); }).then(function(){ _cloudBusy=false; });
+  }
+  function cloudGet(code){
+    code=code.toUpperCase().replace(/[^A-Z0-9]/g,"").replace(/(.{4})(?=.)/g,"$1-");
+    api("GET","/v1/save/"+encodeURIComponent(code)).then(function(j){ if(!j||!j.s) throw 0; cloudSet({code:code, last:j.t}); confirmLoad(j.s,"cloud save",j.t); })
+      .catch(function(){ toast("That recovery code didn\u2019t match a save."); });
+  }
+  document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="hidden") cloudPush(true); });
   function copyCode(){
     var ta=document.getElementById("o2Code"); if(!ta) return; var v=ta.value;
     var done=function(){ S.lastCode=now(); save(); toast("Save code copied. Keep it somewhere safe."); sfx("sparkle"); render(); };
@@ -36080,7 +36195,7 @@ var SA_TUT_AVATARS = {
   }
   function loadCode(){
     var v=(document.getElementById("o2Load")||{}).value; if(!v) return toast("Paste a code first.");
-    try{ S=migrate(JSON.parse(decodeURIComponent(escape(atob(v.trim()))))); save(); [].slice.call(boardEl.querySelectorAll(".o2-tok")).forEach(function(t){t.remove();}); render(); toast("Outpost loaded."); }catch(e){ toast("That save code didn\u2019t work."); }
+    try{ var ns=JSON.parse(decodeURIComponent(escape(atob(v.trim())))); confirmLoad(ns,"save code",ns.lastSeen); }catch(e){ toast("That save code didn\u2019t work."); }
   }
 
   // ---------------- UI ----------------
@@ -36167,7 +36282,7 @@ var SA_TUT_AVATARS = {
       opts.map(function(t){ return '<button type="button" data-t="'+t+'"><b>'+TRAITS[t].name+'</b>'+TRAITS[t].desc+'</button>'; }).join("")+'</div></div>';
     tm.classList.add("o2-show");
   }
-  function modal(html){ var m=document.getElementById("saOp2Modal"); if(!m){ m=el("div"); m.id="saOp2Modal"; document.body.appendChild(m); m.addEventListener("click",function(e){ var b=e.target.closest("[data-m]"); if(!b) return; var a=b.getAttribute("data-m"); if(a==="copycode"){ copyCode(); return; } m.classList.remove("o2-show"); if(a==="race") root.querySelector("#o2Race").click(); if(a==="hatch") setTimeout(showHatch,60); if(a==="adopt") adopt(b.getAttribute("data-c")); if(a==="collectall") collectEverything(); if(a==="loadcode") loadCode(); }); } m.classList.remove("o2-wide"); m.innerHTML='<div class="o2-mbox">'+html+'</div>'; m.classList.add("o2-show"); return m; }
+  function modal(html){ var m=document.getElementById("saOp2Modal"); if(!m){ m=el("div"); m.id="saOp2Modal"; document.body.appendChild(m); m.addEventListener("click",function(e){ var b=e.target.closest("[data-m]"); if(!b) return; var a=b.getAttribute("data-m"); if(saveMenuAction(a,b)) return; m.classList.remove("o2-show"); if(a==="race") root.querySelector("#o2Race").click(); if(a==="hatch") setTimeout(showHatch,60); if(a==="adopt") adopt(b.getAttribute("data-c")); if(a==="collectall") collectEverything(); if(a==="loadcode") loadCode(); }); } m.classList.remove("o2-wide"); m.innerHTML='<div class="o2-mbox">'+html+'</div>'; m.classList.add("o2-show"); return m; }
   function nextGoal(){ if(!S.people.length) return {label:"First survivor", cost:COST.recruit}; if(!S.drills.length) return {label:"First pickaxe", cost:COST.pick}; if(!S.drills.some(function(d){return d.kind!=="pick";})) return {label:"First drill", cost:COST.drill}; if(!(S.rigs||[]).length) return {label:"First mining rig", cost:COST.rig}; return {label:"Next survivor", cost:COST.recruit}; }
   function showBriefing(){
     S.seenBrief=true; save();
