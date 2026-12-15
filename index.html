@@ -36470,6 +36470,36 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
 #saOp2 .workerIntro h2{font-size:22px}
 }
 
+#saOp2 .valleyTabs{gap:5px;margin:0 0 18px;border:0;padding:0}
+#saOp2 .valleyTabs button{display:flex;align-items:center;justify-content:center;gap:6px;flex:0 1 auto;background:#17252e;border:1px solid #45565e;border-radius:24px;min-height:40px;padding:5px 12px 5px 6px}
+#saOp2 .valleyTabs button[aria-pressed=true]{color:#ffe0a7;background:#352f24;border-color:#dcb16a}
+#saOp2 .valleyTabs i,#saOp2 .pairLine i{display:block;width:28px;height:28px;border-radius:50%;background:center 15%/cover}
+#saOp2 .valleyTabs button[data-miner=hireSquad]{margin-left:auto;padding:6px 9px;background:none;color:#f4cb85;border-color:transparent}
+#saOp2 .minerSheet{color:#e6e9df}
+#saOp2 .workerIntro{gap:14px}
+#saOp2 .workerIntro i{width:57px;height:64px;border:1px solid #788079;border-radius:7px}
+#saOp2 .workerIntro h2{font:700 25px/1.1 Georgia,serif;margin:0 0 4px}
+#saOp2 .routePlan{margin:16px 0 10px;padding:15px 16px;background:#203139;border-radius:8px 8px 0 0;border-left:3px solid #efc37d;margin-bottom:0}
+#saOp2 .routePlan small,#saOp2 .fieldReport h4{display:block;text-transform:uppercase;font:700 11px/1.5 system-ui;letter-spacing:.12em;color:#a8bec5;margin:0 0 4px}
+#saOp2 .routePlan strong{font:650 21px/1.3 system-ui;color:#fff1d7}
+#saOp2 .minerSheet #dropNote:empty{display:none}
+#saOp2 .routePlan + #dropNote:empty + .crewControls{background:#203139;padding:0 14px 14px;border-left:3px solid #efc37d;border-radius:0 0 8px 8px}
+#saOp2 .crewControls .strongAct,#saOp2 .crewControls .waiting{flex:1}
+#saOp2 .crewControls .waiting:disabled{cursor:default;background:#263e41;border:1px solid #557372;color:#afe1ce;opacity:1;font-variant-numeric:tabular-nums}
+#saOp2 .crewControls [data-miner=undo],#saOp2 .pairLine button{background:transparent;border:1px solid #52656a;color:#d1dcdb}
+#saOp2 .pairLine{display:flex;align-items:center;gap:9px;margin:12px 0 14px;font-size:14px;color:#cbd8d8}
+#saOp2 .pairLine button{margin-left:auto;min-height:38px;padding:6px 10px}
+#saOp2 .fieldReport,#saOp2 .fieldTools{border-top:1px solid #40535b;font:14px/1.45 system-ui;color:#c7d3d1}
+#saOp2 .fieldReport summary,#saOp2 .fieldTools summary{padding:14px 0;cursor:pointer;font:600 14px/1.4 system-ui;color:#bfd0d3}
+#saOp2 .fieldReport .crewIntel{border:0;margin:0;padding:0 0 12px}
+#saOp2 .fieldReport .oreReport{font:14px/1.4 system-ui;color:#cbd7da;padding:6px 0;border:none}
+#saOp2 .fieldReport .standings{padding:0}
+#saOp2 .valleyTabs button:hover,#saOp2 .pairLine button:hover{border-color:#eecc8b}
+#saOp2 .soloCrew{align-items:center;margin:0 0 12px}
+#saOp2 .soloCrew button[aria-pressed=true]{padding:0;border:0;background:none;text-align:left}
+#saOp2 .soloCrew .workerIntro i{width:55px;height:62px;border-radius:7px}
+#saOp2 .soloCrew .workerIntro h2{font:700 24px Georgia,serif}
+
 </style>
 <script>
 (function(){
@@ -38656,11 +38686,16 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     resolveRound(i,false,u);
   }
   function squadStrip(s,p){
-    const units=escortUnits(s),chosen=activeUnit(s);
-    return '<div class="squadStrip">'+units.map(u=>{
-      const w=buddy(u);
-      return '<button data-miner="unit" data-uid="'+unitKey(u)+'" aria-pressed="'+(p?w===p:u===chosen)+'">'+squadTitle(u)+'<small>'+(w?first(w):u.pos===s.sides[0].id?'HOME':coords(u.pos))+'</small></button>';
-    }).join('')+(units.length<3?crewButton('hireSquad','+ Hire'):'')+'</div>';
+    const me=s.sides[0],units=escortUnits(s),chosen=activeUnit(s);
+    const tab=(u,w)=>{
+      const label=w?first(w):squadTitle(u);
+      const attrs=w?'data-miner="focus" data-person="'+w.id+'"':'data-miner="unit"';
+      const selected=w?w===p:!p&&u===chosen;
+      return '<button '+attrs+(u?' data-uid="'+unitKey(u)+'"':'')+' aria-pressed="'+selected+'"><i style="background-image:'+(w?faceUrl(w):'url('+unitPhoto(me.id)+')')+'"></i>'+label+'</button>';
+    };
+    return '<nav class="valleyTabs" aria-label="Select a unit">'+engineers(s).map(w=>tab(escortFor(s,w),w)).join('')+
+      units.filter(u=>!buddy(u)).map(u=>tab(u,null)).join('')+
+      (units.length<3?crewButton('hireSquad','+ Hire'):'')+'</nav>';
   }
   function chooseUnit(s,u){
     pickMilitia(unitKey(u));
@@ -38972,29 +39007,31 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     if(!visible.length)return 'Explore the valley to find a mine.';
     return 'Drag '+first(p)+' to a mine such as '+coords(visible[0])+'. '+(escortFor(s,p)?squadTitle(escortFor(s,p))+' follows automatically.':'Drag militia onto '+first(p)+' for an escort.');
   }
-  function currentReport(s){
-    return (s.mission.workerEvents||[]).filter(msg=>!msg.includes('started digging at')&&!msg.includes(' worker collected ')).sort((a,b)=>Number(b.includes('retreated'))-Number(a.includes('retreated'))).slice(0,2).map(msg=>'<div class="oreReport">'+String(msg).replaceAll('&','&amp;').replaceAll('<','&lt;')+'</div>').join('');
-  }
   function workerPanel(s){
     if(!s.mission.powered||needFlight(s))return;
     const me=s.sides[0],readyNow=roundReady(s),p=crewFocus(s),crew=engineers(s),order=crewOrder(s);
-    const tabs=squadStrip(s,p)+(crew.length?'<nav class="valleyTabs" aria-label="Give orders to">'+
-      '<button data-miner="squad" aria-pressed="'+(!p)+'">Militia</button>'+
-      crew.map(v=>'<button data-miner="focus" data-person="'+v.id+'" aria-pressed="'+(p===v)+'">'+first(v)+(v.ore?' · '+v.ore:v.job?.id==='dig'?' · <span data-minerpct="'+v.id+'">'+Math.floor(workProgress(v.job))+'%</span>':'')+'</button>').join('')+'</nav>':'');
+    const tabs=squadStrip(s,p);
     const rivalRows=s.sides.slice(1).filter(t=>minerVisible(s,t,t.worker)).map(t=>{
       const w=t.worker;
       return '<div class="minerIntel" style="--team:'+army(t.id).color+'"><b>'+army(t.id).name+'</b><span>'+coords(w.pos)+' · '+(w.job?'<span data-rivalpct="'+t.id+'">'+Math.floor(workProgress(w.job))+'%</span> mined':w.ore?'Hauling '+oreText(w.ore):w.pos===t.id?'Home':'Exploring')+'</span></div>';
     });
-    const intel=rivalRows.length?'<div class="crewIntel"><h4>Rival miners in sight</h4>'+rivalRows.join('')+'</div>':'';
-    const summary=currentReport(s),notice=order?'<div class="orderNote">'+first(order.p)+' → '+coords(order.to)+' · '+(escortFor(s,order.p)?'Escort follows':me.pos===order.to?'Militia in position':'Move militia too or send alone.').replace('him',first(order.p))+'</div>':'';
+    const intel=rivalRows.length?'<div class="crewIntel"><h4>Miners in sight</h4>'+rivalRows.join('')+'</div>':'';
+    const logRows=(s.mission.events||[]).map(msg=>'<div class="oreReport">'+String(msg).replaceAll('&','&amp;').replaceAll('<','&lt;')+'</div>').join('');
+    const report='<details class="fieldReport"><summary>Valley report</summary>'+intel+
+      (logRows?'<h4>Last turn</h4>'+logRows:'')+rollSummary(s,true)+'</details>';
     if(!p){
-      const cue=order?notice+crewButton('focus','Review move',order.p.id):crew.filter(v=>v.pos!==me.id||v.job).map(v=>'<button class="minerAlert" data-miner="focus" data-person="'+v.id+'">'+first(v)+' · '+workerThreat(s,v)+(v.ore?' · '+oreText(v.ore):'')+'</button>').join('');
-      sideEl.insertAdjacentHTML('afterbegin',tabs+cue+summary);
-      sideEl.insertAdjacentHTML('beforeend',intel);
+      const cue=order?crewButton('focus','Review '+first(order.p)+' → '+coords(order.to),order.p.id):'';
+      sideEl.querySelectorAll('.patrolLog,.rollSheet').forEach(n=>n.remove());
+      if(!readyNow&&s.mission.ack){
+        const note=sideEl.querySelector('#dropNote');
+        if(note)note.textContent='Plan your next move by dragging a miner.';
+      }
+      sideEl.insertAdjacentHTML('afterbegin',tabs+cue);
+      sideEl.insertAdjacentHTML('beforeend',report);
       return;
     }
     const name=first(p),pos=coords(p.pos),protectedHere=p.pos===me.id||escortUnits(s).some(u=>u.pos===p.pos),linked=escortFor(s,p),available=freeHere(s,p);
-    let controls='',info='',shift='',line='';
+    let controls='',info='',shift='',line='',pair='';
     if(p.job){
       shift=workCard(p);
       if(p.job.id==='dig'&&!ready(p)){
@@ -39004,12 +39041,14 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       }
     }else if(order?.p===p){
       const goal=order.to,known=me.air.seen.includes(goal);
-      info='<div class="orderNote">'+name+' → '+coords(goal)+' · '+(!known?'Fog':goal===me.id?'Home':workerMine(s,goal)?'Mine':unsure(s,me,goal)?'Uncertain ground':knownHazard(s,me,goal)||'Move')+'</div>';
-      if(readyNow)controls=crewButton('send','Send '+name+(linked?' + escort':''),p.id,true)+(linked?'':crewButton('squad','Move militia too'));
-      controls+=crewButton('undo','Cancel move');
-      line=readyNow?'Send now to leave the militia in place, or drag the militia to submit both moves.':'Move planned. Nothing moves until you submit a turn.';
-      if(known&&(knownHazard(s,me,goal)==='Bandits'||s.sides.slice(1).some(t=>t.pos===goal&&airVisible(s,me,t))))line='Enemy on this square. Without militia cover, '+name+' will retreat if the enemy stays.';
-      else if(known&&s.sides.slice(1).some(t=>t.worker?.pos===goal&&minerVisible(s,t,t.worker)))line='A rival is working here. If they stay, send the militia to contest the square.';
+      const place=!known?'Fog':goal===me.id?'Home':workerMine(s,goal)?'Mine':unsure(s,me,goal)?'Uncertain ground':knownHazard(s,me,goal)||'Valley';
+      info='<div class="routePlan"><small>Planned move</small><strong>'+pos+' → '+coords(goal)+' · '+place+'</strong></div>';
+      controls=readyNow?crewButton('send','Move to '+coords(goal),p.id,true):
+        '<button class="crewAct waiting" disabled>Ready in <b data-time>'+roundTime(s)+'</b></button>';
+      controls+=crewButton('undo','Cancel');
+      if(known&&(knownHazard(s,me,goal)==='Bandits'||s.sides.slice(1).some(t=>t.pos===goal&&airVisible(s,me,t))))
+        line=linked?'Enemy ahead. Lose the roll and both return home.':'Enemy ahead. Send an escort or risk losing your pack.';
+      else if(known&&s.sides.slice(1).some(t=>t.worker?.pos===goal&&minerVisible(s,t,t.worker)))line='A rival miner is here.';
     }else if(!p.ore&&workerMine(s,p.pos)){
       const why=workerMineReason(p);
       controls=why?crewButton('shop','Mags’ shop'):crewButton('dig','Start mining',p.id,true);
@@ -39019,23 +39058,25 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       if(!p.ore&&!drillFor())controls+=crewButton('shop','Buy a pickaxe');
     }
     if(!p.job&&p.pos===me.id&&!p.ore&&!order)controls+=crewButton('homeJobs','Home jobs',p.id);
-    if(linked){
-      controls+=crewButton('detach','Detach '+squadTitle(linked),p.id);
-      if(order?.p===p)line=squadTitle(linked)+' follows '+name+'. If they lose a fight, both return home.';
-    }else if(available&&workerIsExposed(p))controls+=crewButton('attach','Attach '+squadTitle(available),p.id);
+    if(linked)pair='<div class="pairLine"><i style="background-image:url('+unitPhoto(me.id)+')"></i><span>'+squadTitle(linked)+' escort</span>'+crewButton('detach','Detach',p.id)+'</div>';
+    else if(available&&workerIsExposed(p))pair='<div class="pairLine"><span>'+squadTitle(available)+' available</span>'+crewButton('attach','Attach escort',p.id)+'</div>';
     if(!linked&&!buddy(me)&&!available&&p.pos!==me.pos&&p.pos!==me.id&&readyNow&&!groundLegal(s,me,p.pos)&&!order){
       controls+=crewButton('cover','Send militia to cover',p.id);
     }
-    const safety=linked?squadTitle(linked)+' guards '+name+' while mining and follows all the way home.':protectedHere?'Your militia defends this square if it stays here.':'If challenged alone, '+name+' retreats alive but drops the pack.';
-    const atHome=p.pos===me.id;
     const chase=chaseInfo(s);
-    const wait=readyNow?'':'<div class="workWait">Next turn in <b data-time>'+roundTime(s)+'</b> · Safe while away</div>';
-    sideEl.innerHTML=tabs+'<section class="minerSheet" style="--team:'+army(me.id).color+'">'+
-      '<div class="workerStatus">'+pos+' · '+workerThreat(s,p)+'</div>'+
-      (shift||'<div class="workerIntro"><i style="background-image:'+faceUrl(p)+'"></i><div><h2>'+p.name+'</h2><span>Pack: '+oreText(p.ore||0)+' · Bank: '+S.ingots+'</span></div></div>')+
-      info+'<p id="dropNote" aria-live="polite">'+line+'</p><div class="crewControls">'+controls+'</div>'+
-      (chase?'<div class="chaseMessage">'+chase.text+'</div>':'')+wait+
-      (!atHome?'<p class="crewSafety">'+safety+'</p>':'')+summary+duelReplay(s)+'</section>'+intel;
+    const wait=readyNow||order?.p===p?'':'<div class="workWait">Next move in <b data-time>'+roundTime(s)+'</b></div>';
+    const pack=p.ore?oreText(p.ore)+' in pack':'';
+    const status=[order?.p===p?'':pos,pack,linked?'':workerThreat(s,p)].filter(Boolean).join(' · ');
+    const single=!!linked&&crew.length===1&&escortUnits(s).length===1&&!shift;
+    const intro='<div class="workerIntro"><i style="background-image:'+faceUrl(p)+'"></i><div><h2>'+p.name+'</h2>'+(status?'<span>'+status+'</span>':'')+'</div></div>';
+    const head=single?'<nav class="valleyTabs soloCrew"><button data-miner="focus" data-person="'+p.id+'" data-uid="m1" aria-pressed="true">'+intro+'</button>'+crewButton('hireSquad','+ Hire')+'</nav>':tabs;
+    const patrol=sideEl.querySelector('.missionBrief');
+    const tools=patrol?[...patrol.querySelectorAll('button[data-a]')].filter(b=>b.dataset.a!=='hint').map(b=>b.outerHTML).join(''):'';
+    sideEl.innerHTML=head+'<section class="minerSheet" style="--team:'+army(me.id).color+'">'+
+      (single?'':shift||intro)+info+'<p id="dropNote" aria-live="polite">'+line+'</p>'+
+      (chase?'<div class="chaseMessage">'+chase.text+'</div>':'')+
+      '<div class="crewControls">'+controls+'</div>'+wait+pair+'</section>'+
+      (tools?'<details class="fieldTools"><summary>Patrol orders</summary><div class="patrolBtns">'+tools+'</div></details>':'')+report;
   }
   function crewClick(e){
     const b=e.target.closest('[data-miner]');if(!front||!b)return;
@@ -39920,12 +39961,12 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     return '<div class="vdBox" aria-hidden="true"><div class="vdCube">'+sides.map(face).join('')+'</div></div>';
   }
   // The order is already saved. Replaying this animation never rolls again.
-  function openTrap(s,replay=false){
+  function openTrap(s){
     if(!front||document.getElementById('valleyDuel'))return false;
     const t=s.sides[0],r=s.mission.trapRolls?.find(q=>q.id===t.id);
     if(!r||!airSquare(r.sq)||!Number.isInteger(r.die)||r.die<1||r.die>6)return false;
     const arena=document.createElement('dialog'),team=army(t.id),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const clash=!replay&&visibleClashes(s).some(q=>q.rounds[0].some(p=>p.id===t.id));
+    const clash=visibleClashes(s).some(q=>q.rounds[0].some(p=>p.id===t.id));
     arena.id='valleyDuel';arena.className='trapDuel';arena.setAttribute('aria-labelledby','vdTitle');
     arena.style.setProperty('--team',team.color);
     arena.style.setProperty('--portrait',r.workerName?faceUrl(S.people.find(p=>p.name===r.workerName)):'url('+unitPhoto(t.id)+')');
@@ -39934,7 +39975,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       if(closed)return;
       closed=true;clearTimeout(timer);arena.close();arena.remove();
       if(clash&&openDuel(s))return;
-      (sideEl.querySelector('[data-a="nextPatrol"],[data-a="replayTrap"]')||boardEl.querySelector('#yourUnit'))?.focus({preventScroll:true});
+      (sideEl.querySelector('[data-a="nextPatrol"]')||boardEl.querySelector('#yourUnit'))?.focus({preventScroll:true});
     };
     const btn=(a,label)=>'<button type="button" data-duel="'+a+'">'+label+'</button>';
     function show(){
@@ -39944,9 +39985,9 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       const note=done?(r.pass?'The route is open to everyone. No noise.':r.otherCleared?'Another squad cleared it. Your noise can still draw hunters.':'The trap is still there. The noise can draw hunters.'):'Pass to take the square quietly. Fail and you stop short, making noise.';
       arena.dataset.state=state;
       const score=done?(r.bonus?r.die+' + 1 scout = '+total:'You rolled '+r.die):r.bonus?'Scout +1':'One die';
-      arena.innerHTML='<header class="vdHead"><span>'+(replay?'Replay':'Turn '+s.round)+'</span><h2 id="vdTitle">Trap at '+coords(r.sq)+'</h2>'+(done?'<span></span>':btn('skip','Skip to result'))+'</header>'+
+      arena.innerHTML='<header class="vdHead"><span>'+('Turn '+s.round)+'</span><h2 id="vdTitle">Trap at '+coords(r.sq)+'</h2>'+(done?'<span></span>':btn('skip','Skip to result'))+'</header>'+
         '<div class="trapScene"><div class="trapFace"><strong>'+(r.workerName||r.unitName||team.name)+'</strong></div><div class="trapThrow">'+duelDie(done||rolling?r.die:1)+'<b>'+score+'</b></div></div>'+
-        '<footer class="vdFoot"><div aria-live="polite"><strong>'+headline+'</strong><span>'+note+'</span></div>'+btn(done?'done':rolling?'finish':'roll',done?(clash?'Next clash':'Back to map'):rolling?'Show result':replay?'Replay roll':'Roll die')+'</footer>';
+        '<footer class="vdFoot"><div aria-live="polite"><strong>'+headline+'</strong><span>'+note+'</span></div>'+btn(done?'done':rolling?'finish':'roll',done?(clash?'Next clash':'Back to map'):rolling?'Show result':'Roll die')+'</footer>';
       arena.querySelector('.vdFoot button').focus({preventScroll:true});
     }
     function land(){
@@ -39968,16 +40009,10 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     return true;
   }
 
-  function duelReplay(s){
-    const trap=s.mission.trapRolls?.find(q=>q.id===s.sides[0].id);
-    const link=trap?'<button type="button" class="hintLink" data-a="replayTrap">Replay trap roll at '+coords(trap.sq)+'</button> ':'';
-
-    return link+visibleClashes(s).map((b,i)=>'<button type="button" class="hintLink" data-a="replayDuel" data-battle="'+i+'">Replay clash at '+coords(b.sq)+'</button>').join(' ');
-  }
-  function openDuel(s,index=-1){
+  function openDuel(s){
     if(!front||document.getElementById('valleyDuel'))return false;
-    const me=s.sides[0],list=visibleClashes(s),replay=index>=0;
-    const b=replay?list[index]:list.find(q=>q.rounds[0].some(r=>r.id===me.id));
+    const me=s.sides[0],list=visibleClashes(s);
+    const b=list.find(q=>q.rounds[0].some(r=>r.id===me.id));
     if(!b)return false;
     const arena=document.createElement('dialog'),self=b.rounds[0].some(r=>r.id===me.id);
     const name=id=>id==='bandit'?'Bandits':army(id).name;
@@ -39988,7 +40023,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     const control=(action,label)=>'<button type="button" data-duel="'+action+'">'+label+'</button>';
     const close=()=>{
       if(finished)return;finished=true;clearTimeout(timer);arena.close();arena.remove();
-      if(front)(sideEl.querySelector('[data-a="nextPatrol"],[data-a="powerHome"],[data-a="replayDuel"]')||boardEl.querySelector('#yourUnit'))?.focus({preventScroll:true});
+      if(front)(sideEl.querySelector('[data-a="nextPatrol"],[data-a="powerHome"]')||boardEl.querySelector('#yourUnit'))?.focus({preventScroll:true});
     };
     function show(){
       const scores=b.rounds[round].slice().sort((a,c)=>Number(c.id===me.id)-Number(a.id===me.id));
@@ -40010,7 +40045,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
         }
       }
       let action=landed?(final?'done':'next'):rolling?'finish':'roll';
-      let text=landed?(final?'Back to map':'Roll tiebreak'):rolling?'Show roll':replay?'Replay roll':'Roll dice';
+      let text=landed?(final?'Back to map':'Roll tiebreak'):rolling?'Show roll':'Roll dice';
       const fighter=(r,k)=>{
         let player=r.id===me.id,high=landed&&r.total===max;
         const tone=r.id==='bandit'?'#f89577':army(r.id).color;
@@ -40022,7 +40057,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       };
       arena.dataset.state=state;arena.dataset.count=scores.length;
       arena.className=(many?'vdMany ':'')+(scores.length>4?'vdCrowd ':'')+(landed&&final?'vdResult':'');
-      arena.innerHTML='<header class="vdHead"><span>'+(replay?'Replay':'Turn '+s.round)+(round?' · '+coords(b.sq):'')+'</span><h2 id="vdTitle">'+title+'</h2>'+
+      arena.innerHTML='<header class="vdHead"><span>'+('Turn '+s.round)+(round?' · '+coords(b.sq):'')+'</span><h2 id="vdTitle">'+title+'</h2>'+
         (landed&&final?'<span></span>':control('skip','Skip to result'))+'</header>'+
         '<div class="vdStage">'+scores.map(fighter).join('')+(many?'':'<div class="vdVersus">VS</div>')+'</div>'+
         '<footer class="vdFoot"><div aria-live="polite"><strong>'+head+'</strong><span>'+body+'</span></div>'+control(action,text)+'</footer>';
@@ -40049,7 +40084,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     arena.addEventListener('keydown',e=>{e.stopPropagation();if(e.repeat&&(e.key==='Enter'||e.key===' '))e.preventDefault()});
     document.body.appendChild(arena);show();arena.showModal();
     arena.querySelector('.vdFoot button').focus({preventScroll:true});
-    if(!replay)sfx('clash');return true;
+    sfx('clash');return true;
   }
 
   function rollSummary(s,ready){
@@ -40374,7 +40409,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     const buttons=actions?'<div class="patrolBtns">'+actions+'</div>':'';
     out='<section class="moveInfo missionBrief" style="--team:'+army(me.id).color+'"><header><img src="'+face+'" alt=""><div><strong>'+name+'</strong>'+(badge?'<span>'+badge+'</span>':'')+'</div></header>'+(!m.powered?raceTrack(s):'')+
        '<h2>'+(h===name?'Turn report':h)+'</h2><p id="dropNote" aria-live="polite">'+note+'</p>'+
-       (urgent?'<div class="chaseMessage">'+alert+'</div>':'')+buttons+duelReplay(s)+rollSummary(s,ready)+cargoReadout(s)+controls+(extra?'<div class="missionTip">'+extra+'</div>':'')+info+events+'</section>';
+       (urgent?'<div class="chaseMessage">'+alert+'</div>':'')+buttons+rollSummary(s,ready)+cargoReadout(s)+controls+(extra?'<div class="missionTip">'+extra+'</div>':'')+info+events+'</section>';
     sideEl.innerHTML=out;lastTick=tickState();
   }
   function powerRoom(room,s){
@@ -40604,6 +40639,8 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     return groundLegal(s,t,i);
   }
   function fieldMessage(msg){
+    // A shorter hint can shrink the scroll range and slide the board under a finger.
+    if((crewDrag||heldPiece)&&matchMedia('(max-width: 900px)').matches)return;
     let d=root.querySelector('#dropNote');if(d)d.textContent=msg;
   }
   function pointToIndex(x,y){
@@ -40767,10 +40804,11 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     }
     fieldMarkers(s);salvagePins(s);scoutMarks(s);callPin(s);
     boardEl.querySelector('#yourUnit').style.visibility='';
+    if(!crewFocus(s)&&s.mission.powered&&!needFlight(s)&&buddy(activeUnit(s)))crewChoice=activeUnit(s).workerId;
     patrolPanel(s);paintMiners(s);showSquads(s);workerPanel(s);
     if(s.mission.powered&&s.mission.ack) {
       const rows=s.sides.slice().sort((x,y)=>y.score-x.score).map(t=>'<div class="standing"><span style="color:'+army(t.id).color+'">'+army(t.id).name+(t===me?' · You':'')+'</span><b>'+t.score+' pts · '+(t===me?s.camp.scrap:t.scrap)+' scrap · '+(t===me?S.ingots:t.worker?.banked||0)+' ingots</b></div>').join('');
-      sideEl.insertAdjacentHTML('beforeend','<details class="standings"><summary>Faction standings</summary>'+rows+'</details>');
+      (sideEl.querySelector('.fieldReport')||sideEl).insertAdjacentHTML('beforeend','<details class="standings"><summary>Faction standings</summary>'+rows+'</details>');
     }
   }
   function leaveFront(){
@@ -41195,8 +41233,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
   function onSide(e){
     var b=e.target.closest("[data-a]"); if(!b||b.disabled) return;
     var a=b.getAttribute("data-a"), id=+b.getAttribute("data-id")||0;
-    if(front&&a==='replayTrap'){openTrap(S.season,true);return}
-    if(front&&a==='replayDuel'){openDuel(S.season,Number(b.dataset.battle));return}
+
     if(front&&patrolAction(a))return;
     if(a==='front'){openFront();return;}
     if(a==='crewMap'){const p=engineers(S.season)[0];if(p)openMiner(p);else openFront();return;}
