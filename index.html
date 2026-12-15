@@ -36948,7 +36948,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     let s=S.season,me=s.sides[0],pilot=s.intro==='pilot',rivals=s.sides.slice(1).map(t=>army(t.id).name);
     let title=pilot?(airRelief()?'Your duty pilot':'Yara Sato'):bases[me.id][0];
     let image=pilot?airFace():unitPhoto(me.id);
-    let copy=pilot?(airRelief()?'“I fly the drone from here. You tell me where to look.”':'“I flew news drones before the Collapse. Give me a bed and a hot meal and I’ll show you what’s out there.”'):'“'+bases[me.id][2]+'”';
+    let copy=pilot?(airRelief()?'“I fly the drone from here. You tell me where to look.”':'“I flew news drones before the Collapse. I’ve got two left. Point me at the fog and I’ll show you what’s out there.”'):'“'+bases[me.id][2]+'”';
     let task=pilot?airName()+' stays at the outpost. Move up to two squares per turn, just like your rivals. Diagonals count as one. You have two single-use drones. Save them for ground you don’t want to cross blind.':'Search south for the hidden scrapyard. The first squad to end a turn there earns 50 credits. The first to bring the parts home earns 100 credits and an ingot.';
     room.innerHTML='<section class="campHero threshold briefing"><div><div class="speaker"'+(pilot?'':' style="--team:'+army(me.id).color+'"')+'><img src="'+image+'" alt=""><div><h1>'+title+'</h1><span>'+(pilot?'Drone pilot · Based at the outpost':army(me.id).name+' · Your squad')+'</span></div></div><p>'+copy+'</p><p>'+task+'</p>'+
      (!pilot?'<details><summary>Who are my rivals?</summary><p>'+rivals.join(', ')+'. These rival factions move when you do, never while you’re away.</p></details>':'')+
