@@ -36521,6 +36521,36 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
 .rushSlip summary i i{background:#9ddfc3}
 .rushSlip p{font:14px/1.4 system-ui;margin:8px 0 0;color:#dce6e1}
 .rushDone{border-left:3px solid #dfbd78;color:#ffe1a3}
+body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
+#valleyDuel.prizeWin .vdStage{height:clamp(285px,45dvh,430px)}
+#valleyDuel.prizeWin .vdFoot{display:grid;grid-template-columns:1fr auto;min-height:0;padding:17px 24px 22px;gap:14px}
+#valleyDuel.prizeWin .vdFoot>button{background:none;color:#d1d9d9;border:0;min-width:0;min-height:40px;font:600 14px system-ui;padding:6px}
+#valleyDuel .prizeButtons,#saOp2 .prizeButtons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-column:1/-1;gap:10px}
+#valleyDuel .prizeButtons button,#saOp2 .prizeButtons button{background:#22363b;border:1px solid #658387;border-radius:7px;color:#ffe4ad;padding:14px 16px;min-width:0;text-align:left;cursor:pointer;white-space:normal}
+#valleyDuel .prizeButtons button:enabled:is(:hover,:focus-visible),#saOp2 .prizeButtons button:enabled:is(:hover,:focus-visible){border-color:#efc883;background:#3a3426;text-decoration:none;outline:1px solid #efc883}
+#valleyDuel .prizeButtons button:disabled,#saOp2 .prizeButtons button:disabled{opacity:.52;cursor:default;text-decoration:none}
+.prizeButtons b{font:700 17px/1.3 system-ui;display:block}
+.prizeButtons small{display:block;color:#d0dedd;font:14px/1.35 system-ui;margin-top:3px}
+#saOp2 .prizeButtons{grid-template-columns:1fr;margin:16px 0}
+#saOp2 .prizeSheet{width:100%;text-align:left}
+#saOp2 .prizeSheet h2{font:700 27px/1.1 Georgia,serif;color:#ffe1ad;margin:0 0 10px;letter-spacing:0;text-transform:none}
+#saOp2 .prizeSheet p{font:16px/1.42 system-ui;color:#d0dcdd;margin:0 0 16px}
+#saOp2.front #o2Board.prizeBoard :is(.fieldUnit,.mineWorker,.crewPiece){pointer-events:none!important}
+#saOp2.front #o2Board.prizeBoard .o2-sq.prizeTarget{cursor:crosshair;pointer-events:auto;box-shadow:inset 0 0 0 2px #f9d088,inset 0 0 22px #ffc35755!important;background-color:#b7832652!important;opacity:1}
+#saOp2.front #o2Board.prizeBoard .o2-sq.prizeFrom{cursor:grab;touch-action:none;outline:2px dashed #fff2bd;outline-offset:-3px}
+#saOp2.front #o2Board.prizeBoard .o2-sq.prizeHover{outline:2px solid white;outline-offset:-3px;background:#f4c66a77!important}
+#saOp2.front #o2Board .routedPin{color:#ffdfaa;border-style:dashed}
+@media(max-width:650px){
+ #valleyDuel.prizeWin .vdStage{height:clamp(260px,40dvh,370px)}
+ #valleyDuel.prizeWin .vdFoot{padding:12px;gap:10px}
+ #valleyDuel.prizeWin .vdFoot strong{font-size:20px}
+ #valleyDuel.prizeWin .vdFoot>button{font-size:12px}
+ #valleyDuel .prizeButtons{grid-template-columns:1fr;gap:7px}
+ #valleyDuel .prizeButtons button{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 10px}
+ #valleyDuel .prizeButtons b{font-size:15px;flex-shrink:0}
+ #valleyDuel .prizeButtons small{text-align:right;font-size:13px;margin:0}
+}
+
 </style>
 <script>
 (function(){
@@ -38422,6 +38452,146 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       '<i><i style="width:'+mine*10+'%"></i></i></summary><p>'+copy+'</p>'+
       (lead?'<p>'+army(rival.id).name+' has delivered '+lead+'/10.</p>':'')+'</details>';
   }
+  // A pending reward points to the saved battle, never to a second die roll.
+  let prizeMode='',prizeDrag=null;
+  function pendingPrize(s){
+    const m=s?.mission,b=m?.battles?.[m.prizes?.[0]];
+    return b&&!b.choice&&b.winner===s.sides[0].id&&b.losers.includes('bandit')&&!b.routed?b:null;
+  }
+  function prizeTargets(s,b,t,kind){
+    const m=s.mission,seen=new Set(t.air.seen);
+    if(kind==='scout'){
+      return BOARD.map(v=>v.idx).filter(i=>distance(b.sq,i)<=2&&airArea(i).some(j=>!seen.has(j)));
+    }
+    const blocked=new Set([...s.sides,...escortUnits(s),...fieldPeople(s).map(v=>v.w)].map(q=>q.pos));
+    const open=i=>i>6&&seen.has(i)&&!blocked.has(i)&&bridgePass(s,i)&&i!==m.guard&&
+      !knownHazard(s,t,i)&&!unsure(s,t,i)&&i!==s.hunt?.base&&i!==m.yard&&i!==m.drop&&
+      !s.camp.plots.some(p=>p.sq===i)&&!s.oreDrops?.[i]&&i!==s.radio?.family&&i!==s.radio?.panels&&
+      !S.rigs.some(r=>r.sq===i)&&!S.people.some(p=>p.job?.sq===i);
+    const queue=[b.sq],steps=new Map([[b.sq,0]]);
+    for(const from of queue){
+      if(steps.get(from)>=2)continue;
+      for(const i of airArea(from)){
+        if(steps.has(i)||!alongDeck(from,i)||!open(i))continue;
+        steps.set(i,steps.get(from)+1);queue.push(i);
+      }
+    }
+    return queue.slice(1);
+  }
+  function prizeCargo(s,b,t){return t.pos===b.sq&&roomFor(s,t)>=10}
+  function givePrize(s,b,t,kind,i){
+    if(!b||b.choice||b.routed||b.winner!==t.id||!b.losers.includes('bandit'))return false;
+    if(kind==='scrap'){
+      if(!prizeCargo(s,b,t))return false;
+      haul(s,t).cargo+=10;
+    }else if(kind==='scout'||kind==='redirect'){
+      if(!prizeTargets(s,b,t,kind).includes(i))return false;
+      if(kind==='redirect'){
+        if(!deployRout(s,b,i))return false;
+      }else{
+        const before=t.air.seen.length;
+        t.air.seen=[...new Set([...t.air.seen,...airArea(i)])];
+        b.fresh=t.air.seen.length-before;
+      }
+    }else if(kind!=='pass')return false;
+    b.choice=kind;
+    if(t===s.sides[0]){
+      const msg=kind==='redirect'?'Bandits will contest '+coords(i)+' for one turn.':kind==='scout'?'Scouted '+b.fresh+' new square'+(b.fresh===1?'':'s')+'.':
+        kind==='scrap'?'Packed 10 scrap. Bring it HOME.':'You let the bandits go.';
+      s.mission.events.unshift(msg);log(msg);toast(msg);
+    }else if(kind==='redirect'&&s.sides[0].air.seen.includes(i)){
+      s.mission.events.push('Bandits redirected to '+coords(i)+' for one turn.');
+    }
+    return true;
+  }
+  function preparePrizes(s){
+    const m=s.mission,me=s.sides[0];m.prizes=[];
+    for(const [k,b] of m.battles.entries()){
+      if(b.routed||b.choice||b.winner==='bandit'||!b.losers.includes('bandit'))continue;
+      const t=s.sides.find(q=>q.id===b.winner);
+      if(!t)continue;
+      if(t===me){m.prizes.push(k);continue}
+      // Rival decisions use their own fog, not any unrevealed objectives.
+      const scout=prizeTargets(s,b,t,'scout'),places=prizeTargets(s,b,t,'redirect');
+      const fresh=i=>airArea(i).filter(j=>!t.air.seen.includes(j)).length;
+      scout.sort((a,b)=>fresh(b)-fresh(a));
+      const rivals=s.sides.filter(q=>q!==t&&airVisible(s,t,q)&&q.pos!==q.id);
+      const pressure=i=>rivals.reduce((n,q)=>n+(distance(q.pos,i)===1?(q.id===m.carrier?8:2):0),0);
+      places.sort((a,b)=>pressure(b)-pressure(a));
+      if(places.length&&pressure(places[0])&&givePrize(s,b,t,'redirect',places[0]))continue;
+      if(scout.length&&(!t.air.seen.includes(m.yard)||!prizeCargo(s,b,t))&&givePrize(s,b,t,'scout',scout[0]))continue;
+      if(prizeCargo(s,b,t)&&givePrize(s,b,t,'scrap'))continue;
+      givePrize(s,b,t,'pass');
+    }
+  }
+  function prizeButtons(s,b){
+    const me=s.sides[0];
+    const option=(key,title,desc,disabled)=>'<button type="button" data-prize="'+key+'" '+(disabled?'disabled':'')+'><b>'+title+'</b><small>'+desc+'</small></button>';
+    const route=prizeTargets(s,b,me,'redirect').length,fog=prizeTargets(s,b,me,'scout').length;
+    return '<div class="prizeButtons">'+
+      option('redirect','Redirect',route?'Block a square for one turn':'No open route',!route)+
+      option('scout','Scout',fog?'Reveal nearby fog':'No nearby fog',!fog)+
+      option('scrap','Take 10 scrap',me.pos!==b.sq?'Cart not here':roomFor(s,me)<10?'Cart full':'Carry it home',!prizeCargo(s,b,me))+'</div>';
+  }
+  function choosePrize(s,b,key,i){
+    if(!front||s!==S.season||pendingPrize(s)!==b)return;
+    if(key==='back'){prizeMode='';renderFront();return}
+    if((key==='scout'||key==='redirect')&&i==null){
+      if(!prizeTargets(s,b,s.sides[0],key).length)return;
+      prizeMode=key;resetSelection();renderFront();
+      root.querySelector('.o2-main').scrollTop=0;sideEl.scrollTop=0;return;
+    }
+    if(!givePrize(s,b,s.sides[0],key,i))return;
+    s.mission.prizes.shift();prizeMode='';resetSelection();
+    save();render();sideEl.scrollTop=0;
+  }
+  function prizePanel(s){
+    const b=pendingPrize(s);
+    boardEl.classList.toggle('prizeBoard',!!b);
+    boardEl.querySelectorAll('.prizeTarget,.prizeFrom,.prizeHover').forEach(n=>n.classList.remove('prizeTarget','prizeFrom','prizeHover'));
+    if(!b){prizeMode='';return}
+    const aiming=!!prizeMode,route=prizeMode==='redirect';
+    const title=!aiming?'Bandits defeated':route?'Redirect the bandits':'Scout nearby fog';
+    const line=!aiming?'Choose one reward for winning at '+coords(b.sq)+'.':route?
+      'Tap a highlighted square or drag from the battle. Anyone landing there next turn must fight, including you.':
+      'Tap a highlighted square to uncover a 3 × 3 area. Traps stay hidden.';
+    root.querySelector('#mapDay').textContent=title;
+    sideEl.innerHTML='<section class="prizeSheet"><h2>'+title+'</h2><p>'+line+'</p>'+
+      (aiming?'':prizeButtons(s,b))+'<button type="button" class="crewAct" data-prize="'+(aiming?'back':'pass')+'">'+(aiming?'Change reward':'Let them go')+'</button></section>';
+    boardEl.querySelectorAll('.walkHere,.guideDrop,.reach,.landing,.fogEdge').forEach(n=>n.classList.remove('walkHere','guideDrop','reach','landing','fogEdge'));
+    if(!aiming)return;
+    const cells=boardEl.querySelectorAll('.o2-sq');
+    if(route)cells[b.sq].classList.add('prizeFrom');
+    for(const i of prizeTargets(s,b,s.sides[0],prizeMode)){
+      cells[i].classList.add('prizeTarget');cells[i].tabIndex=0;
+      cells[i].setAttribute('aria-label',(route?'Redirect to ':'Scout around ')+coords(i));
+    }
+  }
+  function wirePrizes(){
+    sideEl.addEventListener('click',e=>{
+      const btn=e.target.closest('[data-prize]'),s=S.season;
+      if(btn&&!btn.disabled&&pendingPrize(s))choosePrize(s,pendingPrize(s),btn.dataset.prize);
+    });
+    boardEl.addEventListener('pointerdown',e=>{
+      if(!front||prizeMode!=='redirect'||!e.isPrimary||e.button!==0||!e.target.closest('.prizeFrom'))return;
+      e.preventDefault();prizeDrag=e.pointerId;boardEl.setPointerCapture(e.pointerId);
+    },true);
+    boardEl.addEventListener('pointermove',e=>{
+      if(!front||!prizeMode||!pendingPrize(S.season))return;
+      const i=pointToIndex(e.clientX,e.clientY),cells=boardEl.querySelectorAll('.o2-sq');
+      boardEl.querySelectorAll('.prizeHover').forEach(n=>n.classList.remove('prizeHover'));
+      if(!cells[i]?.classList.contains('prizeTarget'))return;
+      for(const j of prizeMode==='scout'?airArea(i):[i])cells[j].classList.add('prizeHover');
+    });
+    const release=e=>{
+      if(e.pointerId!==prizeDrag)return;
+      prizeDrag=null;
+      if(e.type!=='pointerup'||!front||prizeMode!=='redirect')return;
+      const i=pointToIndex(e.clientX,e.clientY);
+      if(i!=null&&pendingPrize(S.season))choosePrize(S.season,pendingPrize(S.season),'redirect',i);
+    };
+    for(const type of ['pointerup','pointercancel','lostpointercapture'])boardEl.addEventListener(type,release);
+  }
   function raceAward(s,t,won,salvage){
     const m=s.mission,r=m.race;
     const yard=r.firstYard===t.id&&r.yardTurn===s.round?50:0;
@@ -38691,7 +38861,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
   }
   function knownHazard(s,t,i){
     if(unsure(s,t,i))return '';
-    if(s.hunt?.pos===i||defendedHideout(s,i))return 'Bandits';
+    if(s.hunt?.pos===i||defendedHideout(s,i)||routedAt(s,i))return 'Bandits';
     return missionHazard(s,i);
   }
   function chaseInfo(s){
@@ -38960,7 +39130,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
   }
   function workerChoice(s,t,w,roster,time){
     const known=new Set(t.air.seen),home=t.id;
-    const threats=[...s.mission.bandits,s.hunt?.pos,
+    const threats=[...s.mission.bandits,...(s.mission.routed||[]).map(r=>r.sq),s.hunt?.pos,
       ...s.sides.filter(q=>q!==t&&q.pos!==q.id&&airVisible(s,t,q)).map(q=>q.pos)].filter(i=>known.has(i));
     const occupied=new Set(roster.filter(r=>r.t!==t&&airVisible(s,t,r.t,r.w.pos)).map(r=>r.w.pos));
     const danger=i=>i!==home&&threats.some(j=>distance(i,j)<=2);
@@ -39074,7 +39244,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       // A militia already fought here. Its surviving side alone provides
       // cover. Do not run missionBattle again or change squad rewards.
       const winner=m.battles.find(b=>b.sq===sq)?.winner;
-      const guard=winner??(defendedHideout(s,sq)||m.bandits.includes(sq)||s.hunt?.pos===sq?'bandit':
+      const guard=winner??(routedAt(s,sq)||defendedHideout(s,sq)||m.bandits.includes(sq)||s.hunt?.pos===sq?'bandit':
         escortUnits(s).some(u=>u.pos===sq)?me.id:s.sides.find(t=>t.pos===sq)?.id);
       let holder=guard??group.find(r=>r.from===sq)?.t.id;
       if(holder==null){
@@ -39510,6 +39680,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     if(!Array.isArray(m.events))m.events=[];
     if(!Array.isArray(m.moves))m.moves=[];
     if(!Array.isArray(m.battles))m.battles=[];
+    if(!Array.isArray(m.routed))m.routed=[];
   }
 
   function defendedHideout(s,i){
@@ -39561,7 +39732,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
   function huntLand(s,i){
     const m=s.mission;
     return airSquare(i)&&i>6&&i!==m.guard&&bridgePass(s,i)&&
-      !m.traps.includes(i)&&!m.bandits.includes(i);
+      !m.traps.includes(i)&&!m.bandits.includes(i)&&!routedAt(s,i);
   }
   // A radio call is not reconnaissance. Never write to a faction's fog
   // from the radio, including on instant pickup or a dropped load.
@@ -39734,9 +39905,44 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       m.events.push('A hunter is tracking '+army(t.id).name+'.');
   }
 
+  // The placement UI validates range, visibility and occupancy. Consume a
+  // real, current clash only, never a replay, duplicate or temporary reward.
+  function routedAt(s,i){
+    return !!s.mission?.routed?.some(r=>r.sq===i);
+  }
+  function deployRout(s,b,i){
+    const m=s.mission;
+    if(!b||b.routed||b.redirected||!m.battles.includes(b)||!b.losers.includes('bandit')||
+       !s.sides.some(t=>t.id===b.winner)||!airSquare(i)||routedAt(s,i))return false;
+    // A patrol already displaced to its lane must not exist twice. If the
+    // hideout fell this round its retired patrol has no place to return to.
+    const k=airSquare(b.patrolHome)?m.bandits.indexOf(b.patrolHome):-1;
+    const patrolHome=k<0?null:m.bandits.splice(k,1)[0];
+    (m.routed??=[]).push({sq:i,owner:b.winner,turn:s.round+1,patrolHome});
+    b.redirected=true;
+    return true;
+  }
+  function finishRouts(s){
+    const m=s.mission;
+    if(!m.routed?.length)return;
+    const done=m.routed.filter(r=>r.turn<=s.round);
+    m.routed=m.routed.filter(r=>r.turn>s.round);
+    const occupied=new Set([...s.sides,...escortUnits(s),...fieldPeople(s).map(q=>q.w)].map(t=>t.pos));
+    for(const r of done){
+      if(!airSquare(r.patrolHome))continue;
+      const {row,col}=BOARD[r.patrolHome],lane=patrolLanes[row];
+      if(!lane||m.bandits.some(i=>BOARD[i].row===row))continue;
+      // Prefer the original retreat point. An occupied lane can lose its
+      // patrol, but never lands on a unit or attacks after the last clash.
+      const choices=Array.from({length:lane[1]-lane[0]+1},(_,k)=>lane[0]+k)
+        .sort((a,b)=>Math.abs(a-col)-Math.abs(b-col));
+      const home=choices.map(c=>idxAt(row,c)).find(i=>!occupied.has(i)&&patrolOpen(s,i));
+      if(home!=null)m.bandits.push(home);
+    }
+  }
   function missionHazard(s,i){
     let m=s.mission;
-    return m?.traps.includes(i)?'Trap':(m?.bandits.includes(i)||s.hunt?.pos===i)?'Bandits':'';
+    return m?.traps.includes(i)?'Trap':(m?.bandits.includes(i)||s.hunt?.pos===i||routedAt(s,i))?'Bandits':'';
   }
   // Public search region, not the generated yard location. Each faction
   // favours a different approach and sweeps the remaining fog from there.
@@ -39802,7 +40008,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     }
     const visible=s.sides.filter(q=>q!==t&&airVisible(s,t,q));
     const occupied=new Set(visible.map(q=>q.pos));
-    const patrols=m.bandits.filter(i=>seen.has(i)),forecast=new Set();
+    const patrols=m.bandits.concat((m.routed||[]).map(r=>r.sq)).filter(i=>seen.has(i)),forecast=new Set();
     if(!postRace&&t.helper==='scout'){
       const next=missionBandits(s);
       m.bandits.forEach((i,k)=>{
@@ -40148,6 +40354,14 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     const base=s.hunt?.base,raid=defendedHideout(s,base)&&arrivals[base];
     // The resident defenders and a returning hunter form one bandit side.
     if(raid&&raid.some(id=>id!=='bandit')&&!raid.includes('bandit'))raid.push('bandit');
+    // Only add a defender where a faction actually arrived. Existing
+    // hunters, depot guards or other regular enemies keep their own reward.
+    const routedOnly=new Set();
+    for(const r of m.routed||[]){
+      const group=arrivals[r.sq];
+      if(!group?.length||group.includes('bandit'))continue;
+      group.push('bandit');routedOnly.add(r.sq);
+    }
     const clashes=Object.entries(arrivals);
     // A hot meal funds one battle including tiebreaks, not every squad.
     if(extras.length&&s.camp.boost)clashes.sort(([a],[b])=>Number(+b===me.pos)-Number(+a===me.pos));
@@ -40155,6 +40369,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       if(ids.length<2)continue;
       const sq=Number(key);
       const losers=missionBattle(s,sq,ids);
+      if(routedOnly.has(sq))m.battles.at(-1).routed=true;
       if(raid&&sq===base)m.battles.at(-1).hideout=true;
       if(s.hunt?.pos===sq){
         m.battles.at(-1).hunter=true;
@@ -40186,6 +40401,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
         const home=choices.map(c=>idxAt(row,c)).find(i=>!arrivals[i]&&patrolOpen(s,i));
         const k=m.bandits.indexOf(sq);
         banditMoves[k].retreat=home??null;
+        m.battles.at(-1).patrolHome=home??null;
         m.bandits[k]=home;
         delete m.directions[row];
       }
@@ -40271,6 +40487,9 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     missionClashes(s,dest,forecast);
     bridgeFinish(s);
     workerResolve(s);
+    // Resolve miners against the temporary defender first. Then restore
+    // survivors before any same-turn hideout victory retires a patrol.
+    finishRouts(s);
     settleHideout(s);
     afterEscorts(s);
     const meet=escort?.meet;
@@ -40311,7 +40530,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       const battle=m.battles.find(b=>(t!==me||!b.extraOnly)&&(b.winner===t.id||b.losers.includes(t.id)));
       result.push({id:t.id,pos:t.pos,earned,tie:false,battle:battle?.sq??null,retreated:!!battle&&battle.winner!==t.id});
     }
-    settleRound(s);radioRound(s);
+    settleRound(s);radioRound(s);preparePrizes(s);
     if(s.round>=m.guardUntil)m.guard=null;
     if(!m.events.length&&!m.winner){
       const rival=s.sides.slice(1).find((q,k)=>m.moves[k+1].path.length>1&&airVisible(s,me,q));
@@ -40468,7 +40687,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
   function openDuel(s){
     if(!front||document.getElementById('valleyDuel'))return false;
     const me=s.sides[0],list=visibleClashes(s);
-    const b=list.find(q=>q.rounds[0].some(r=>r.id===me.id));
+    const b=pendingPrize(s)||list.find(q=>q.rounds[0].some(r=>r.id===me.id));
     if(!b)return false;
     const arena=document.createElement('dialog'),self=b.rounds[0].some(r=>r.id===me.id);
     const name=id=>id==='bandit'?(b.hunter?'Hunter':'Bandits'):army(id).name;
@@ -40511,6 +40730,11 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       }
       let action=landed?(final?'done':'next'):rolling?'finish':'roll';
       let text=landed?(final?'Back to map':'Roll tiebreak'):rolling?'Show roll':'Roll dice';
+      const reward=landed&&final&&pendingPrize(s)===b;
+      if(reward){
+        text='Let them go';
+        if(!b.hideout&&!b.stolen)body='Choose one reward. No turn cost.';
+      }
       const fighter=(r,k)=>{
         let player=r.id===me.id,high=landed&&r.total===max;
         const tone=r.id==='bandit'?'#f89577':army(r.id).color;
@@ -40521,12 +40745,12 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
           (landed?(r.bonus?'<span>'+r.die+(r.meal?' + 1 meal</span>':r.panel?' + 1 panels</span>':' + 1 guard</span>'):'')+'<b>'+r.total+'</b>':r.bonus?(r.meal?'<span>Meal +1</span>':r.panel?'<span>Panels +1</span>':'<span>Guard +1</span>'):'')+'</div></div></section>';
       };
       arena.dataset.state=state;arena.dataset.count=scores.length;
-      arena.className=(many?'vdMany ':'')+(scores.length>4?'vdCrowd ':'')+(landed&&final?'vdResult':'');
+      arena.className=(many?'vdMany ':'')+(scores.length>4?'vdCrowd ':'')+(landed&&final?'vdResult':'')+(reward?' prizeWin':'');
       arena.innerHTML='<header class="vdHead"><span>'+('Turn '+s.round)+(round?' · '+coords(b.sq):'')+'</span><h2 id="vdTitle">'+title+'</h2>'+
         (landed&&final?'<span></span>':control('skip','Skip to result'))+'</header>'+
         '<div class="vdStage">'+scores.map(fighter).join('')+(many?'':'<div class="vdVersus">VS</div>')+'</div>'+
-        '<footer class="vdFoot"><div aria-live="polite"><strong>'+head+'</strong><span>'+body+'</span></div>'+control(action,text)+'</footer>';
-      arena.querySelector('.vdFoot button').focus({preventScroll:true});
+        '<footer class="vdFoot"><div aria-live="polite"><strong>'+head+'</strong><span>'+body+'</span></div>'+control(action,text)+(reward?prizeButtons(s,b):'')+'</footer>';
+      (arena.querySelector('[data-prize]:enabled')||arena.querySelector('.vdFoot button')).focus({preventScroll:true});
     }
     function land(){
       clearTimeout(timer);if(finished)return;
@@ -40538,8 +40762,16 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       timer=setTimeout(land,1050);
     }
     arena.addEventListener('click',e=>{
+      const btn=e.target.closest('[data-prize]');
+      if(btn&&!btn.disabled&&pendingPrize(s)===b&&state==='landed'){
+        close();choosePrize(s,b,btn.dataset.prize);return;
+      }
       let key=e.target.closest('[data-duel]')?.dataset.duel;
-      if(key==='done')close();
+      if(key==='done'){
+        close();
+        if(pendingPrize(s)===b)choosePrize(s,b,'pass');
+        return;
+      }
       if(key==='skip'){round=b.rounds.length-1;land()}
       if(key==='finish')land();
       if(key==='next'&&state==='landed'&&round+1<b.rounds.length){round++;roll()}
@@ -40579,6 +40811,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     if(!me.air.seen.includes(i))return 'Into the fog. Hazards unknown.';
     let rival=s.sides.slice(1).find(t=>t.pos===i&&airVisible(s,me,t));
     let projected=me.helper==='scout'&&!m.winner&&missionBandits(s).some((j,k)=>i===j&&me.air.seen.includes(m.bandits[k]));
+    if(routedAt(s,i))return 'Redirected bandits. Land here to fight.';
     if(projected||m.bandits.includes(i)||rival)return (rival?army(rival.id).name:'Bandits')+' here. Lose the roll and go home.';
     return '';
   }
@@ -40656,6 +40889,10 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     for(const i of m.bandits)if(seen.has(i)&&hazardAt(s,i)==='Bandits'){
       cells[i].classList.add('banditTile');
       patrols.set(i,pin('banditPin',i,hood+'<b>Bandits</b>'));
+    }
+    for(const r of m.routed||[])if(seen.has(r.sq)){
+      pin('banditPin routedPin',r.sq,hood+'<b>1 turn</b>');
+      note(r.sq,'Redirected bandits · Fight here this turn',true);
     }
     const h=s.hunt,b=s.bridge,chase=chaseInfo(s);
     for(const i of seen){
@@ -40762,7 +40999,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
 
 
   function patrolHelp(){
-    modal('<section class="hx hx-help"><h3>Search the southern valley</h3><p>All factions move up to two squares each turn. Diagonals count as one. Unused steps expire. You can end on fog, but cannot cross it. A safe landing reveals nearby ground. A ? might be a trap. Drones check it safely. Roll 4 or higher to take the square and clear the trap. A lower roll stops you short and can alert hunters. Scouts add 1. Bandits and rival squads roll for the square.</p><p>Cross only on bridges. Line up directly above or below a deck. West and east are open. Drag onto the broken middle bridge with 10 carried scrap to open it for everyone. Loading alerts a hunter. It moves up to two squares for three turns. Spend one drone to hold it for a move. Meeting on a step or swapping squares triggers a clash.</p><p>Wrecks give 10 scrap on arrival. Search a workshop for 20, or fight for a depot with 20 scrap and 10 credits. Rivals can beat you to all three. Unload at HOME. Tap an outpost building to use the scrap.</p><p>You have two single-use drones. Each reveals a 3 × 3 area anywhere on the map. Mags charges 500 credits to replace one.</p><p>Radio reports tell you who spotted the scrapyard or picked up the parts. Only your own scouts and drones reveal the yard. Once a convoy leaves, you hear which side of the river it is on. Intercept the carrier and win to take the parts. If bandits win, the parts drop on the road. If another team delivers first, collect the next set at the same yard.</p><footer><button data-m="close">Back</button></footer></section>');
+    modal('<section class="hx hx-help"><h3>Search the southern valley</h3><p>All factions move up to two squares each turn. Diagonals count as one. Unused steps expire. You can end on fog, but cannot cross it. A safe landing reveals nearby ground. A ? might be a trap. Drones check it safely. Roll 4 or higher to take the square and clear the trap. A lower roll stops you short and can alert hunters. Scouts add 1. Bandits and rival squads roll for the square. Defeat bandits to redirect them up to two steps for one turn, scout nearby fog or carry 10 scrap home. Redirected bandits do not give another reward.</p><p>Cross only on bridges. Line up directly above or below a deck. West and east are open. Drag onto the broken middle bridge with 10 carried scrap to open it for everyone. Loading alerts a hunter. It moves up to two squares for three turns. Spend one drone to hold it for a move. Meeting on a step or swapping squares triggers a clash.</p><p>Wrecks give 10 scrap on arrival. Search a workshop for 20, or fight for a depot with 20 scrap and 10 credits. Rivals can beat you to all three. Unload at HOME. Tap an outpost building to use the scrap.</p><p>You have two single-use drones. Each reveals a 3 × 3 area anywhere on the map. Mags charges 500 credits to replace one.</p><p>Radio reports tell you who spotted the scrapyard or picked up the parts. Only your own scouts and drones reveal the yard. Once a convoy leaves, you hear which side of the river it is on. Intercept the carrier and win to take the parts. If bandits win, the parts drop on the road. If another team delivers first, collect the next set at the same yard.</p><footer><button data-m="close">Back</button></footer></section>');
   }
   let patrolHint=false;
   function resetSelection(){tapMode=false;aim=null;patrolHint=false}
@@ -41086,7 +41323,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     boardEl.querySelectorAll('.o2-tok').forEach(t=>t.remove());
     s.intro='orders';operatorTurn(s);save();campSwitch(false);
   }
-  function roundReady(s){return !s.mission?.pause&&s.next<=now()}
+  function roundReady(s){return !pendingPrize(s)&&!s.mission?.pause&&s.next<=now()}
   function roundTime(s){if(s.mission?.pause)return "Ready";
     let sec=Math.ceil((s.next-now())/1000);
     if(sec<=0)return 'Ready';
@@ -41168,6 +41405,11 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
   }
   function aimAt(i){
     if(!front)return;
+    const win=pendingPrize(S.season);
+    if(win){
+      if(prizeMode)choosePrize(S.season,win,prizeMode,i);
+      return;
+    }
     if(tapMode&&!needFlight(S.season)&&S.season.mission.powered){orderSquad(S.season,activeUnit(S.season),i);return}
     const miner=crewFocus(S.season);
     if(miner&&!tapMode&&!needFlight(S.season)&&!miner.job){
@@ -41298,6 +41540,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     boardEl.querySelector('#yourUnit').style.visibility='';
     if(!crewFocus(s)&&s.mission.powered&&!needFlight(s)&&buddy(activeUnit(s)))crewChoice=activeUnit(s).workerId;
     patrolPanel(s);paintMiners(s);showSquads(s);workerPanel(s);
+    prizePanel(s);if(pendingPrize(s))return;
     if(s.mission.powered&&s.mission.ack) {
       const rows=s.sides.slice().sort((x,y)=>y.score-x.score).map(t=>'<div class="standing"><span style="color:'+army(t.id).color+'">'+army(t.id).name+(t===me?' · You':'')+'</span><b>'+t.score+' pts · '+(t===me?s.camp.scrap:t.scrap)+' scrap · '+(t===me?S.ingots:t.worker?.banked||0)+' ingots</b></div>').join('');
       (sideEl.querySelector('.fieldReport')||sideEl).insertAdjacentHTML('beforeend','<details class="standings"><summary>Faction standings</summary>'+rows+'</details>');
@@ -41305,7 +41548,8 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
   }
   function leaveFront(){
     if(!front)return;
-    boardEl.classList.remove('minerFocus');
+    boardEl.classList.remove('minerFocus','prizeBoard');prizeMode='';prizeDrag=null;
+    boardEl.querySelectorAll('.prizeTarget,.prizeFrom,.prizeHover').forEach(c=>c.classList.remove('prizeTarget','prizeFrom','prizeHover'));
     boardEl.querySelectorAll('.extraMilitia').forEach(n=>n.remove());
     boardEl.querySelector('#yourUnit').style.visibility='';extraDrag=null;
     crewChoice=null;crewDrag=null;crewFrame=null;
@@ -41720,7 +41964,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     sideEl.addEventListener('click',crewClick);
     boardEl.addEventListener('click',e=>{if(front)return;let token=e.target.closest('.o2-tok.working');if(token)showWork(byId(+token.dataset.pid))});
     boardEl.addEventListener('keydown',e=>{if(!front&&e.target.matches('.o2-tok.working')&&['Enter',' '].includes(e.key)){e.preventDefault();e.target.click()}});
-    wireCamp();wireUnit();patrolTouch();window.render_game_to_text=()=>JSON.stringify({screen:root.classList.contains("op2-open")?"outpost":"sprint",square:selSq==null?null:selSq+1,crew:S?.people.map(p=>[p.name,p.job?.id]),credits:S?.credits});window.saOutpost2={settleRace:checkRaceEnd,open:openOutpost, state:function(){return S;}, addCredits:function(n){ S.credits+=n; save(); render(); }, addIngots:function(n){ S.ingots+=n; save(); render(); renderShop(); }, shop:openShop};
+    wireCamp();wireUnit();patrolTouch();wirePrizes();window.render_game_to_text=()=>JSON.stringify({screen:root.classList.contains("op2-open")?"outpost":"sprint",square:selSq==null?null:selSq+1,crew:S?.people.map(p=>[p.name,p.job?.id]),credits:S?.credits});window.saOutpost2={settleRace:checkRaceEnd,open:openOutpost, state:function(){return S;}, addCredits:function(n){ S.credits+=n; save(); render(); }, addIngots:function(n){ S.ingots+=n; save(); render(); renderShop(); }, shop:openShop};
   }
   function onSide(e){
     var b=e.target.closest("[data-a]"); if(!b||b.disabled) return;
