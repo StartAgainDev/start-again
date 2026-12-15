@@ -36447,7 +36447,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
 #saOp2.inField #o2Board .crewPiece b{position:absolute;top:82%;left:50%;transform:translateX(-50%);padding:1px 3px;border-radius:2px;white-space:nowrap;letter-spacing:0;text-transform:none;font:800 clamp(8px,1.59cqw,12px)/1.12 system-ui;background:var(--team);color:#0c171c;box-shadow:0 1px 3px #0009;pointer-events:none}
 #saOp2.front #o2Board .mineWorker .escortShield{position:absolute;top:-10%;right:-12%;width:45%;min-width:11px;height:auto;pointer-events:none;filter:drop-shadow(0 1px 1px #0009)}
 #saOp2.front #o2Board .mineWorker{pointer-events:auto;cursor:grab;touch-action:none}
-#saOp2.front #o2Board.minerFocus #yourUnit,#saOp2.front #o2Board.placing .mineWorker{pointer-events:none}
+#saOp2.front #o2Board.placing .mineWorker{pointer-events:none}
 #saOp2.front #o2Board .fieldUnit.hasMiner,#saOp2.front #o2Board #yourUnit.hasMiner{width:5.4%;border-width:2px;box-shadow:0 0 0 1px #081115}
 #saOp2.front #o2Board #yourUnit.hasMiner:not(.lift):after,#saOp2.front #o2Board .hasMiner[data-code]:after{top:95%;bottom:auto;font-size:clamp(6px,1.23cqw,9px);padding:1px 2px;left:40%}
 #saOp2.inField #o2Board .crewPiece.together{width:4.65%}
@@ -36492,6 +36492,14 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
 #saOp2 .valleyTabs button:hover,#saOp2 .pairLine button:hover{border-color:#eecc8b}
 #saOp2 .dutyLine{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:#101e27;border:1px solid #42555a;border-radius:7px;color:#f0e5ce;font:14px/1.3 system-ui;padding:7px 9px;margin:0 0 9px;cursor:pointer;text-transform:none;letter-spacing:0}
 #saOp2 .dutyLine i{width:31px;height:31px;border-radius:50%;background:center 15%/cover;flex:none}
+#saOp2 .returnSlip{background:#112e2a;border-left:3px solid #91e4bd;color:#e1f5e8;padding:10px 12px;font:15px/1.4 system-ui;margin:0 0 12px}
+#saOp2 .returnSlip b{display:block;color:#a5ebc3;font:700 13px/1.5 system-ui}
+#saOp2.front .missionBrief.powerGuide header{display:none}
+#saOp2.front .missionBrief.powerGuide h2{font-size:clamp(21px,2vw,27px);margin:6px 0}
+#saOp2.front .missionBrief.powerGuide p{min-height:0;font:15px/1.42 system-ui;margin:5px 0 9px}
+#saOp2.front .missionBrief.powerGuide .missionTip{border:0;padding:0;margin:6px 0;font:14px/1.4 system-ui;color:#a4cabc}
+#saOp2.front .missionBrief.powerGuide .fogControls:empty{display:none}
+#saOp2.front .rushSlip{margin:8px 0}
 #saOp2 .dutyLine small{color:#aac6ca;font:13px/1.4 system-ui;display:block}
 #saOp2 .dutyLine strong{margin-left:auto;color:#ffdc91;font-size:13px}
 #saOp2.front #o2Board .dutyFace{width:6.3%;aspect-ratio:1;background:center 15%/cover;border:2px solid #ffe0a0;border-radius:50%;z-index:14;box-shadow:0 0 0 1px #151b20,0 2px 6px #000}
@@ -36654,6 +36662,8 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   var STARTERS=["bram","cole"];
   function isYara(p){return !!p&&(p.castId==='yara'||p.face==='s/pil_yara'||p.name==='Yara Sato')}
   function parkAir(s){
+    // Old standing orders could leave a pilot attached to an unrelated repeat.
+    for(const q of s.people)if(q.job?.escortOf&&!s.people.some(v=>v.id===q.job.escortOf&&v.job?.pilot===q.id))q.job=null;
     if(s.atHatch?.includes('yara'))s.atHatch=s.atHatch.filter(id=>id!=='yara');
     const p=s.people.find(isYara);
     if(s.memorials.some(isYara)){
@@ -36775,7 +36785,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     frugal:{name:"Frugal",       desc:"Wage is 10 lower per job"},
     scout:{name:"Pathfinder",    desc:"Jobs take 15% less time"},
     hardy:{name:"Hardy",         desc:"Lower death risk on missions"},
-    haggler:{name:"Haggler",     desc:"Every haul to market pays 10 extra"},
+    haggler:{name:"Haggler",     desc:"Scouting ruins pays 10 extra credits"},
     digger:{name:"Deep Digger",  desc:"Digs bring 1 extra ingot"}
   };
   // Bad traits: only from cheap Ashville hires. They never count toward Power.
@@ -36807,34 +36817,34 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   // Square type -> what the square does in the idle game.
   function squareInfo(i){
     var s=BOARD[i]; var n=i+1; var t=s.type;
-    if(i>=40&&i<=45){let info=crewLocation(i);return {...info,name:info.shop?info.name:'Surface mine '+(i+1),sub:'Shallow ore near the faction homes.',jobs:['dig',...info.jobs]};}
+    if(i>=40&&i<=45){let info=crewLocation(i);return {...info,name:info.shop?info.name:'Foothills '+(i+1),sub:info.shop?info.sub:'Find active mines on the valley map.',jobs:info.jobs};}
     if(n===1) return {name:"Shelter Hatch",sub:"Start. Your people sat out the collapse huddled in a basement shelter. New survivors climb out here.",jobs:["scavenge","longshift"],teaser:true};
-    if(n===37) return {name:"Capitol",sub:"Washington Wasteland's capital. Station a Veteran General here to keep Depot digs running.",jobs:["command","patrol"]};
-    if(t==='FACTION')return {name:army(i).name+' base',sub:'Protected launch point. Train or collect scrap here.',jobs:['scrap','train']};
-    if(i===23)return {name:'Scrapyard',sub:'Recover usable parts.',jobs:['scrap','salvage']};
+    if(n===37) return {name:"Capitol",sub:"Station a General here for a patrol.",jobs:["patrol"]};
+    if(t==='FACTION')return {name:army(i).name+' base',sub:'Protected launch point. Earn credits or train here.',jobs:['scrap','train','repair']};
+    if(i===23)return {name:'Scrapyard',sub:'Work for credits. To bring back building scrap, send the squad into the valley.',jobs:['scrap','salvage']};
     if(i>=35&&i<=39){let orig=crewLocation(i);return {...orig,jobs:['scrap',...orig.jobs]};}
     return crewLocation(i);
   }
   function crewLocation(i){
     var s=BOARD[i], n=i+1,t=s.type;
     if(t==="FACTION") return {name:"Faction Square",sub:"Your faction's home ground. Rest and train.",jobs:["train"]};
-    if(n>=8&&n<=12||n===15) return {name:"Depot "+n,sub:"Dig for ingots with a pickaxe or drill, or set a mining rig here.",jobs:["dig"]};
-    if(n>=16&&n<=18) return {name:"Hospital",sub:"Injured survivors recover here.",jobs:["treat"]};
+    if(n>=8&&n<=12||n===15) return {name:"Depot "+n,sub:"An automatic rig can work here. Engineers mine in the valley.",jobs:[]};
+    if(n>=16&&n<=18) return {name:"Hospital",sub:"Recover here if already present. Otherwise rest or buy a med kit.",jobs:["treat"]};
     if(n===19) return {name:"Black Site",sub:"Fort Hope. The richest ground in the gathering zone, and the most dangerous.",jobs:["blacksite"]};
     if(n===20) return {name:"Collapse Line",sub:"Where the old world ended. Nothing to do here.",jobs:[]};
-    if(t==="TECH") return {name:"Progress Square",sub:"The workbench. Engineers repair tools and rigs here. Buy new gear from Mags (sq 14).",jobs:["repair"]};
+    if(t==="TECH")return {name:"Workshop",sub:"For repairs use an engineer’s Home jobs or buy a repair kit.",jobs:[]};
     if(t==="ACQUIRING") return {name:"Mags\u2019 Exchange",sub:"The only shop on the board. Gear, upgrades, hiring and supplies. Mags is always open.",jobs:[],mags:true};
-    if(t==="TRADE") return {name:"Trade Square",sub:"Haul ingots here to sell them.",jobs:["haul"]};
+    if(t==="TRADE")return {name:"Crossroads",sub:"A route through the valley.",jobs:[]};
     if(t==="EVENT") return {name:"Ruins "+n,sub:"Search the rubble. Usually something small turns up.",jobs:["search"]};
     if(t==="DANGER") return {name:"Danger Square",sub:"Paid salvage mission. Risky.",jobs:["salvage"]};
     if(t==="XDANGER") return {name:"Extreme Danger",sub:"Big salvage mission. Very risky.",jobs:["bigsalvage"]};
     if(t==="KILLER") return {name:"Killing Ground",sub:"The deadliest mission on the ring, with the best pay.",jobs:["killzone"]};
-    if(n===42) return {name:"Ashville",sub:"A survivor town. Cheap recruits, no questions asked. 30% come with a bad habit.",jobs:["patrol"],shop:"hire",cheap:true};
-    if(n===56) return {name:"Death Valley",sub:"Storm-scoured ground with a deep seam. Dangerous.",jobs:["dig","salvage"]};
-    if(n===68) return {name:"Port",sub:"Pacific Coast's capital. Convoys pay double for ingots.",jobs:["haul"]};
-    if(n===85) return {name:"Forge",sub:"New Warsaw's capital. Repairs here are free.",jobs:["repair"],freeRepair:true};
+    if(n===42) return {name:"Ashville",sub:"A survivor town. Hire remotely without moving or meeting the local Power requirement. 30% come with a bad habit.",jobs:["patrol"],shop:"hire",cheap:true};
+    if(n===56) return {name:"Death Valley",sub:"Dangerous salvage route.",jobs:["salvage"]};
+    if(n===68) return {name:"Port",sub:"Scout the coastal ruins.",jobs:["search"]};
+    if(n===85) return {name:"Forge",sub:"Repair tools at HOME or buy repair kits from Mags.",jobs:[]};
     if(n===105) return {name:"Gate",sub:"Jericho's capital, behind The Wall. Guard it for steady pay.",jobs:["patrol","bigsalvage"]};
-    if(n===114) return {name:"Core",sub:"New Eden's capital. The richest dig on the board.",jobs:["dig","killzone"]};
+    if(n===114) return {name:"Core",sub:"New Eden's capital. A dangerous route.",jobs:["killzone"]};
     if(n===115) return {name:"Resurrection Cache",sub:"Old-world cold-sleep cradles still humming. Search for relics.",jobs:["search","bigsalvage"]};
     if(n===121) return {name:"The Centre",sub:"The finish line of every Sprint. Only the strongest can reach it.",jobs:["centre"]};
     if(t==="BANNER") return {name:"Capital",sub:"Hold it for steady pay.",jobs:["patrol"]};
@@ -36845,7 +36855,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   }
   // Jobs. hours = game hours. risk = {hurt, die} before modifiers. pay(person) returns a reward object.
   var JOBS={
-    scrap:{name:"Strip scrap",hours:1/6,roles:["engineer","general","pilot"],desc:"Safe. No tool or wage. Two loads, then 1h to refill."},
+    scrap:{name:"Scrap for credits",hours:1/6,roles:["engineer","general","pilot"],desc:"Credits only, not building scrap. No tool or wage. Two loads, then 1h to refill."},
     dig:{name:"Dig",hours:2,roles:["engineer"],needDrill:true,desc:"Pickaxe: 2 ingots. Drill: 3 ingots. More with rank and upgrades. Wears the tool."},
     longshift:{name:"Long shift",hours:8,roles:["engineer","general","pilot"],desc:"Overnight work by the hatch. 40 credits, safe. Good before bed."},
     scavenge:{name:"Scavenge by hand",hours:2,roles:["engineer","general","pilot"],desc:"No tools needed. 10 credits or an ingot. Safe."},
@@ -36860,12 +36870,12 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     killzone:{name:"Killing Ground run",hours:4,roles:["general","pilot","engineer"],risk:{hurt:.30,die:.12},desc:"100 credits and a chance of a new trait."},
     blacksite:{name:"Black Site raid",hours:6,roles:["general","pilot"],risk:{hurt:.35,die:.15},desc:"150 credits and a rare trait."},
     centre:{name:"Reach the Centre",hours:12,roles:["general","pilot","engineer"],risk:{hurt:.25,die:.10},desc:"500 credits and a place in history."},
-    command:{name:"Take command",hours:24,roles:["general"],minRank:2,desc:"While stationed, finished Depot digs start again on their own (up to 12 hours away)."}
+    command:{name:"Take command",hours:24,roles:["general"],minRank:2,desc:"Finish your existing shift at the Capitol."}
   };
   // Survival-game ladder: every civilisation starts huddled in a shelter with nothing.
   var ERAS=[
-    {name:"The Shelter",     goal:"Win Sprint races to save 100 credits, then hire your first survivor at Mags\u2019 Exchange."},
-    {name:"Scavengers",      goal:"Scavenge by hand at the Shelter Hatch, then buy a pickaxe from Mags (20)."},
+    {name:"The Shelter",     goal:"Power the generator and choose your first survivor for free."},
+    {name:"Scavengers",      goal:"Work at HOME for credits, then buy a pickaxe from Mags (20)."},
     {name:"Tool Age",        goal:"Buy a drill from Mags (50)."},
     {name:"Drill Age",       goal:"Buy a mining rig from Mags (150 + 10 ingots)."},
     {name:"Machine Age",     goal:"Work a Power 3 square (Ring 3)."},
@@ -37026,7 +37036,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     if(k==='scrap'){
       gross=i===S.richSite?30:10;
       out+=' '+scrapLeft(i)+'/2 loads.'+(i===S.richSite?' Rich load!':'');
-    }else if(k==='search'){gross=10; note=' + 1 ingot'}
+    }else if(k==='search'){gross=has(p,'haggler')?20:10; note=' + 1 ingot'}
     else if(k==='haul')gross=S.ingots*(i===67?20:10)+(has(p,'haggler')?10:0);
     else if(k==='longshift')gross=40;
     else if(k==='scavenge')note=' + 1 ingot or '+(10-wage)+' credits instead';
@@ -37195,8 +37205,9 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     if(J.minRank && rankOf(p)<J.minRank) return "Needs "+RANKS[J.minRank].name+" rank";
     if(curSq!=null && !(job==='dig'&&localEngineer(p)&&isSeam(S.season,curSq)) && powerOf(p)<ringOf(curSq)) return "Needs Power "+ringOf(curSq)+" (has "+powerOf(p)+")";
     if(J.needDrill && !drillFor()) return "No free tool (buy a pickaxe at Mags’ shop)";
-    if(job==="repair" && !mostWorn()) return "Nothing needs repair"; if(job==="repair" && !(curSq===84) && S.credits<COST.repair+wageOf(p)) return "Needs 10 credits";
-    if(job==="haul" && S.ingots<1) return "No ingots to sell";
+    if(job==="repair" && !mostWorn()) return "Nothing needs repair"; if(job==="repair" && !(curSq===84) && S.credits<COST.repair+wageOf(p)) return "Needs "+(COST.repair+wageOf(p))+" credits";
+    if(job==="haul"||job==="command")return "This order is retired. Finish existing shifts only.";
+    if(job==="repair"&&S.people.some(q=>q.job?.id==="repair"))return "A repair is already underway.";
     if(job==="scrap"&&!scrapLeft(curSq))return "Refills in "+fmt(S.scrapSites[curSq].until-now());
     var escort=J.risk&&wing(p), bill=jobWage(p,job)+(escort?wageOf(escort):0);
     if(S.credits<bill)return "Need "+bill+" for wages";
@@ -37259,12 +37270,12 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
         p.ore=(p.ore||0)+got;if(got)drainSeam(S.season,j.sq);
       }else S.ingots+=got;
       S.dug=(S.dug||0)+got; gearUse(gk);
-      if(d){ var wr=(pick?15:9)*(has(p,"steady")?.7:1)*(has(p,"clumsy")?2:1)*(1-gearStat(gk,1)); d.wear=Math.min(100, Math.round(d.wear + (early?Math.max(1,wr*fraction):wr))); if(d.wear>=100){ log("A "+toolName(d)+" broke at square "+(j.sq+1)+". Repair it at a Progress Square or buy a new one from Mags."); magsEvent("broke"); } }
+      if(d){ var wr=(pick?15:9)*(has(p,"steady")?.7:1)*(has(p,"clumsy")?2:1)*(1-gearStat(gk,1)); d.wear=Math.min(100, Math.round(d.wear + (early?Math.max(1,wr*fraction):wr))); if(d.wear>=100){ log("A "+toolName(d)+" broke at square "+(j.sq+1)+". Use Home jobs or a repair kit from Mags."); magsEvent("broke"); } }
       msg=p.name+" dug "+got+" ingots.";
       if(packed)msg=p.name+' packed '+got+' ingot'+(got===1?'':'s')+'. Return to HOME to unload.';
       if(!packed && commandActive() && p.hurtUntil<=now()){ var w=canStart(p,"dig",j.sq); if(!w && now()-j.end < H(12)) { startJob(p,"dig",j.sq); p.job.auto=true; } }
     }
-    else if(j.id==="haul"){ var price=(j.sq===67?20:10); var v=S.ingots*price+(has(p,"haggler")?10:0); S.credits+=v; S.tf.haul=1; msg=p.name+" sold "+S.ingots+" ingots at "+price+" each: "+v+" credits."; S.ingots=0; }
+    else if(j.id==="haul"){ var price=(j.sq===67?20:10); var v=S.ingots*price+(S.ingots>0&&has(p,"haggler")?10:0); S.credits+=v; S.tf.haul=1; msg=p.name+" sold "+S.ingots+" ingots at "+price+" each: "+v+" credits."; S.ingots=0; }
     else if(j.id==="train"){ msg=p.name+" finished training."; }
     else if(j.id==="longshift"){ S.credits+=40; msg=p.name+" finished a long shift: 40 credits."; }
     else if(j.id==="scrap"){var load=j.rich?30:10; S.credits+=load+(j.wage||0);msg=p.name+" stripped "+load+" credits of scrap.";jot(p,"Found usable parts in the wrecks.");}
@@ -37272,9 +37283,9 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     else if(j.id==="treat"){ p.hurtUntil=0; msg=p.name+" has recovered."; }
     else if(j.id==="repair"){ var w2=mostWorn(); if(w2){ w2.wear=0; msg=p.name+" repaired a "+(w2.kind?toolName(w2):"mining rig")+"."; } else msg=p.name+" had nothing to repair."; }
     else if(j.id==="search"){
-      S.credits+=10+(j.wage||0); S.ingots++;
+      const reward=has(p,'haggler')?20:10; S.credits+=reward+(j.wage||0); S.ingots++;
       var marked=scoutSite(p,j.sq);
-      msg=p.name+" found 10 credits and an ingot."+(marked!=null?" Rich scrap: square "+(marked+1)+" pays 30.":" All scrap sites are resting.");
+      msg=p.name+" found "+reward+" credits and an ingot."+(marked!=null?" Rich scrap: square "+(marked+1)+" pays 30.":" All scrap sites are resting.");
       if(marked!=null)toast("Rich scrap: square "+(marked+1)+" pays 30.");
     }
     else if(j.id==="patrol"){ var pv=r10(10*bonus*(1+gearStat("kit",0))); S.credits+=pv; gearUse("kit",p); msg=p.name+" collected "+pv+" credits on patrol."; }
@@ -37304,7 +37315,8 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     else if(j.id==="escort"){ if(ringOf(j.sq)>=3) p.st.deepEscort=(p.st.deepEscort||0)+1; }
     else if(J.risk && S.people.indexOf(p)>=0){ if(p.hurtUntil>now() && p.hurtUntil!==hurt0){ p.st.cleanRuns=0; speak(p,"hurt",null,true); } else { p.st.cleanRuns=(p.st.cleanRuns||0)+1; if(j.id==="killzone") p.st.killzone=(p.st.killzone||0)+1; speak(p,"mission",{x:dc},true); } }
     if(nr>rk0) speak(p,"promo",null,true);
-    if(gearGold("kit") && p.role==="general" && J.roles && j.id!=="command" && S.people.indexOf(p)>=0 && !(p.hurtUntil>now())){ p._repeat={id:j.id, sq:j.sq}; }
+    // Repeat a safe job once, never a risky dispatch, an escort or a sale.
+    if(gearGold("kit")&&p.role==="general"&&!j.auto&&["scrap","search","patrol","longshift","scavenge"].includes(j.id)&&!j.pilot&&p.hurtUntil<=now())p._repeat={id:j.id,sq:j.sq};
     log(msg);
     if(!packed&&p.age >= p.startAge + p.career) retire(p);
     else if(isYara(p)){checkWants();parkAir(S);}
@@ -37329,7 +37341,21 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   // Finished jobs wait to be collected (click and wait). Nothing new starts while you're away,
   // except repeat digs under an active Capitol command (capped at 12 hours).
   function ready(p){ return p.job && p.job.end<=now(); }
-  function collect(p){ if(ready(p)){ S.tf.collected=1; sfx("coin"); finishJob(p); if(p._repeat){ var rp=p._repeat; p._repeat=null; if(!canStart(p,rp.id,rp.sq)){ startJob(p,rp.id,rp.sq); if(p.job){ p.job.auto=true; return; } } } var esc=S.people.filter(function(x){return x.job&&x.job.escortOf===p.id;}); esc.forEach(function(e){ e.job.end=now(); finishJob(e); });  save(); render(); } }
+  function collect(p){
+    if(!p||!ready(p)||p.job.escortOf)return;
+    S.tf.collected=1;sfx("coin");
+    delete p._repeat;
+    finishJob(p);
+    for(const e of S.people.filter(q=>q.job?.escortOf===p.id)){
+      e.job.end=now();finishJob(e);
+    }
+    const rp=p._repeat;delete p._repeat;
+    if(rp&&S.people.includes(p)&&!p.job&&!canStart(p,rp.id,rp.sq)){
+      startJob(p,rp.id,rp.sq);
+      if(p.job)p.job.auto=true;
+    }
+    save();render();
+  }
   function collectAll(){ var n=0; S.people.slice().forEach(function(p){ if(ready(p)&&!p.job.escortOf){ collect(p); n++; } }); var ri=collectRigs(); if(ri) n++; if(!n) toast("Nothing ready yet."); else { save(); render(); } }
 
   // ---------------- DAILY ----------------
@@ -37384,7 +37410,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
 
   // ================= MAGS' EXCHANGE (SHOP_V1) =================
   // Steele: one shop for every player and every path, run by a deep character. Ratchet & Clank style:
-  // credits (plentiful) buy gear; ingots (scarce: sell them or spend them) buy upgrade cells.
+  // credits (plentiful) buy gear; ingots (scarce: bank them at HOME) buy upgrade cells.
   // Gear levels up with use (Mk I-V); each Mk opens 2 more cells on a 3x3 grid. Buying all 8 outer
   // cells unlocks the gold centre perk. Every credit price is a multiple of 10; every cell costs 2 ingots.
   function sround(x){ var f=Math.floor(x); return f+(Math.random()<(x-f)?1:0); }
@@ -37393,7 +37419,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     drill:{name:"Drill",         icon:"\u2699", era:2, price:COST.drill, stats:["Yield +10%","Wear -10%"], gold:"Rich seam: +1 ingot every dig", desc:"3 ingots a dig. Lasts longer."},
     rig:  {name:"Mining rig",    icon:"\u2692", era:3, price:COST.rig, ingots:COST.rigIngots, stats:["Speed +10%","Yield +10%"], gold:"Ore sorter: +1 ingot every cycle", desc:"Sits on a Depot and digs by itself, even offline. 3 ingots every 2h, stores 12h."},
     drone:{name:"Scout drone",   icon:"\u2708", era:0, price:COST.drone, stats:["Risk -5%","Cargo claw: +1 ingot on deep salvage"], gold:"Rig link: rigs work 20% faster", desc:"One valley flight. Scan any 3 × 3 area. Carry up to two drones."},
-    kit:  {name:"Command kit",   icon:"\u2605", era:2, price:40, stats:["Pay +10%","Risk -5%"], gold:"Standing orders: a General's finished job restarts itself", desc:"Radio, maps and a good coat. Makes Generals earn more and die less."}
+    kit:  {name:"Command kit",   icon:"\u2605", era:2, price:40, stats:["Pay +10%","Risk -5%"], gold:"Standing orders: a General repeats safe paid work once", desc:"Radio, maps and a good coat. Makes Generals earn more and die less."}
   };
   var GEAR_ORDER=["pick","drill","rig","drone","kit"];
   var MK=[0,10,30,60,100], MKN=["I","II","III","IV","V"], CELL_COST=2;
@@ -37410,7 +37436,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   var DEPOTS=[7,8,9,10,11,14];
   function rigCycleMs(){ var sp=gearStat("rig",0)+(gearGold("drone")&&S.drones>0?.2:0); return H(2*(1-Math.min(.6,sp))); }
   function rigReady(r){ if(r.wear>=100) return 0; return Math.min(6, Math.floor((now()-r.since)/rigCycleMs())); }
-  function collectRigs(){ var total=0; (S.rigs||[]).forEach(function(r){ var c=rigReady(r); if(!c) return; var per=3*(1+gearStat("rig",1))+(gearGold("rig")?1:0), got=0; for(var i=0;i<c;i++){ got+=sround(per); gearUse("rig"); } r.since=now(); r.wear=Math.min(100,r.wear+10*c); S.ingots+=got; total+=got; if(r.wear>=100){ log("The rig on Depot "+(r.sq+1)+" broke down. Repair it at a Progress Square."); magsEvent("broke"); } }); if(total){ log("Your rigs dug "+total+" ingots."); toast("Rigs: +"+total+" ingots"); } return total; }
+  function collectRigs(){ var total=0; (S.rigs||[]).forEach(function(r){ var c=rigReady(r); if(!c) return; var per=3*(1+gearStat("rig",1))+(gearGold("rig")?1:0), got=0; for(var i=0;i<c;i++){ got+=sround(per); gearUse("rig"); } r.since=now(); r.wear=Math.min(100,r.wear+10*c); S.ingots+=got; total+=got; if(r.wear>=100){ log("The rig on Depot "+(r.sq+1)+" broke down. Use Home jobs or a repair kit."); magsEvent("broke"); } }); if(total){ log("Your rigs dug "+total+" ingots."); toast("Rigs: +"+total+" ingots"); } return total; }
   function placeRig(){ var used=(S.rigs||[]).map(function(r){return r.sq;}); var sq=DEPOTS.filter(function(d){return used.indexOf(d)<0&&!groundStop(null,d);})[0]; if(sq==null) return null; var r={id:(S.seq++), sq:sq, wear:0, since:now()}; S.rigs.push(r); return r; }
 
   // ---- Trust with Mags ----
@@ -37434,7 +37460,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     loss:["Didn't win? Still got paid. That's more than most out there.","Second, third, whatever. You came back. Counts for something.","The Centre will still be there tomorrow. Probably.","Losing builds character. Characters buy pickaxes.","Chin up. The race doesn't care and neither do the raiders."],
     death:["I heard about {n}. I'm sorry. They paid cash, every time.","{n}. I'll put their name on the wall behind the counter. Next hire's a bit cheaper. Don't argue.","Out here we don't get funerals. We get a quiet minute. Here's yours, for {n}.","{n} was a good one. The wasteland doesn't care about good ones. I do."],
     retire:["{n} retired? Good. Somebody has to get old around here.","Tell {n} the coffee's free for life. It's terrible, but it's free.","A full career. {n} earned the quiet. Send me the next one."],
-    broke:["Broke another one? I'd ask what you're doing with them, but I'd rather sell you a new one.","Snapped it, did you? Progress square fixes it. Or I've got shiny new ones.","Tools break. People break. Only my prices don't."],
+    broke:["Broke another one? I'd ask what you're doing with them, but I'd rather sell you a new one.","Snapped it, did you? Try Home jobs for repairs. Or I've got shiny new ones.","Tools break. People break. Only my prices don't."],
     mk:["Your {n} is getting good. Bring it here, I've got cells for that.","{n} leveled up. Means more upgrades. Means more ingots. You see where I'm going.","Used that {n} hard. Good. Gear that sits on a shelf rots."],
     poor:["Credit's how the bankers took the world. Cash or walk.","Can't afford it. Race a bit more. I'll be here. I'm always here.","I don't do tabs. Last fella who had a tab is in the tab-free part of the desert now.","That's not enough credits. I can count. It's my best skill.","No money, no gear. It's not personal. It's the whole economy."],
     poorIngot:["Upgrades cost ingots, not smiles. Go dig.","No ingots. Pickaxe, Depot, swing. I believe in you.","Ingots. Shiny. Heavy. You haven't got enough of them."],
@@ -37532,7 +37558,22 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     log(message);pickMilitia(uid);save();say(message);sfx('spend');render();renderShop();
     return true;
   }
+  function starterDue(){
+    return !!S.season&&!S.adopted&&!S.people.length&&!S.memorials.length;
+  }
+  function ashvilleContact(){
+    const id=S.atHatch?.find(k=>STARTERS.includes(k)&&!S.castUsed?.includes(k));
+    return id&&S.season?.sides[0].air?.seen?.includes(41)?castById(id):null;
+  }
+  function hireIntro(){
+    if(starterDue())return '<div class="mg-item"><div class="mg-inf"><b>Your first survivor is free</b><span>'+(canOpenHatch()?'Choose Bram or Cole before paying for more crew.':'Repair the generator to invite Bram or Cole. Paid recruitment opens after your choice.')+'</span></div>'+(canOpenHatch()?'<div class="mg-pr"><button data-g="starter">Choose</button></div>':'')+'</div>';
+    const c=ashvilleContact();
+    if(!c)return S.atHatch?.length?'<div class="mg-item"><div class="mg-inf"><b>Ashville</b><span>Scout '+coords(41)+' to contact the other survivor for '+COST.ashville+' credits.</span></div></div>':'';
+    return '<div class="mg-item"><div class="mg-icon mg-face" style="background-image:'+faceUrl(c)+'"></div><div class="mg-inf"><b>'+c.name+' · '+ROLES[c.role].name+'</b><span>Ashville contact · No bad habits. Joins at HOME.</span></div><div class="mg-pr">'+COST.ashville+'<button data-g="contact" data-k="'+c.id+'" '+(S.credits<COST.ashville?'disabled':'')+'>Hire</button></div></div>';
+  }
   function hireAt(role, vet, cost, ashville, castId){
+    if(starterDue())return toast('Choose your free survivor after restoring power.');
+    if(castId&&(!S.atHatch?.includes(castId)||S.castUsed?.includes(castId)))return;
     if(castId==="yara")return;
     if(S.credits<cost) return say(line("poor"));
     spend(cost); var np=newPerson(role,vet,castId);
@@ -37576,7 +37617,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     else if(ev && ev.k==="era") shopSay=line("era");
     else if(away) shopSay=line("away");
     else shopSay=line("greet"+trustLvl());
-    if(first) shopSay="Name's Mags. This is the Exchange. Everything on this board that's for sale, I'm selling it. "+(S.credits>=COST.recruit?"You've got enough for a worker. Take an Engineer first: they're the only ones who can dig, and digging is where the money is.":"Come back with credits.");
+    if(first) shopSay="Name's Mags. This is the Exchange. Everything on this board that's for sale, I'm selling it. "+(starterDue()?"Your first recruit is free once the generator runs.":S.credits>=COST.recruit?"You've got enough for a worker. Take an Engineer first: they're the only ones who can dig, and digging is where the money is.":"Come back with credits.");
     shopTab=tab||(S.people.length?"gear":"hire"); save();
     var sh=document.getElementById("saOp2Shop"); sh.classList.add("o2-show"); renderShop();
   }
@@ -37614,8 +37655,8 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       body='<div class="mg-up"><div class="mg-ups">'+GEAR_ORDER.map(function(k){ var o=gearHas(k); return '<button class="mg-upb'+(shopSel===k?' mg-on':'')+'" data-g="usel" data-k="'+k+'" '+(o?'':'disabled')+'>'+GEAR[k].icon+' '+GEAR[k].name+(o?' <em>Mk '+MKN[gearMk(k)]+'</em>':'')+'</button>'; }).join("")+'</div><div class="mg-upg">'+gridFor(shopSel)+'</div></div>';
     }
     if(shopTab==="hire"){
-      body='<div class="mg-list">'+militiaHireCard()+["engineer","general","pilot"].map(function(r){ var c=priceOf(COST.recruit)-(S.mags.deathDiscount?10:0), nx=castFree(r)[0]; return '<div class="mg-item"><div class="mg-icon mg-face" style="background-image:'+faceUrl(nx)+'"></div><div class="mg-inf"><b>'+(nx?nx.name+' \u00b7 '+ROLES[r].name+', '+nx.age:ROLES[r].name+' contract (a drifter)')+'</b><span>'+(nx?nx.story+' <i style="color:#c9b37a">Wants: '+nx.want.t.split(":")[0]+'.</i>':({engineer:"Digs, repairs, runs rigs.",general:"Patrols, missions, command.",pilot:"Flies drones that halve mission risk."}[r])+' Vetted by Mags: no bad habits.')+'</span>'+(r==="engineer"&&!S.people.some(function(p){return p.role==="engineer";})?'<span class="mg-own">\u2605 Mags recommends this for your first hire.</span>':'')+'</div><div class="mg-pr">'+c+'<button data-g="hire" data-r="'+r+'">Hire</button></div></div>'; }).join("")+
-        '<div class="mg-item"><div class="mg-icon">\u2605</div><div class="mg-inf"><b>Veteran contract</b><span>Ready-made Veteran with a trait. Wage 20 a job. Pick the role:</span><span class="mg-roles">'+["engineer","general","pilot"].map(function(r){return '<button data-g="hirev" data-r="'+r+'">'+ROLES[r].name+'</button>';}).join("")+'</span></div><div class="mg-pr">'+priceOf(COST.veteran)+'</div></div></div>';
+      body='<div class="mg-list">'+hireIntro()+militiaHireCard()+(starterDue()?'':["engineer","general","pilot"].map(function(r){ var c=priceOf(COST.recruit)-(S.mags.deathDiscount?10:0), nx=castFree(r)[0]; return '<div class="mg-item"><div class="mg-icon mg-face" style="background-image:'+faceUrl(nx)+'"></div><div class="mg-inf"><b>'+(nx?nx.name+' \u00b7 '+ROLES[r].name+', '+nx.age:ROLES[r].name+' contract (a drifter)')+'</b><span>'+(nx?nx.story+' <i style="color:#c9b37a">Wants: '+nx.want.t.split(":")[0]+'.</i>':({engineer:"Digs, repairs, runs rigs.",general:"Patrols and salvage missions.",pilot:"Flies drones that halve mission risk."}[r])+' Vetted by Mags: no bad habits.')+'</span>'+(r==="engineer"&&!S.people.some(function(p){return p.role==="engineer";})?'<span class="mg-own">\u2605 Mags recommends this for your first hire.</span>':'')+'</div><div class="mg-pr">'+c+'<button data-g="hire" data-r="'+r+'">Hire</button></div></div>'; }).join("")+
+        '<div class="mg-item"><div class="mg-icon">\u2605</div><div class="mg-inf"><b>Veteran contract</b><span>Ready-made Veteran with a trait. Wage 20 a job. Pick the role:</span><span class="mg-roles">'+["engineer","general","pilot"].map(function(r){return '<button data-g="hirev" data-r="'+r+'">'+ROLES[r].name+'</button>';}).join("")+'</span></div><div class="mg-pr">'+priceOf(COST.veteran)+'</div></div>')+'</div>';
     }
     if(shopTab==="supplies"){
       body='<div class="mg-list">'+[["medkit","\u271A","Med kit","Ends an injury instantly."],["repairkit","\uD83D\uDD27","Repair kit","Fully repairs your most worn tool or rig."]].map(function(x){ var c=priceOf(backPrice(x[0],COST[x[0]])); return '<div class="mg-item"><div class="mg-icon">'+x[1]+'</div><div class="mg-inf"><b>'+x[2]+'</b><span>'+x[3]+'</span></div><div class="mg-pr">'+c+'<button data-g="sup" data-k="'+x[0]+'">Buy</button></div></div>'; }).join("")+
@@ -37634,6 +37675,12 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   function onShop(e){
     var b=e.target.closest("[data-g]"); if(!b||b.disabled) return; var g=b.getAttribute("data-g"), k=b.getAttribute("data-k");
     if(g==="close"){ closeShop(); return; }
+    if(g==='starter'&&canOpenHatch()){closeShop();campSwitch(false);showHatch();return}
+    if(g==='contact'){
+      const c=ashvilleContact();
+      if(c&&c.id===k&&hireAt(c.role,false,COST.ashville,true,c.id)){say(line('hire'));renderShop()}
+      return;
+    }
     if(g==="tab"){ shopTab=b.getAttribute("data-t"); sfx("click"); renderShop(); return; }
     if(g==="sel"){ if(e.target.closest("button")) return; shopSel=k; say(GEAR[k].desc+" Gold perk at full grid: "+GEAR[k].gold+"."); renderShop(); return; }
     if(g==="buy"){ buyGear(k); return; }
@@ -37656,14 +37703,14 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   var STEPS=[
     {t:"Open the hatch and let your first survivor in.", sq:null, done:function(){ return S.people.length>0||!!S.adopted||S.credits>=COST.recruit; }, btn:["hatch","Open the hatch"]},
     {t:"Welcome your first crew member, any role.", sq:null, done:function(){ return !!S.adopted||S.people.length>0; }},
-    {t:"Strip scrap, scout ruins or work at the hatch.", sq:0, done:function(){ return !!S.tf.scav; }},
+    {t:"Earn credits from scrap, scout ruins or work at the hatch.", sq:0, done:function(){ return !!S.tf.scav; }},
     {t:"When the job is done, press Collect all.", sq:null, done:function(){ return !!S.tf.collected; }},
     {t:"Buy a pickaxe from Mags (20 credits).", sq:13, done:function(){ return S.drills.length>0; }, btn:["shop","Open the shop","gear"]},
-    {t:"Hire an Engineer if needed, then dig at Depot 8.", sq:7, done:function(){ return !!S.tf.dig; }},
-    {t:"Haul your ingots to the Trade square (square 25) and sell them.", sq:TRADE_SQ, done:function(){ return !!S.tf.haul; }},
+    {t:"Hire an Engineer if needed, then dig at a mine on the valley map.", sq:null, done:function(){ return !!S.tf.dig; }},
+    {t:"Bring ore HOME and spend two ingots on a gear upgrade.",sq:null,done:function(){return !!S.tf.haul||Object.values(S.gear||{}).some(g=>g?.cells?.length);}},
     {t:"Buy a drill (50). Then save up for a mining rig: that\u2019s when the outpost starts working while you sleep.", sq:13, done:function(){ return S.drills.some(function(d){return d.kind!=="pick";}); }, btn:["shop","Open the shop","gear"]}
   ];
-  var STEP_LINES=["Good. Credits in your pocket.","Your first recruit. Here’s 10 for supplies.","That's it. Hands in the dirt.","See? Work in, credits out.","A sharp rock on a stick. Civilisation, here we come.","Ingots. Now you're mining.","Sold. You've just done the whole economy. Again, but bigger.","A drill. You know the loop now. Go make me proud. And rich. Mostly rich."];
+  var STEP_LINES=["Good. Credits in your pocket.","Your first recruit. Here’s 10 for supplies.","That's it. Hands in the dirt.","See? Work in, credits out.","A sharp rock on a stick. Civilisation, here we come.","Ingots. Now you're mining.","Gear upgraded. Put it to work.","A drill. You know the loop now. Go make me proud. And rich. Mostly rich."];
   function tutStep(){ if(S.tutDone) return -1; for(var i=0;i<STEPS.length;i++){ if(!STEPS[i].done()) return i; } return STEPS.length; }
   function tutCheck(){
     if(S.tutDone) return; S.tutPaid=S.tutPaid||0;
@@ -37874,7 +37921,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   }
   function mark(i){
     var info=squareInfo(i),k=info.jobs[0],l=ringOf(i);
-    var labels={scrap:'Scrap',scavenge:'Home',dig:'Dig',train:'Train',treat:'Heal',blacksite:'Fort',repair:'Fix',haul:'Trade',search:'Scout',salvage:'Risk',bigsalvage:'Deep',killzone:'Kill',patrol:'Guard',command:'HQ',centre:'Goal'};
+    var labels={scrap:'Credits',scavenge:'Home',dig:'Dig',train:'Train',treat:'Heal',blacksite:'Fort',repair:'Fix',search:'Scout',salvage:'Risk',bigsalvage:'Deep',killzone:'Kill',patrol:'Guard',command:'HQ',centre:'Goal'};
     var paths={scavenge:'M3 11 12 3 21 11V21H15V14H9V21H3Z',dig:'M3 6Q12 0 21 12L14 9 4 21 2 19 12 8Z',train:'M4 11 12 5 20 11M4 18 12 12 20 18',treat:'M9 3H15V9H21V15H15V21H9V15H3V9H9Z',repair:'M14 3A6 6 0 0 0 8 11L2 18 6 22 13 15A6 6 0 0 0 21 8L17 11 13 7 16 3Z',haul:'M3 8H21L16 3M21 16H3L8 21',search:'M16 16L22 22M18 10A8 8 0 1 1 2 10A8 8 0 1 1 18 10',salvage:'M12 2 22 21H2ZM12 9V13M12 17V17.5',bigsalvage:'M12 2 22 12 12 22 2 12ZM10 9V15M14 9V15',killzone:'M4 4 20 20M4 20 20 4M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12',patrol:'M12 2 20 5V11Q20 18 12 22Q4 18 4 11V5Z',centre:'M4 22V3H20L17 8 20 13H4',shop:'M3 10 5 4H19L21 10ZM5 10V21H19V10M10 21V15H14V21',wall:'M3 7H21M3 12H21M3 17H21',capital:'M2 8 12 2 22 8ZM5 11V18M12 11V18M19 11V18M2 21H22'};
     var label=({13:'Mags',19:'Line',41:'Hire',55:'Valley',67:'Port',84:'Forge',104:'Gate',113:'Core',114:'Cache'})[i]||labels[k]||'Line';
     paths.scrap=paths.repair;var path=paths[info.mags||info.shop?'shop':CAPS[i]||k==='blacksite'?'capital':k]||paths.wall;
@@ -38139,7 +38186,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     if(t.cargo)return late?t.id:null;
     let best=null,value=-Infinity;
     for(const p of s.camp.plots){
-      if(!findAt(s,t,p.sq)||p.sq===m.drop||p.sq===m.yard)continue;
+      if(!findAt(s,t,p.sq)||!m.winner&&(p.sq===m.drop||p.sq===m.yard))continue;
       const d=distance(p.sq,t.pos);
       if(!late&&(d>2||BOARD[p.sq].row<BOARD[t.pos].row))continue;
       const rank=(d===0?100:0)+Math.min(20,p.stash+findInfo(p).value)-d*5;
@@ -38207,10 +38254,15 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     c.lastRound=s.round;
     if(c.boost&&m.battles.some(b=>b.rounds.some(rs=>rs.some(r=>r.meal))))c.boost=0;
     const order=m.moves.find(q=>q.id===me.id);
-    if(c.farm&&order?.path.length===1&&order.path[0]===me.id)c.harvest++;
+    // Holding at HOME is not a turn of farm work. Active parties in the
+    // field still count, even when a trap stops their first step.
+    const active=v=>v.path.length>1||v.noise!=null;
+    if(c.farm&&order?.path.length===1&&order.path[0]===me.id&&
+       !(m.extraMoves||[]).some(active)&&!(m.workerMoves||[]).some(v=>v.id===me.id&&active(v))&&
+       !(m.trapRolls||[]).some(v=>v.id===me.id))c.harvest++;
     if(c.farm&&s.round>=c.harvest){
       const food=c.farm*10;
-      c.food+=food;c.harvest=s.round+3;
+      c.food+=food;c.harvest=s.round+3;c.harvested=true;
       m.events.push('Farm harvest: +'+food+' food.');
     }
   }
@@ -38408,6 +38460,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     const c=s.camp;
     const me=s.sides[0],near=c.plots.filter(p=>findAt(s,me,p.sq)&&p.sq!==me.pos).sort((a,b)=>distance(a.sq,me.pos)-distance(b.sq,me.pos))[0];
     const other=near&&s.sides.slice(1).find(t=>t.pos===near.sq&&airVisible(s,me,t));
+    if(s.mission.powered)return c.cargo?'<div class="fieldCargo"><strong>Squad 1 · '+c.cargo+'/'+c.capacity+' scrap</strong><span>Unload at HOME</span></div>':'';
     const text=c.cargo?'Move onto HOME to unload.':near?(other?army(other.id).name+' at ':'')+findInfo(near).name+' · '+coords(near.sq)+(other?'. Contest it now.':near.kind==='van'?' · 10 scrap':near.kind==='depot'?' · Guarded':near.kind==='shed'?' · Search for 20':''):'Explore for rare salvage.';
     return '<div class="fieldCargo"><strong>Scrap '+c.cargo+'/'+c.capacity+'</strong><span>'+text+'</span></div>';
   }
@@ -38437,12 +38490,22 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   // ore out of inventory, and selling or collecting rigs cannot advance it.
   function openRush(s){
     if(!s?.mission?.powered||!engineers(s).length)return false;
+    // An old, paid-in order keeps its progress. A blank starter order
+    // must not run down while someone is learning to bring ore home.
+    const old=s.rush;
+    if(old&&!old.deliveryEdition){
+      if(old.closed!=null||Object.values(old.progress||{}).some(v=>v>0)){
+        s.firstOre=true;old.deliveryEdition=1;
+        if(s.minutes===1&&old.closed==null)old.openEnded=true;
+      }else if(!s.firstOre){delete s.rush;return true}
+    }
+    if(!s.firstOre||s.radio&&s.radio.phase!=='done')return false;
     if(s.rush&&(s.rush.closed==null||s.round<s.rush.next))return false;
-    s.rush={start:s.round,end:s.round+6,progress:{},winner:null,last:s.round};
-    log('Mags: First crew to bring 10 ingots HOME in six turns earns 100 credits.');
+    s.rush={start:s.round,end:s.round+6,progress:{},winner:null,last:s.round,deliveryEdition:1,openEnded:s.minutes===1};
+    log('Mags: First crew to bring 10 more ingots HOME earns 100 credits.'+(s.rush.openEnded?' No turn limit.':' Six turns left.'));
     return true;
   }
-  function rushLive(s){return !!(s.mission?.powered&&s.rush&&s.rush.closed==null&&s.round<=s.rush.end)}
+  function rushLive(s){return !!(s.mission?.powered&&s.rush&&s.rush.closed==null&&(s.rush.openEnded||s.round<=s.rush.end))}
   function settleRush(s){
     const r=s.rush,m=s.mission;
     if(!rushLive(s)||r.last>=s.round||r.start>=s.round)return null;
@@ -38457,7 +38520,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       r.progress[v.id]=Math.min(10,before+v.delivered);
       if(before<10&&r.progress[v.id]===10&&(!finishers.length||v.path.length===finishers[0].path.length))finishers.push(v);
     }
-    if(!finishers.length&&s.round<r.end)return null;
+    if(!finishers.length&&(r.openEnded||s.round<r.end))return null;
     r.closed=s.round;r.next=s.round+10;
     if(finishers.length){
       r.winner=finishers.length===1?finishers[0].id:finishers[Math.floor(Math.random()*finishers.length)].id;
@@ -38479,7 +38542,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     const lead=r.progress[rival.id]||0;
     const copy='First faction to bring 10 ingots HOME wins. Multiple trips count. Keep your ingots. Only submitted turns count.';
     return '<details class="rushSlip"'+(shop?' open':'')+'><summary><span><b>Mags’ rush order</b><strong>100 credits</strong></span>'+
-      '<span><span>'+mine+'/10 ingots home</span><span>'+(left===1?'Final turn':left+' turns left')+'</span></span>'+
+      '<span><span>'+mine+'/10 ingots home</span><span>'+(r.openEnded?'No turn limit':left===1?'Final turn':left+' turns left')+'</span></span>'+
       '<i><i style="width:'+mine*10+'%"></i></i></summary><p>'+copy+'</p>'+
       (lead?'<p>'+army(rival.id).name+' has delivered '+lead+'/10.</p>':'')+'</details>';
   }
@@ -38833,8 +38896,8 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       r.phase='waiting';
       m.events.unshift('Family safe at the outpost. Spend 10 food to welcome '+r.worker.name+' when ready.');
     }else{
-      r.phase='done';r.shield=true;
-      m.events.unshift('Wall panels installed. Your next defeated scrap haul is protected.');
+      r.phase='done';r.shield=true;r.installedTurn=s.round;
+      m.events.unshift('Panels installed. Your next lost scrap load goes straight to storage.');
     }
   }
   function radioJoin(s){
@@ -39067,12 +39130,12 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     const visible=prey&&(mine||airVisible(s,me,prey,h.person!=null?trackedMiner(s)?.pos:prey.pos)),to=spotted&&visible?huntForecast(s):null;
     const next=to!=null&&me.air.seen.includes(to)?to:null;
     if(mine){
-      const target=h.person!=null?trackedMiner(s):prey;
+      const target=huntTarget(s);
       const suffix=h.left===1?'last turn':h.left+' turns left';
       const warning=h.bait!=null?'Drone diversion · Hunter held for this move':!spotted?'Hunter in the fog · '+suffix:
         next===target?.pos?'Hunter at '+coords(h.pos)+(s.mission.loading===me.id?' · Loading triggers a clash':' · Move or face a clash'):
         'Hunter at '+coords(h.pos)+' · '+(next==null?'Closing in':'Heading to '+coords(next))+' · '+suffix;
-      return {mine,next,text:warning};
+      return {mine,next,text:h.militiaUid&&target?squadTitle(target)+' · '+warning:warning};
     }
     const subject=mine?h.person!=null?'Hunters after '+(trackedMiner(s)?.name?.split(' ')[0]||'your miner'):'Hunters on your trail':visible?'Hunting '+army(prey.id).name:'Hunters nearby';
     return {mine,next,text:subject+' · '+h.left+' turn'+(h.left===1?'':'s')+(next==null?'':next===h.pos?' · Holding '+coords(next):' · Next: '+coords(next))};
@@ -39186,7 +39249,8 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       if(!path.length){toast('Choose a reachable square within two steps.');return}
       if(u===me)main=goal;else paths[u.uid]=path;
       if(!buddy(u)){
-        const candidate=plan?.to===goal?p:unpairedAt(s,goal);
+        // Returning to the outpost is not an instruction to enlist a waiting miner.
+        const candidate=goal===me.id?null:plan?.to===goal?p:unpairedAt(s,goal);
         if(candidate&&!escortFor(s,candidate)&&(!plan||candidate!==p||plan.to===goal)){
           if(candidate.pos===u.pos&&plan?.to===goal)assignEscort(s,u,candidate);
           else meet={u,p:candidate,goal};
@@ -39200,6 +39264,19 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     }
     const ride=paired===me?truckRoutes(s,me,p).get(plan.to):null;
     return {main,paths,meet,ride};
+  }
+  function confirmGroundOrder(s,title,detail,label,run){
+    const round=s.round,order=s.minerOrder;
+    const box=modal('<section class="hx" role="dialog" aria-modal="true" aria-labelledby="groundTitle"><h3 id="groundTitle"></h3><p></p><footer><button class="hx-quiet" data-m="close">Back</button><button data-confirm-ground></button></footer></section>');
+    box.querySelector('h3').textContent=title;
+    box.querySelector('p').textContent=detail;
+    const yes=box.querySelector('[data-confirm-ground]');
+    yes.textContent=label;
+    yes.onclick=()=>{
+      box.classList.remove('o2-show');
+      if(front&&S.season===s&&s.round===round&&s.minerOrder===order)run();
+    };
+    box.querySelector('[data-m]').focus({preventScroll:true});
   }
   function orderSquad(s,u,i){
     if(!u||!airSquare(i))return;
@@ -39215,7 +39292,26 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       return;
     }
     if(!roundReady(s)){toast('Next turn in '+roundTime(s));return}
+    if(plan&&plan.p.pos===i&&!escortFor(s,plan.p)){
+      if(plan.to===u.pos||!unitPath(s,u,plan.to).length){
+        openMiner(plan.p);
+        toast(plan.to===u.pos?'Send the miner to this squad, then attach.':'The squad cannot reach '+coords(plan.to)+'. Change or cancel the miner’s plan.');
+        return;
+      }
+      i=plan.to;
+    }
     if(!unitPath(s,u,i).length){toast('Choose a highlighted square. Cross water on an open bridge.');return}
+    const me=s.sides[0],pickup=s.radio?.phase==='outbound'&&radioGoal(s)===i,scrap=settleCache(s,i);
+    const ore=me.air.seen.includes(i)&&s.oreDrops?.[i]&&!scrap&&!pickup&&plan?.to!==i;
+    const warning=u!==me&&(pickup||scrap)?squadTitle(u)+' cannot collect '+(pickup?'this radio pickup':'scrap')+'. Send Squad 1 to collect it. ':
+      ore?squadTitle(u)+' cannot pick up ore. Send a miner to collect it. ':'';
+    if(plan||warning){
+      const meet=plan?.to===i&&i!==me.id&&!escortFor(s,plan.p);
+      const detail=warning+squadTitle(u)+' → '+coords(i)+(plan?' · '+first(plan.p)+' → '+coords(plan.to):'')+'. '+(meet?'They’ll pair if both arrive. ':'')+'This ends the turn.';
+      const title=warning?'Move here to guard?':meet?'Meet at '+coords(i)+'?':'Move both?';
+      confirmGroundOrder(s,title,detail,meet?'Meet and escort':plan?'Move both':'Move to guard',()=>resolveRound(i,false,u));
+      return;
+    }
     resolveRound(i,false,u);
   }
   function squadStrip(s,p){
@@ -39230,14 +39326,36 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       units.filter(u=>!buddy(u)).map(u=>tab(u,null)).join('')+
       (units.length<3?crewButton('hireSquad','+ Hire'):'')+'</nav>';
   }
+  function revealPiece(i){
+    if(!matchMedia('(max-width: 900px)').matches||crewDrag||extraDrag||heldPiece)return;
+    const tile=boardEl.querySelector('[data-sq="'+i+'"]');
+    if(!tile)return;
+    const r=tile.getBoundingClientRect();
+    if(r.top<65||r.bottom>innerHeight)boardEl.scrollIntoView({block:'center',behavior:'instant'});
+  }
+  function paintSquadRange(s,u){
+    const primary=u===s.sides[0],steps=roundReady(s)?(primary?patrolRoutes(s,u):workerRoutes(s,s.sides[0],u)).steps:null;
+    boardEl.querySelectorAll('.o2-sq').forEach(tile=>{
+      const i=+tile.dataset.sq,ok=i!==u.pos&&steps?.get(i)<=2&&(primary||bridgePass(s,i));
+      tile.classList.toggle('walkHere',ok);
+      tile.classList.toggle('fogEdge',ok&&tile.classList.contains('unseen'));
+      tile.classList.remove('reach','landing');
+      if(!primary)tile.classList.remove('guideDrop');
+    });
+  }
   function chooseUnit(s,u){
     pickMilitia(unitKey(u));
     if(buddy(u)){openMiner(buddy(u));return}
     renderFront();sideEl.scrollTop=0;
     if(needFlight(s))return;
+    revealPiece(u.pos);
+    if(!roundReady(s)){
+      fieldMessage(squadTitle(u)+' is waiting. Select a miner to plan a move or attach an escort here.');
+      return;
+    }
     tapMode=true;boardEl.classList.add('placing');
-    for(const tile of boardEl.querySelectorAll('.o2-sq'))tile.classList.toggle('reach',!!unitPath(s,u,+tile.dataset.sq).length);
-    fieldMessage(squadTitle(u)+' · Tap a square or a miner to escort.');
+    const plan=crewOrder(s);
+    fieldMessage(squadTitle(u)+(plan?' · Review both moves before ending the turn.':' · Tap a square or a miner to escort.'));
   }
   // A stack has one visible militia slot. A focused pair occupies that
   // slot through its worker; selecting a free squad brings it to the front.
@@ -39280,15 +39398,17 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
         const d=extraDrag;if(!d||e.pointerId!==d.id)return;
         const x=e.clientX-d.x,y=e.clientY-d.y;
         if(Math.hypot(x,y)<5&&!d.moved)return;
+        if(!d.moved)paintSquadRange(s,u);
         d.moved=true;n.style.translate=x+'px '+y+'px';n.style.zIndex=99;
         const i=pointToIndex(e.clientX,e.clientY);
-        boardEl.querySelectorAll('.o2-sq').forEach(t=>t.classList.toggle('landing',+t.dataset.sq===i&&!!extraPath(s,u,i).length));
+        boardEl.querySelectorAll('.o2-sq').forEach(t=>t.classList.toggle('landing',+t.dataset.sq===i&&t.classList.contains('walkHere')));
       };
       n.onpointerup=n.onpointercancel=n.onlostpointercapture=e=>{
         const d=extraDrag;if(!d||d.id!==e.pointerId)return;
         extraDrag=null;n.style.translate='';n.style.zIndex='';
         boardEl.querySelectorAll('.landing').forEach(t=>t.classList.remove('landing'));
-        if(e.type!=='pointerup')return;
+        if(d.moved&&front)renderFront();
+        if(e.type!=='pointerup'||!front)return;
         if(!d.moved)chooseUnit(s,u);else orderSquad(s,u,pointToIndex(e.clientX,e.clientY));
       };
       n.onclick=e=>{if(!e.detail)chooseUnit(s,u)};
@@ -39321,10 +39441,15 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     if(path.length&&path.length<=2)return path;
     return truckRoutes(s,t,w).get(i)||[];
   }
+  // A hired militia is a threat only if that particular unit is in sight.
+  function visibleMilitia(s,t){
+    return s.sides.filter(q=>q!==t).flatMap(q=>
+      (q===s.sides[0]?escortUnits(s):[q]).filter(u=>u.pos!==q.id&&airVisible(s,t,q,u.pos)));
+  }
   function workerChoice(s,t,w,roster,time){
     const known=new Set(t.air.seen),home=t.id;
     const threats=[...s.mission.bandits,...(s.mission.routed||[]).map(r=>r.sq),s.hunt?.pos,
-      ...s.sides.filter(q=>q!==t&&q.pos!==q.id&&airVisible(s,t,q)).map(q=>q.pos)].filter(i=>known.has(i));
+      ...visibleMilitia(s,t).map(u=>u.pos)].filter(i=>known.has(i));
     const occupied=new Set(roster.filter(r=>r.t!==t&&airVisible(s,t,r.t,r.w.pos)).map(r=>r.w.pos));
     const danger=i=>i!==home&&threats.some(j=>distance(i,j)<=2);
     const cover=t.pos===w.pos;
@@ -39384,6 +39509,9 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       // Preserve the original trap even if a squad clears it this same turn.
       r.trap=r.path.find(i=>s.mission.traps.includes(i));
     }
+    // Commit support against each faction's OWN path. Never pass the player's
+    // destination (or another rival's planned move) to the decision function.
+    for(const r of roster)if(r.t!==me&&r.t.order!=null)rivalSupport(s,r.t,r.path,r.take);
     workerOrders.set(s,roster);
   }
   function workerResolve(s){
@@ -39471,7 +39599,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
         }
         if(sq===t.id&&w.ore){
           report(r,'delivered '+w.ore+' ingots home.');
-          if(t===me)S.ingots+=w.ore;else w.banked+=w.ore;
+          if(t===me){S.ingots+=w.ore;s.firstOre=true}else w.banked+=w.ore;
           move.delivered=w.ore;w.ore=0;
         }
         if(t!==me&&!w.ore&&!w.job&&workerMine(s,sq)){
@@ -39532,6 +39660,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     if(!p)return;
     resetSelection();crewChoice=selPerson=p.id;pushCheck=null;flightPick=false;
     if(!front)openFront();else{renderFront();sideEl.scrollTop=0}
+    revealPiece(p.pos);
   }
   function workerThreat(s,p){
     const me=s.sides[0],m=s.mission,seen=me.air.seen;
@@ -39545,10 +39674,16 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   function crewButton(action,label,id='',primary=false){
     return '<button type="button" data-miner="'+action+'" data-person="'+id+'" class="crewAct'+(primary?' strongAct':'')+'">'+label+'</button>';
   }
-  function chosenWorker(s,p,to){
+  function chosenWorker(s,p,to,replace=false){
     if(!p||p.job||p.hurtUntil>now()||!airSquare(to)||p.pos===to)return false;
     const path=workerPath(s,s.sides[0],p,to);
     if(!path.length||path.length>4||path.at(-1)!==to)return false;
+    const old=crewOrder(s);
+    if(!replace&&old&&old.p!==p){
+      renderFront();
+      confirmGroundOrder(s,'Replace miner plan?','One miner can move per turn. Replace '+first(old.p)+' → '+coords(old.to)+' with '+first(p)+' → '+coords(to)+'?','Replace plan',()=>chosenWorker(s,p,to,true));
+      return true;
+    }
     s.minerOrder={id:p.id,from:p.pos,to,round:s.round};crewChoice=p.id;save();renderFront();sideEl.scrollTop=0;return true;
   }
   function minerHelp(s,p){
@@ -39558,7 +39693,9 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     if(seamWait(s,p.pos))return 'Mined out. Try another seam or return in '+seamWait(s,p.pos)+' turns.';
     const visible=me.air.seen.filter(i=>canDigHere(s,p,i)&&!knownHazard(s,me,i)).sort((a,b)=>distance(p.pos,a)-distance(p.pos,b)||Math.abs(BOARD[p.pos].col-BOARD[a].col)-Math.abs(BOARD[p.pos].col-BOARD[b].col));
     if(!visible.length)return 'Explore the valley to find a mine.';
-    return 'Drag '+first(p)+' to the '+gradeAt(s,visible[0]).name.toLowerCase()+' mine at '+coords(visible[0])+' or choose a longer shift.';
+    if(!drillFor())return S.drills.length?'No free tool. Check wear or wait for a working miner.':'Get a pickaxe from Mags before starting a shift.';
+    const near=visible.find(i=>workerPath(s,me,p,i).length);
+    return !near?'Move closer to the mine at '+coords(visible[0])+'.':'Drag '+first(p)+' to the '+gradeAt(s,near).name.toLowerCase()+' mine at '+coords(near)+'.';
   }
   let dutyFocus=null;
   function dutyPlace(s,p){return p.pos===s.sides[0].id?'Home':coords(p.pos)}
@@ -39605,10 +39742,6 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     if(!p){
       const cue=order?crewButton('focus','Review '+first(order.p)+' → '+coords(order.to),order.p.id):'';
       sideEl.querySelectorAll('.patrolLog,.rollSheet').forEach(n=>n.remove());
-      if(!readyNow&&s.mission.ack){
-        const note=sideEl.querySelector('#dropNote');
-        if(note)note.textContent='Plan your next move by dragging a miner.';
-      }
       sideEl.insertAdjacentHTML('afterbegin',tabs+cue);
       sideEl.insertAdjacentHTML('beforeend',report);
       return;
@@ -39638,6 +39771,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       else if(known&&(knownHazard(s,me,goal)==='Bandits'||s.sides.slice(1).some(t=>t.pos===goal&&airVisible(s,me,t))))
         line=linked?'Enemy ahead. Lose the roll and both return home.':'Enemy ahead. Send an escort or risk losing your pack.';
       else if(known&&s.sides.slice(1).some(t=>t.worker?.pos===goal&&minerVisible(s,t,t.worker)))line='A rival miner is here.';
+      if(known&&linked!==me&&goal!==me.id&&(goal===radioGoal(s)||findAt(s,me,goal)))line='Only Squad 1 can collect this. '+first(p)+' can move here without collecting.'+(line?' '+line:'');
     }else if(!p.ore&&workerMine(s,p.pos)){
       const why=workerMineReason(p);
       controls=why?crewButton('shop','Mags’ shop'):crewButton('dig','Start mining',p.id,true);
@@ -39646,8 +39780,10 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       line=why||[gradeAt(s,p.pos).name==='Deep'?'The last '+Math.floor(workerTotal(p)/2)+' ingots require a full shift.':'',wage?'Wages: '+wage+' credits.':'',s.hunt?.cleared?'One load closes this mine for 10 turns.':''].filter(Boolean).join(' ');
     }else{
       line=minerHelp(s,p);
-      if(!p.ore&&!drillFor())controls+=crewButton('shop','Buy a pickaxe');
+      if(!p.ore&&!drillFor())controls+=crewButton('shop',S.drills.length?'Check tools':'Buy a pickaxe');
     }
+    if(order&&order.p!==p)controls+=crewButton('focus','Review '+first(order.p)+' → '+coords(order.to),order.p.id);
+    if(!order&&!p.job&&p.pos!==me.id&&workerPath(s,me,p,me.id).length)controls+=crewButton('returnHome','Plan return home',p.id);
     if(!p.job&&p.pos===me.id&&!p.ore&&!order)controls+=crewButton('homeJobs','Home jobs',p.id);
     if(linked)pair='<div class="pairLine"><span>'+squadTitle(linked)+' escort</span>'+crewButton('detach','Detach',p.id)+'</div>';
     else if(available&&workerIsExposed(p))pair='<div class="pairLine"><span>'+squadTitle(available)+' available</span>'+crewButton('attach','Attach escort',p.id)+'</div>';
@@ -39687,6 +39823,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     if(a==='undo'){delete s.minerOrder;save();renderFront();return}
     if(!p)return;
     if(a==='focus'){openMiner(p);return}
+    if(a==='returnHome'){chosenWorker(s,p,me.id);return}
     if(a==='truck'){const stop=Number(b.dataset.stop);if(truckRoutes(s,me,p).has(stop))chosenWorker(s,p,stop);return}
     if(a==='send'&&crewOrder(s)?.p===p&&roundReady(s)){resolveRound(me.pos,true);return}
     if(a==='cover'&&roundReady(s)&&!crewOrder(s)&&!groundLegal(s,me,p.pos)){resolveRound(p.pos);return}
@@ -39715,7 +39852,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       const pct=Math.floor(workProgress(w.job)),token=boardEl.querySelector('[data-who="'+w.id+'"]');
       if(token){
         token.style.setProperty('--pct',pct+'%');
-        token.querySelector('b').textContent=pct+'%';
+        token.querySelector('b').textContent=(mine?'':initials[t.id-1]+' ')+pct+'%';
       }
       sideEl.querySelectorAll(mine?'[data-minerpct="'+w.id+'"]':'[data-rivalpct="'+t.id+'"]').forEach(el=>el.textContent=pct+'%');
       if(mine&&crewFocus(s)===w){
@@ -39802,7 +39939,6 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     }
     if(p&&!aux){
       crewReach(s,p);
-      boardEl.classList.toggle('minerFocus',!order&&!p.job&&!!workerPath(s,me,p,me.pos).length);
     }
     if(order&&!aux){
       const ride=truckRoutes(s,me,order.p).get(order.to);
@@ -39828,7 +39964,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
         !!looseSquad(s,i)||s.sides.some(t=>t!==me&&t.pos===i&&airVisible(s,me,t));
       const {t,w,mine}=selected,work=w.job,pc=work?Math.floor(workProgress(work)):0;
       if(aux&&mine||!mine&&w.pos===t.id&&!work&&!w.ore)continue;
-      const tag=work?pc+'%':w.ore?w.ore+' ore':mine?first(w):initials[t.id-1];
+      const tag=mine?(work?pc+'%':w.ore?w.ore+' ore':first(w)):initials[t.id-1]+(work?' '+pc+'%':w.ore?' '+w.ore:'');
       const label=(mine?w.name:army(t.id).name+' miner')+' · '+coords(i)+' · '+(work?pc+'% mined':w.ore?oreText(w.ore):'Available');
       const n=el(mine?'button':'div','crewPiece '+(mine?'mineWorker':'otherWorker')+(shared?' together':'')+(p===w?' focused':'')+(work?' digging':''),'<i></i><b>'+tag+'</b>');
       if(mine)n.type='button';
@@ -40023,10 +40159,15 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     }
     return '<div class="radioRace" style="--signal:'+(id?army(id).color:'#efcd86')+'"><strong>'+title+'</strong><span>'+detail+'</span></div>';
   }
+  function huntTarget(s){
+    const h=s.hunt;
+    if(h.militiaUid)return s.militia?.find(u=>u.uid===h.militiaUid);
+    return h.person!=null?trackedMiner(s):s.sides.find(q=>q.id===h.target);
+  }
   function huntRoute(s,patrol){
     const h=s.hunt;
     if(!h||h.cleared||!airSquare(h.pos)||h.left<=0)return [];
-    const t=h.person!=null?trackedMiner(s):s.sides.find(q=>q.id===h.target);
+    const t=huntTarget(s);
     if(!t||t.pos===h.target)return [h.pos];
     const goal=airSquare(h.bait)?h.bait:t.pos;
     const reserved=new Set(patrol||missionBandits(s));
@@ -40048,15 +40189,20 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   function huntForecast(s,patrol){return huntRoute(s,patrol).at(-1)??null}
   // Lock the two routes on the first simultaneous contact. Swapping ends
   // of one road also counts. No unseen order changes the hunter's routing.
-  function cutOffPaths(s,plans,forecast){
+  function cutOffPaths(s,plans,forecast,extraPaths={}){
     const m=s.mission,h=s.hunt;
     const at=(path,k)=>path[Math.min(k,path.length-1)];
     const routes=plans.map((path,k)=>[s.sides[k].pos,...path]);
     const hunter=forecast.trail,carrier=s.sides.findIndex(t=>t.id===m.carrier);
+    // A hired guard can block a chase even while stationary. Keep the
+    // carrier race limited to faction squads and never mutate UI orders.
+    const hires=m.powered&&hunter.length?s.militia||[]:[];
+    const guards=hires.map(u=>[u.pos,...sitePath(s,extraPaths[u.uid]||[])]);
+    const interceptors=routes.concat(guards);
     const stop=(path,k)=>{if(k+1<path.length)path.length=k+1};
     for(let step=1;step<=2;step++){
       if(hunter.length){
-        for(const path of routes){
+        for(const path of interceptors){
           const a=at(path,step-1),b=at(path,step),x=at(hunter,step-1),y=at(hunter,step);
           if(b===y||b===x&&a===y){
             stop(path,step);stop(hunter,b===x?step-1:step);break;
@@ -40074,11 +40220,12 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       }
     }
     forecast.hunt=hunter.at(-1)??null;
+    hires.forEach((u,k)=>{extraPaths[u.uid]=guards[k].slice(1)});
     return routes.map(path=>path.slice(1));
   }
   function huntEnd(s){
     const h=s.hunt;
-    delete h.bait;h.pos=null;h.target=null;h.person=null;h.left=0;h.ended=s.round;
+    delete h.bait;delete h.militiaUid;h.pos=null;h.target=null;h.person=null;h.left=0;h.ended=s.round;
   }
   function huntArrive(s,arrivals,forecast){
     const h=s.hunt,m=s.mission;
@@ -40105,8 +40252,8 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     // cannot summon an endless succession of hunters by holding the same bag.
     h.alerted=(h.alerted||[]).filter(id=>s.sides.some(t=>t.id===id&&loaded(t)));
     if(h.pos!=null){
-      if(h.person!=null){
-        const w=trackedMiner(s);
+      if(h.person!=null||h.militiaUid){
+        const w=huntTarget(s);
         if(!w||w.pos===h.target||h.left<=0)huntEnd(s);
         return;
       }
@@ -40124,6 +40271,15 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     const t=s.sides.filter(q=>q.pos!==q.id&&(q.id===siren||distance(q.pos,h.base)<=3&&
       (loud.has(q.id)||loaded(q)&&!h.alerted.includes(q.id))))
       .sort((a,b)=>rank(a)-rank(b)||a.id-b.id)[0];
+    // A failed trap belongs to this specific squad, not its remote cart.
+    const noisy=new Set((m.extraMoves||[]).filter(v=>v.noise!=null&&v.retreat==null).map(v=>v.uid));
+    const hire=m.powered&&(s.militia||[]).filter(u=>noisy.has(u.uid)&&u.pos!==me.id&&distance(u.pos,h.base)<=3)
+      .sort((a,b)=>distance(a.pos,h.base)-distance(b.pos,h.base))[0];
+    if(hire&&(!t||distance(hire.pos,h.base)<rank(t))){
+      h.pos=h.base;h.target=me.id;h.militiaUid=hire.uid;h.left=3;
+      m.events.push('A hunter is tracking '+squadTitle(hire)+' for three turns.');
+      return;
+    }
     if(!t)return;
     h.pos=h.base;h.target=t.id;h.left=3;
     if(t.id===siren)h.yardAlarm=true;
@@ -40234,7 +40390,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     if(bankOnly&&!routes.steps.has(goal)&&![...routes.steps.keys()].some(i=>!seen.has(i))){
       bankOnly=false;routes=patrolRoutes(s,t);
     }
-    const visible=s.sides.filter(q=>q!==t&&airVisible(s,t,q));
+    const visible=m.powered?visibleMilitia(s,t):s.sides.filter(q=>q!==t&&airVisible(s,t,q));
     const occupied=new Set(visible.map(q=>q.pos));
     const patrols=m.bandits.concat((m.routed||[]).map(r=>r.sq)).filter(i=>seen.has(i)),forecast=new Set();
     if(!postRace&&t.helper==='scout'){
@@ -40262,7 +40418,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       let best=-Infinity;
       for(const [i,d] of routes.steps){
         const known=seen.has(i);
-        if(known&&(knownHazard(s,t,i)||!hint&&m.guard===i||postRace&&(i===m.yard||i===m.drop)))continue;
+        if(known&&(knownHazard(s,t,i)||!hint&&m.guard===i||postRace&&!m.winner&&(i===m.yard||i===m.drop)))continue;
         const fresh=airArea(i).filter(j=>!seen.has(j));
         if(!fresh.length)continue;
         const {row,col}=BOARD[i];
@@ -40291,7 +40447,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       if(d>stride)continue;
       const known=seen.has(i);
       if(bridgeCost(s,t,i)&&goal!==i)continue;
-      if(known&&(knownHazard(s,t,i)==='Trap'||!hint&&m.guard===i||postRace&&(i===m.yard||i===m.drop)))continue;
+      if(known&&(knownHazard(s,t,i)==='Trap'||!hint&&m.guard===i||postRace&&!m.winner&&(i===m.yard||i===m.drop)))continue;
       let left=back?.get(i)??distance(i,goal);
       if(!back&&path.length)left=i===t.pos?path.length:path.includes(i)?path.length-d:left+2;
       let cost=left*10+d*.24+risk(i);
@@ -40401,6 +40557,43 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     if(goal!=null&&(goal===t.pos||squadPath(s,t,goal).length))return goal;
     return missionStep(s,t,goal);
   }
+  function rivalSupport(s,t,path,take){
+    // Keep deliveries, active searches and committed raids. All other
+    // support is a regular two-step order, never a free ride or teleport.
+    if(t.cargo||t.order===t.pos&&needsSearch(findAt(s,t,t.pos))||
+       t.order===s.hunt?.base&&defendedHideout(s,t.order))return;
+    const w=t.worker,aim=path.at(-1)??w.pos,seen=new Set(t.air.seen);
+    const known=aim!==t.id&&seen.has(aim),loaded=!!(take||w.ore);
+    const near=known&&distance(t.pos,aim)<=2;
+    const danger=known&&visibleMilitia(s,t).some(u=>distance(u.pos,aim)<=2);
+    const cover=()=>{
+      if(t.pos===aim)return t.pos;
+      if(!knownHazard(s,t,aim)&&squadPath(s,t,aim).length)return aim;
+      return missionStep(s,t,aim);
+    };
+    if(near&&(loaded||danger&&path.length)){
+      t.order=cover();return;
+    }
+    // Forecast a loaded runner's next landing using only public crossings
+    // and its visible position. Don't consult worker orders or enemy fog.
+    if((s.round+t.id)%2===0){
+      let best=null;
+      for(const {t:q,w:v} of fieldPeople(s)){
+        if(q===t||!airVisible(s,t,q,v.pos)||!v.ore||distance(v.pos,q.id)<=2)continue;
+        const line=raceLine(s,v.pos,q.id);
+        for(const i of line.slice(0,3).reverse()){
+          if(i<=6||!seen.has(i)||knownHazard(s,t,i)||unsure(s,t,i))continue;
+          if(i!==t.pos&&!squadPath(s,t,i).length)continue;
+          if(!best||v.ore>best.value)best={i,value:v.ore};
+          break;
+        }
+      }
+      if(best){t.order=best.i;return}
+    }
+    if(scavengeGoal(s,t)!=null)return;
+    if(known&&(path.length||w.job||loaded))t.order=cover();
+    else if(loaded&&aim===t.id)t.order=missionStep(s,t,null);
+  }
   function missionPlan(s){
     const m=s.mission;
     for(const t of s.sides.slice(1)){
@@ -40496,10 +40689,11 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
 
   // Row: first column, last column, retreat location, initial direction.
   const patrolLanes={2:[6,9,7,1],7:[4,9,9,-1]};
-  function patrolOpen(s,i){
+  function patrolOpen(s,i,attacking=false){
     const m=s.mission;
     return airSquare(i)&&i>6&&i!==m.guard&&i!==m.yard&&i!==m.drop&&!s.sites.includes(i)&&!missionHazard(s,i)&&
-      !S.people.some(p=>p.pos===i||p.job?.sq===i)&&!S.rigs.some(r=>r.sq===i);
+      !S.people.some(p=>!(attacking&&m.powered&&workerIsExposed(p))&&(p.pos===i||p.job?.sq===i))&&
+      (attacking||!s.sides.some(t=>t.worker?.pos===i))&&!S.rigs.some(r=>r.sq===i);
   }
   // Pure forecast, shared with scouts. Squads can move away before a patrol
   // arrives. Closing on a patrol's current position pins it there for combat.
@@ -40514,7 +40708,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
         const c=col+d;
         if(c<Math.min(lo,col)||c>Math.max(hi,col))continue;
         const i=idxAt(row,c);
-        if(!reserved.has(i)&&patrolOpen(s,i)){reserved.add(i);return i}
+        if(!reserved.has(i)&&patrolOpen(s,i,true)){reserved.add(i);return i}
       }
       return from;
     });
@@ -40662,11 +40856,12 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     if(m.carrier||m.drop!==m.yard)m.loaded=true;
     const noises=[],cleared=new Set();m.trapRolls=[];
     const forecast=missionBandits(s);forecast.trail=huntRoute(s,forecast);
+    const extraPaths={...escort?.paths};
     const plans=cutOffPaths(s,s.sides.map((t,k)=>{
       const path=!k&&escort?.ride?escort.ride:squadPath(s,t,orders[k]);
       const stop=path.findIndex(i=>m.suspects.includes(i)||m.traps.includes(i)||k&&i===m.guard);
       return stop<0?path:path.slice(0,stop+1);
-    }),forecast);
+    }),forecast,extraPaths);
     for(const [k,t] of s.sides.entries()){
       const from=t.pos,seen=new Set(t.air.seen);
       let path=plans[k];
@@ -40704,7 +40899,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       (dest[t.pos]??=[]).push(t.id);
       m.moves.push(move);
     }
-    extraOrders(s,escort?.paths,cleared);
+    extraOrders(s,extraPaths,cleared);
     // Simultaneous orders all test the same original terrain.
     if(cleared.size){
       for(const r of m.trapRolls)if(!r.pass&&cleared.has(r.sq))r.otherCleared=true;
@@ -41248,13 +41443,16 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   function patrolTouch(){
     let press=null;
     sideEl.addEventListener('pointerdown',e=>{
-      let b=e.target.closest('.patrolBtns button,.hintLink');
+      let b=e.target.closest('.patrolBtns button,.hintLink,.valleyTabs [data-miner=unit],.valleyTabs [data-miner=focus]');
       press=front&&e.pointerType==='touch'&&b?{b,id:e.pointerId,x:e.clientX,y:e.clientY}:null;
     });
     sideEl.addEventListener('pointercancel',()=>press=null);
     sideEl.addEventListener('pointerup',e=>{
       let p=press;press=null;
       if(!p||e.pointerId!==p.id||Math.hypot(e.clientX-p.x,e.clientY-p.y)>9)return;
+      // Touch browsers can suppress the click immediately following a drag.
+      // Selection replaces the tab; a late native click cannot bubble via it.
+      if(p.b.dataset.miner&&front&&p.b.isConnected){p.b.click();return}
       let clicked=false;p.b.addEventListener('click',()=>clicked=true,{once:true});
       setTimeout(()=>{if(!clicked&&front&&p.b.isConnected&&!p.b.disabled)p.b.click()},80);
     });
@@ -41277,12 +41475,61 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       if(roundReady(s))resolveRound(me.pos);
       return true;
     }
+    if(a==='visitFarm'){campSwitch(false);campSpot='farm';campDesk=false;render();return true}
+    if(a==='cartFocus'){chooseUnit(s,s.sides[0]);return true}
     if(a==='listen'){campSwitch(false);if(radioAllowed(s))handleRadio('radio',s);return true}
     if(a==='hint'){patrolHint=true;renderFront();return true}
     if(fogActions(s,a))return true;
     if(a==='nextPatrol'&&m.pause){m.pause=false;s.next=0;resetSelection();save();render();sideEl.scrollTop=0;root.querySelector('.o2-main').scrollTop=0;return true}
     if(a==='powerHome'&&(m.powered||s.camp.parts)){campSwitch(false);return true}
     return false;
+  }
+  function fieldObjective(s){
+    const me=s.sides[0],c=s.camp,r=s.radio,u=activeUnit(s),eng=engineers(s),extra=u!==me&&!crewFocus(s);
+    if(extra)return [squadTitle(u)+' · Guard or scout','Explore, escort a miner or fight. Only Squad 1 carries scrap and handles calls.',mbtn('cartFocus','Select Squad 1')];
+    if(canOpenHatch())return ['Choose your survivor','Answer the call at the shelter hatch.',mbtn('joinCrew','Answer the radio',true)];
+    if(r?.phase==='choice')return ['Choose a call','Send Squad 1 for a family or a convoy.',mbtn('listen','Open radio',true)];
+    if(r?.phase==='return'||r?.phase==='outbound')return [callTitle(s),'Squad 1 · '+callText(s),'',radioGoal(s)];
+    if(r?.phase==='waiting'&&c.food>=10)return ['Welcome the family','Share 10 food to welcome '+(r.worker?.name||'your new worker')+'.',mbtn('listen','Open radio',true)];
+    if(!c.farm&&c.scrap>=10)return ['Plant the farm','You have '+c.scrap+' building scrap. Spend 10 to grow food.',mbtn('visitFarm','Open farm',true)];
+    if(c.cargo)return ['Bring the scrap home','Return Squad 1 to HOME at '+coords(me.id)+' to bank '+c.cargo+' scrap.','',me.id];
+    if(!c.farm){
+      const plot=c.plots.filter(p=>findAt(s,me,p.sq)&&p.sq!==me.pos).sort((a,b)=>distance(a.sq,me.pos)-distance(b.sq,me.pos))[0];
+      const where=plot?findInfo(plot).name+' · '+coords(plot.sq)+'. Send Squad 1, then bring the scrap HOME.':'Explore with Squad 1. Look for a wreck, workshop or guarded depot.';
+      return ['First farm · '+c.scrap+'/10 scrap',where,'',plot?.sq];
+    }
+    if(!c.harvested&&!c.food&&!c.boost){
+      const n=Math.max(1,c.harvest-s.round);
+      return ['First harvest in '+n+' turn'+(n===1?'':'s'),'Move a squad'+(eng.some(w=>!w.job&&w.hurtUntil<=now())?' or miner':'')+' in the valley to grow '+10*c.farm+' food.',mbtn('visitFarm','View farm')];
+    }
+    if(!eng.length)return ['Recruit an engineer','Hire an engineer at Mags’ shop, then get a pickaxe. Generals do not mine.','<button data-miner="hireSquad">Hire crew</button>'];
+    if(eng.every(w=>w.hurtUntil>now()||w.job&&w.job.id!=='dig'))return ['Scout with Squad 1','Your engineers are busy or recovering. Look for scrap or check their progress at camp.'];
+    const pack=eng.find(w=>w.ore),idle=eng.find(w=>!w.job&&!w.ore&&w.hurtUntil<=now()),dig=eng.find(w=>w.job?.id==='dig');
+    const p=pack||dig||idle;
+    if(p&&!s.firstOre){
+      const name=first(p);
+      return [pack?'Bring ore home':dig?(ready(dig)?'Pack the ore':'Protect '+name):'First ore delivery',pack?'Move '+name+' back to HOME to bank the ore.':dig?(ready(dig)?'Pack the ore before moving home.':name+' is mining at '+coords(p.pos)+'. Send a squad to cover the mine.'):!drillFor()?'Get a working pickaxe from Mags for '+name+'.':'Send '+name+' to a mine. Bring ore HOME to unlock Mags’ orders.',crewButton('focus','View '+name,p.id,true)];
+    }
+    return ['Valley patrol','Guard your miners or bring back scrap for camp upgrades.'];
+  }
+  function fieldReceipt(s){
+    if(!s.mission.powered||needFlight(s))return;
+    const m=s.mission,events=m.events||[],r=s.radio;
+    const notices=events.filter(x=>/^(Panels installed|Wall panels|Family safe|Family located|The family took shelter|The panels were left|Unloaded |Farm harvest|You dropped |You took |You repaired |You won at |You lost |You cleared |Squad [23] retreated)/.test(x)||/Your (squad|militia) returned home/i.test(x)||S.people.some(p=>x.startsWith(first(p)+' ')&&/delivered|retreated|recovered|dropped/i.test(x)));
+    const active=activeUnit(s);
+    if(!notices.length&&!crewFocus(s)&&isSeam(s,active.pos)&&!engineers(s).some(p=>p.pos===active.pos)){
+      const left=seamWait(s,active.pos);
+      notices.push(gradeAt(s,active.pos).name+' mine · '+coords(active.pos)+'. '+(left?'Resting for '+left+' turns.':'Militia can guard this mine. Only an engineer can dig.'));
+    }
+    if(!notices.length&&r?.phase==='done'&&r.shield&&(r.installedTurn===s.round||!Number.isInteger(r.installedTurn)&&r.lastRound===s.round&&events.some(x=>x.includes('panels installed'))))notices.push('Panels installed. Your next lost scrap load goes straight to storage.');
+    if(notices.length){
+      const card=el('div','returnSlip','');
+      card.setAttribute('role','status');
+      const caption=document.createElement('b');caption.textContent='Turn '+s.round+' · Result';card.append(caption,notices.slice(0,2).join(' '));
+      sideEl.prepend(card);
+    }
+    const rush=sideEl.querySelector('.rushSlip'),tabs=sideEl.querySelector('.valleyTabs');
+    if(rush&&tabs)tabs.after(rush);
   }
   function patrolPanel(s){
     let m=s.mission,me=s.sides[0],flight=needFlight(s),ready=roundReady(s),wait=m.pause,won=m.powered&&!m.ack;
@@ -41306,7 +41553,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       if(m.powered&&canOpenHatch())actions+=mbtn('joinCrew','Answer the radio');
     }else{
       if(!m.winner&&m.loading!==me.id&&airMode!=='guard'&&(patrolHint||s.round===m.start))guide=flight?missionScan(s,me):missionTarget(s,me);
-      if(!flight&&radioGoal(s)!=null)guide=missionStep(s,me,radioGoal(s));
+      if(!flight&&!m.powered&&radioGoal(s)!=null)guide=missionStep(s,me,radioGoal(s));
       if(guide!=null&&airSquare(guide)&&!cannotDrop(guide)&&!(guide===me.pos&&!flight)){
         let n=sq(guide);n.classList.add('guideDrop');n.title='Suggested '+(flight?'scan':'move')+' · '+coords(guide);
       }else guide=null;
@@ -41345,18 +41592,28 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     }
 
     if(m.events?.length&&(ready||m.events.length>2))events='<details class="patrolLog"><summary>Last turn</summary>'+m.events.map(e=>'<div>'+String(e).replaceAll('&','&amp;').replaceAll('<','&lt;')+'</div>').join('')+'</details>';
-    if(m.powered&&s.radio?.phase==='done'&&!flight&&ready&&!engineers(s).length){
-      h='Recruit an engineer';
-      note='Hire an engineer at Mags’ shop. Give them a pickaxe and drag them to a mine.';
-      extra=s.radio.shield?'Panels installed. Your next lost scrap haul is protected.':'Explore the valley for salvage while you build your crew.';
-      actions+='<button data-miner="hireSquad">Hire crew</button>';
-    }
-    if(m.powered&&radioAllowed(s)&&s.radio.phase!=='done'&&!flight){
-      if(ready)extra=callText(s);
-      if(['choice','waiting'].includes(s.radio.phase))actions+=mbtn('listen','Open radio',true);
+    const poweredGuide=m.powered&&m.ack&&!flight;
+    if(poweredGuide){
+      const [title,detail,button='',goal]=fieldObjective(s);
+      h=title;note=detail;actions=button;
+      extra=ready?'':'Next move in <b data-time>'+roundTime(s)+'</b>';
+      if(ready&&!me.air.stock)controls='';
+      if(ready&&airSquare(goal)&&!crewFocus(s)&&activeUnit(s)===me){
+        let next=missionStep(s,me,goal);
+        if(next===me.pos||cannotDrop(next)){
+          const route=groundPath(s,me,goal);
+          next=route[Math.min(2,route.length)-1];
+        }
+        if(airSquare(next)&&next!==me.pos&&!cannotDrop(next)){
+          sq(next).classList.add('guideDrop');sq(next).title='Suggested move · '+coords(next);
+        }
+      }
     }
     const local=findAt(s,me,me.pos);
-    if(ready&&!flight&&needsSearch(local)&&roomFor(s,me)>0&&m.loading!==me.id){
+    if(!ready&&poweredGuide&&activeUnit(s)===me&&needsSearch(local)&&roomFor(s,me)>0){
+      h=findInfo(local).name;note='Next turn: '+(local.kind==='depot'?'raid this depot':'search here')+' with Squad 1 for up to '+Math.min(roomFor(s,me),findInfo(local).value)+' scrap. You can also move on.';
+    }
+    if(ready&&!flight&&(!m.powered||activeUnit(s)===me)&&needsSearch(local)&&roomFor(s,me)>0&&m.loading!==me.id){
       const info=findInfo(local);
       h=info.name;note=info.tip+(roomFor(s,me)<info.value?' Only '+roomFor(s,me)+' fits. The rest stays here.':'');
       actions=mbtn('salvage',local.kind==='depot'?'Raid depot':'Search workshop',true)+actions;
@@ -41364,7 +41621,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     }
     const alert=terrainHint(s);
     const urgent=!!chaseInfo(s);
-    if(ready&&!flight&&alert&&!urgent&&!needsSearch(local)&&m.loading!==me.id&&radioGoal(s)==null)extra=alert;
+    if(ready&&!flight&&alert&&!urgent&&!needsSearch(local)&&m.loading!==me.id&&radioGoal(s)==null&&!poweredGuide)extra=alert;
     if(!m.winner&&!m.race.firstHome&&!flight){
       if(ready&&m.loading&&m.loading!==me.id&&!me.air.seen.includes(m.yard)){
         h='Find the scrapyard';note='Move into the fog or send a drone to scout.';
@@ -41398,7 +41655,12 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     out='<section class="moveInfo missionBrief" style="--team:'+army(me.id).color+'"><header><img src="'+face+'" alt=""><div><strong>'+name+'</strong>'+(badge?'<span>'+badge+'</span>':'')+'</div></header>'+(!m.powered?raceTrack(s)+racePulse(s):'')+
        '<h2>'+(h===name?'Turn report':h)+'</h2><p id="dropNote" aria-live="polite">'+note+'</p>'+
        (urgent?'<div class="chaseMessage">'+alert+'</div>':'')+buttons+rollSummary(s,ready)+((m.loading||m.carrier)&&!s.camp.cargo?'':cargoReadout(s))+controls+(extra?'<div class="missionTip">'+extra+'</div>':'')+info+events+'</section>';
-    sideEl.innerHTML=out;lastTick=tickState();
+    sideEl.innerHTML=out;
+    if(poweredGuide){
+      const brief=sideEl.querySelector('.missionBrief');brief.classList.add('powerGuide');
+      brief.querySelector('h2').textContent=h;
+    }
+    lastTick=tickState();
   }
   function powerRoom(room,s){
     let m=s.mission,firstCrew=canOpenHatch();
@@ -41413,7 +41675,8 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     if(o.mode==='decoy')return s.hunt?.target===t.id&&s.hunt.pos===o.sq?'':'No hunter in pursuit.';
     if(o.mode==='guard'){
       if(!t.air.contact)return 'Spot a rival drone first.';
-      return o.sq===t.id||o.sq===t.pos||fieldPeople(s).some(q=>q.t===t&&q.w.pos===o.sq)?'':'Guard your base, squad or miner.';
+      const friendly=t===s.sides[0]&&escortUnits(s).some(u=>u.pos===o.sq);
+      return o.sq===t.id||o.sq===t.pos||friendly||fieldPeople(s).some(q=>q.t===t&&q.w.pos===o.sq)?'':'Guard your base, squad or miner.';
     }
     if(o.mode!=='scout')return 'Choose Scout or Guard.';
     return airArea(o.sq).some(i=>!t.air.seen.includes(i)||unsure(s,t,i))?'':'Choose fog or a question mark to scan.';
@@ -41706,6 +41969,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       const d=heldPiece;if(!d||e.pointerId!==d.id)return;
       let dx=e.clientX-d.x,dy=e.clientY-d.y;
       if(!d.dragged&&Math.hypot(dx,dy)<5)return;
+      if(!d.dragged&&S.season.mission.powered&&!needFlight(S.season))paintSquadRange(S.season,S.season.sides[0]);
       d.dragged=true;
       if(unit.classList.contains('fly'))unit.style.translate=dx+'px '+dy+'px';
       else{
@@ -41721,7 +41985,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       if(!d.dragged&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<5){select();return;}
       let i=pointToIndex(e.clientX,e.clientY);
       if(!needFlight(S.season)&&S.season.mission.powered){
-        boardEl.classList.remove('placing');resetSelection();orderSquad(S.season,S.season.sides[0],i);return;
+        boardEl.classList.remove('placing');resetSelection();renderFront();orderSquad(S.season,S.season.sides[0],i);return;
       }
       if(!needFlight(S.season)&&i===S.season.sides[0].pos){boardEl.classList.remove('placing');aim=null;tapMode=false;renderFront();return;}
       placeOrder(i);
@@ -41732,7 +41996,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     unit.onkeydown=e=>{
       if(!front||!roundReady(S.season))return;
       if(e.key==='Escape'){resetSelection();renderFront();return;}
-      if(e.key==='Enter'&&tapMode&&aim!=null){e.preventDefault();placeOrder(aim);return;}
+      if(e.key==='Enter'&&tapMode&&aim!=null){e.preventDefault();if(S.season.mission.powered&&!needFlight(S.season))orderSquad(S.season,S.season.sides[0],aim);else placeOrder(aim);return;}
       const delta={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]}[e.key];if(!delta)return;
       e.preventDefault();tapMode=true;boardEl.classList.add('placing');
       let b=BOARD[aim??(needFlight(S.season)?S.season.sides[0].id:S.season.sides[0].pos)];hoverRoute(idxAt(Math.min(10,Math.max(0,b.row+delta[0])),Math.min(10,Math.max(0,b.col+delta[1]))));
@@ -41806,8 +42070,9 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     boardEl.querySelector('#yourUnit').style.visibility='';
     if(!crewFocus(s)&&s.mission.powered&&!needFlight(s)&&buddy(activeUnit(s)))crewChoice=activeUnit(s).workerId;
     patrolPanel(s);paintMiners(s);showSquads(s);workerPanel(s);
+    if(s.mission.powered&&!crewFocus(s)&&!needFlight(s)&&activeUnit(s)!==me)paintSquadRange(s,activeUnit(s));
     prizePanel(s);if(pendingPrize(s)||sitePanel(s))return;
-    dutyPanel(s);
+    dutyPanel(s);fieldReceipt(s);
     if(s.mission.powered&&s.mission.ack) {
       const rows=s.sides.slice().sort((x,y)=>y.score-x.score).map(t=>'<div class="standing"><span style="color:'+army(t.id).color+'">'+army(t.id).name+(t===me?' · You':'')+'</span><b>'+t.score+' pts · '+(t===me?s.camp.scrap:t.scrap)+' scrap · '+(t===me?S.ingots:t.worker?.banked||0)+' ingots</b></div>').join('');
       (sideEl.querySelector('.fieldReport')||sideEl).insertAdjacentHTML('beforeend','<details class="standings"><summary>Faction standings</summary>'+rows+'</details>');
@@ -41868,7 +42133,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   }
   function workName(p){
     let j=p.job;
-    if(j.id==='scrap')return 'Gathering scrap';
+    if(j.id==='scrap')return 'Gathering scrap for credits';
     return ({dig:'Mining',search:'Scouting',patrol:'Patrolling',scrap:'Scrapping',haul:'Hauling',repair:'Repairing',scavenge:'Scavenging',escort:'Escorting',train:'Training'})[j.id]||JOBS[j.id]?.name||'Working';
   }
   function workIcon(p){
@@ -41991,7 +42256,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     if(s.camp.parts)return tip('Generator parts ready','Fit the parts at the generator to restore power.','settlement','Go to outpost');
     if(!s.mission.powered&&!crew.length)return tip(patrolStatus(s),patrolNote(s),'front','Return to the valley');
     if(done&&localEngineer(done)&&done.job?.id==='dig')return tip(first(done)+' finished mining','Pack the ore and bring it back to HOME.','follow','View miner',done);
-    if(done)return tip(first(done)+' is back.',workName(done)+' is finished. Collect the haul to free up '+first(done)+' for another job.','finish','Collect '+first(done)+'’s haul',done);
+    if(done)return tip(first(done)+' · Shift complete',workName(done)+' is finished. Review the outcome before assigning more work.','finish','Check result',done);
     if(canOpenHatch())return tip('Bram is on the radio','Two survivors are asking for shelter. You have one spare bed. Hear their stories before you choose.','hatch','Answer the radio');
     if(!crew.length)return tip('Rebuild your crew','Mags can find a new recruit. If you’re short on credits, finish a Sprint race.','hire','See available recruits');
     if(S.lastDaily!==today())return tip('Supplies have arrived','Your daily delivery includes 20 credits. Collect them before buying gear.','rations','Claim 20 credits');
@@ -42009,7 +42274,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       }
     }
     let green=free.find(p=>!p.worked&&nearbyWork(p,'scrap')!=null);
-    if(green){let i=nearbyWork(green,'scrap');return tip('Put '+first(green)+' to work','Gather scrap for '+(S.richSite===i?30:10)+' credits in 10 minutes. '+(fare(green,i)?'Travel costs '+fare(green,i)+' points.':'No travel or tools needed.'),'scrap','Gather scrap',green)}
+    if(green){let i=nearbyWork(green,'scrap');return tip('Put '+first(green)+' to work','Earn '+(S.richSite===i?30:10)+' credits in 10 minutes, not building scrap. '+(fare(green,i)?'Travel costs '+fare(green,i)+' points.':'No travel or tools needed.'),'scrap','Work for credits',green)}
     if(roundReady(s))return tip('Move your squad','Scout for salvage or escort a miner home.','front','Move squad');
     if(free.length)return tip('Choose a job for '+first(free[0]),'Drag the portrait to a scanned square. You can check the pay and cost before committing.','follow','Choose a job',free[0]);
     let worker=crew.find(p=>p.job&&!p.job.helped&&!p.job.escortOf);
@@ -42035,7 +42300,8 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       (tip.action==='front'?'':deskButton('front',next))+'</div>'+roster+
       (S.rigs.length?'<div class="rigLine">Mining rigs: '+S.rigs.length+' · '+S.rigs.reduce((a,r)=>a+rigReady(r),0)+' loads ready</div>':'')+
       '</section><section class="placesDesk"><h2>Outpost services</h2>'+
-      shortcut('shop','shop_mags','Mags’ shop','Buy tools, hire crew or repair gear')+
+      shortcut('shop','shop_mags','Mags’ shop','Buy tools, hire crew or upgrade gear')+
+      (S.ingots>=CELL_COST&&GEAR_ORDER.some(gearHas)?deskButton('upgrade','Upgrade gear · 2 ingots per cell'):'')+
       shortcut('race','valley',window.G?.started&&!G.gameOver?'Resume Sprint':'Race for credits','Play a board race while your crew works')+
       '<details class="moreDesk" '+(opened?'open':'')+'><summary>More options</summary><div>'+
       deskButton('field','Valley map')+deskButton('reports','Reports & memorial')+deskButton('guide','Field guide')+deskButton('orders','Replay introduction')+deskButton('menu','Main menu')+
@@ -42057,7 +42323,18 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       if(p.job)inspectShift(p);return true;
     }
     if(a==='inspect'){inspectShift(p);return true}
-    if(a==='finish'){if(p&&ready(p)&&!p.job.escortOf){const cr=S.credits,ore=S.ingots;collect(p);toast(first(p)+' · '+(S.ingots-ore>0?'+'+(S.ingots-ore)+' ingots  ':'')+(S.credits-cr>0?'+'+(S.credits-cr)+' credits':S.ingots===ore?'Job collected':''))}return true}
+    if(a==='upgrade'){openShop('upgrades');return true}
+    if(a==='finish'){
+      if(p&&ready(p)&&!p.job.escortOf){
+        const cr=S.credits,ore=S.ingots,mem=S.memorials.length;
+        collect(p);
+        const outcome=S.memorials.length>mem?S.memorials.at(-1).how:
+          p.hurtUntil>now()?'Injured · rest or use a med kit':
+          [S.ingots>ore?'+'+(S.ingots-ore)+' ingots':'',S.credits>cr?'+'+(S.credits-cr)+' credits':''].filter(Boolean).join(' · ')||'Shift complete';
+        toast(first(p)+' · '+outcome);
+      }
+      return true;
+    }
     if(a==='shop'||a==='medic'){openShop(a==='medic'?'supplies':'gear');if(p&&a==='shop'){shopSel='pick';shopSay='The pickaxe is first on the shelf. Buy it, then head back to the outpost.';renderShop()}return true}
     if(a==='rations'){claimDaily();return true}
     if(a==='rigcollect'){collectRigs();save();render();return true}
@@ -42121,13 +42398,13 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     root.querySelector('#mapHint').textContent=selSq!=null?squareInfo(selSq).name:'Drag a portrait or tap a square';
   }
   function campMaster(){if(S.season&&!S.season.mission?.powered)return patrolHelp();
-    if(front){modal('<section class="hx hx-help"><div class="hx-label">Quartermaster</div><h3>Explore the valley</h3><p>From HOME, a mine truck carries a miner and escort up to four squares on a clear, scouted route. Walk home with the ore. Mags offers 100 credits to the first faction to deliver 10 ingots HOME in six turns. Only new deliveries count. You keep the ore. The next order opens 10 turns after this one ends.</p><p>Three surface mines near home give 2 ingots in 1 hour. Two mid mines give 10 in 4 hours. Across the river, two deep mines give 40 in 12 hours, half on completion. These are base pickaxe rates; tools and experience can improve them. Drag militia onto a miner, then move the miner. The squad stays until you detach it. Hire up to two more squads from Mags for 100 credits each. Tap a squad name to pick it from a stack. Bring packed ore to HOME. A lone miner escapes a clash alive but drops the ore. Work continues offline. Attacks only happen when you submit a turn.</p><p>Your pilot stays home. All squads move up to two squares, including diagonals. End on fog or use a drone to scan ahead. Walking reveals nearby terrain. Bandits and traps block passage.</p><p>Move a squad onto the hideout to fight, even during the scrapyard race. A lone miner retreats. The first faction to win ends all hunts, cuts the traps in half and removes one patrol. Salvage takes 16 turns to return instead of 8. Each load closes that mine for 10 turns, for everyone.</p><p>When you spot a rival drone, you can guard one friendly location instead of scanning. This hides your unit there, not the terrain.</p><footer><button data-m="close">Got it</button></footer></section>');return;}
-    var p=byId(selPerson),active=!!p&&!p.job,valid=canOpenHatch(),note=valid?'Start by letting someone in. Bram knows the mines and Cole handles danger.':!p?'Bring someone in through Mags’ shop. A Sprint finish pays even if you lose.':ready(p)?first(p)+' is waiting. Collect the haul, then give the next order.':p.job?first(p)+' is busy. You can check the battlefield or race while you wait.':p.hurtUntil>now()?'Get a med kit from Mags, or give your survivor time to heal.':fuel()<10?'Rest a while, or finish Sprint for 30 more points. Your crew stays put.':!S.tf.scav?'Your base has two scrap loads. Gather one, then scout to reveal a rich site.':S.ingots?'Take your ingots to market. Check the route before committing.':p.role==='engineer'&&!drillFor()?'Ask Mags for a pickaxe before mining. You can scout without tools.':'Scout for a find, or stay nearby and save points for the return trip.';
+    if(front){modal('<section class="hx hx-help"><div class="hx-label">Quartermaster</div><h3>Explore the valley</h3><p>From HOME, a mine truck carries a miner and escort up to four squares on a clear, scouted route. Walk home with the ore. Finish the call and bring your first ore HOME to unlock Mags’ race. The first faction to bring 10 more ingots HOME earns 100 credits. Fast has no turn limit. Relaxed and Eternal allow six turns. Only new deliveries count. You keep the ore. The next order opens 10 turns after this one ends.</p><p>Three surface mines near home give 2 ingots in 1 hour. Two mid mines give 10 in 4 hours. Across the river, two deep mines give 40 in 12 hours, half on completion. These are base pickaxe rates; tools and experience can improve them. Drag militia onto a miner, then move the miner. The squad stays until you detach it. Hire up to two more squads from Mags for 100 credits each. Tap a squad name to pick it from a stack. Bring packed ore to HOME. A lone miner escapes a clash alive but drops the ore. Work continues offline. Attacks only happen when you submit a turn.</p><p>Your pilot stays home. All squads move up to two squares, including diagonals. End on fog or use a drone to scan ahead. Walking reveals nearby terrain. Bandits and traps block passage.</p><p>Move a squad onto the hideout to fight, even during the scrapyard race. A lone miner retreats. The first faction to win ends all hunts, cuts the traps in half and removes one patrol. Salvage takes 16 turns to return instead of 8. Each load closes that mine for 10 turns, for everyone.</p><p>When you spot a rival drone, you can guard one friendly location instead of scanning. This hides your unit there, not the terrain.</p><footer><button data-m="close">Got it</button></footer></section>');return;}
+    var p=byId(selPerson),active=!!p&&!p.job,valid=canOpenHatch(),note=valid?'Start by letting someone in. Bram knows the mines and Cole handles danger.':!p?'Bring someone in through Mags’ shop. A Sprint finish pays even if you lose.':ready(p)?first(p)+' is waiting. Collect the haul, then give the next order.':p.job?first(p)+' is busy. You can check the battlefield or race while you wait.':p.hurtUntil>now()?'Get a med kit from Mags, or give your survivor time to heal.':fuel()<10?'Rest a while, or finish Sprint for 30 more points. Your crew stays put.':!S.tf.scav?'Earn credits with scrap jobs. Bring building scrap HOME with the squad.':S.ingots?'Spend two banked ingots per upgrade cell at Mags’ shop.':p.role==='engineer'&&!drillFor()?'Ask Mags for a pickaxe before mining. You can scout without tools.':'Scout for a find, or stay nearby and save points for the return trip.';
     modal('<section class="hx hx-help"><div class="hx-label">Quartermaster / On duty</div><h3>Field briefing</h3><p>'+note+'</p><p><b>One shared pool.</b> Each square costs 10 points, including diagonals. Working where you stand costs no movement. Get 10 back every 10 minutes or 30 per Sprint, up to 100.</p><p>Drag a portrait or tap a destination to see jobs. Choose a job or Move only to confirm. A pilot escort pays for its own route too.</p><footer><button class="hx-quiet" data-m="close">Dismiss</button><button data-m="'+(valid?'hatch':!p?'campHire':ready(p)?'campClaim':active?'fieldVisit':'race')+'">'+(valid?'Open hatch':!p?'Hire crew':ready(p)?'Collect':active?'See battlefield':'Play Sprint')+'</button></footer></section>');
   }
   function planner(){
     let p=byId(selPerson);
-    let jobs={near:'Nearby',scrap:'Scrap',search:'Scout',dig:'Mine',haul:'Trade',treat:'Heal',repair:'Repair',salvage:'Salvage',patrol:'Patrol',train:'Train',killzone:'Killing Ground'};
+    let jobs={near:'Nearby',scrap:'Credits',search:'Scout',salvage:'Salvage',patrol:'Patrol',train:'Train',killzone:'Killing Ground'};
     let top='<section class="o2-card dispatch"><div class="o2-h">Field orders</div>';
     if(!p)return top+'<p>Choose a survivor at the outpost to move.</p><button class="o2-b" data-a="camp">Return to outpost</button></section>';
     top+='<div class="dispatchRow"><select aria-label="Choose unit" id="unitPick">'+S.people.map(q=>'<option value="'+q.id+'" '+(q===p?'selected':'')+'>'+q.name+'</option>').join('')+'</select><select aria-label="Find work" id="taskPick">'+Object.entries(jobs).map(([k,v])=>'<option value="'+k+'" '+(filterJob===k?'selected':'')+'>'+v+'</option>').join('')+'</select></div>';
@@ -42393,7 +42670,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       if(cost&&!whyMove)html+='<button class="o2-b" data-a="relocate">Move only · '+cost+' pts</button>';
     }
     if(info.mags){ html+='<div class="o2-job"><div><div class="o2-jt">Mags Calder</div><div class="o2-jd">Gear, upgrades, hiring and supplies. Trust: '+TRUST[trustLvl()].name+'.</div></div><button class="o2-b o2-go" data-a="shop">Enter the shop</button></div>'; }
-    if(info.shop==="hire"){
+    if(info.shop==="hire"&&!starterDue()){
       (S.atHatch||[]).forEach(function(cid){ var cc=castById(cid); if(!cc) return; html+='<div class="o2-job"><div style="display:flex;gap:10px;align-items:center"><div class="o2-face" style="background-image:url(leaders/'+cc.face+'.webp)"></div><div><div class="o2-jt">'+cc.name+' is in Ashville \u00b7 '+COST.ashville+'</div><div class="o2-jd">'+ROLES[cc.role].name+'. You turned '+(cc.g==="m"?"him":"her")+' away on Day 1. \u201cStill need a hand? No hard feelings. Mostly.\u201d No bad habits.</div></div></div><button class="o2-b o2-go" data-a="hatchhire" data-c="'+cid+'" '+(S.credits<COST.ashville?'disabled':'')+'>Bring '+(cc.g==="m"?"him":"her")+' home</button></div>'; });
       html+='<div class="o2-job"><div><div class="o2-jt">Ashville recruit \u00b7 '+COST.ashville+'</div><div class="o2-jd">Cheaper than Mags, but 30% come with a bad habit (Slow, Clumsy or Greedy).</div><div class="o2-pick">'+
         ["engineer","general","pilot"].map(function(r){return '<button class="o2-b" data-a="hire" data-role="'+r+'" '+(S.credits<COST.ashville?'disabled':'')+'>'+ROLES[r].name+'</button>';}).join("")+'</div></div></div>';
@@ -42450,7 +42727,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     campPaint();
     if(!fieldOpen||front){lastTick=tickState();return;}
     var active=byId(selPerson);var html=(active?.job&&selSq==null?workCard(active):'')+(S.season?'<button class="o2-b" data-a="front">Faction map · Round '+(S.season.round+1)+'</button>':'')+(selSq!=null?squarePanel():'')+planner();
-    if(!(S.people.length===1&&active?.job&&selSq==null&&!active.pick))html+='<div class="o2-card"><div class="o2-h"><span>SURVIVORS \u00b7 '+S.people.length+'</span><span style="color:#8c93a0;letter-spacing:0;font-weight:400">'+(commandActive()?"Capitol command active: digs repeat":"")+'</span></div>'+
+    if(!(S.people.length===1&&active?.job&&selSq==null&&!active.pick))html+='<div class="o2-card"><div class="o2-h"><span>SURVIVORS \u00b7 '+S.people.length+'</span><span style="color:#8c93a0;letter-spacing:0;font-weight:400">'+(commandActive()?"Capitol shift in progress":"")+'</span></div>'+
       (S.people.length? S.people.map(personRow).join("") : "No crew on duty.")+'</div>';
     if((S.rigs||[]).length){ var rdy=S.rigs.reduce(function(m,r){return m+rigReady(r);},0); html+='<div class="o2-card"><div class="o2-h"><span>MINING RIGS \u00b7 '+S.rigs.length+'/'+S.rigSlots+'</span>'+(rdy?'<button class="o2-b o2-go" data-a="rigs" style="padding:3px 10px;font-size:11px">Collect '+rdy+' load'+(rdy>1?'s':'')+'</button>':'')+'</div>'+S.rigs.map(function(r){ var c=rigReady(r); return '<div class="o2-jd">Depot '+(r.sq+1)+': '+(r.wear>=100?'<span class="o2-risk">broken</span>':(c?c+' ready':'digging, next in '+fmt(rigCycleMs()-(now()-r.since)%rigCycleMs()))+' \u00b7 condition '+(100-r.wear)+'%')+(c>=6?' \u00b7 storage full':'')+'</div>'; }).join("")+'</div>'; }
     html+=saveCard()+'<details class="o2-card"><summary>Power levels &amp; regions</summary>'+ringsCard()+'</details>';
