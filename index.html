@@ -35872,6 +35872,12 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
 #saOp2.front .fieldUnit[hidden]{display:none!important}
 #saOp2.front #o2Board button.o2-sq.shieldZone{outline:2px solid #9df2df;outline-offset:1px}
 #saOp2.front .fieldUnit.rival{transition:none}
+#saOp2.front #yourUnit:not(.lift):after{top:auto;bottom:0;font-size:clamp(7px,1.45cqw,10px);padding:1px 3px}
+#saOp2.front #yourUnit.fly:not(.lift):after{display:none}
+#saOp2.front #yourUnit{width:8%;min-width:0}
+#saOp2.front .fieldUnit.rival.pack{width:3.6%;border-width:1px;z-index:5}
+#saOp2.front .fieldUnit.rival.parkedUnit{width:6.6%}
+#saOp2.inField #o2Board button.o2-sq.obstacle:after{font-size:1.85cqw}
 #saOp2.inField #o2Board .o2-sq.unseen{background-color:#1a2935!important}
 #saOp2 .flightMark{pointer-events:none;position:absolute;z-index:6;width:3%;aspect-ratio:1;border-radius:50%;background:#f1ab78;box-shadow:0 0 0 3px #43271f,0 0 10px #ff9563}
 #saOp2 .flightMark:before,#saOp2 .flightMark:after{content:'';position:absolute;background:#2a1408;top:45%;left:10%;width:80%;height:12%;transform:rotate(45deg)}
@@ -37328,6 +37334,20 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
       piece.title=k?army(t.id).name:'You · '+army(me.id).name;
       let b=BOARD[!k&&flight?t.id:t.pos],shift=k&&s.sides.slice(0,k).some(q=>q.pos===t.pos)?(b.col===10?-1:1)*3.5:0;
       piece.style.left=((b.col+.5)*100/11+shift)+'%';piece.style.top=((b.row+.5)*100/11)+'%';
+      let friends=s.sides.filter(q=>q.pos===t.pos&&airVisible(s,me,q));
+      let pack=k>0&&friends.length>1;
+      piece.classList.toggle('pack',pack);
+      if(pack){
+        let others=friends.filter(q=>q.id!==me.id),n=others.indexOf(t);
+        if(friends.includes(me)){
+          piece.hidden=true;
+        }else{
+          const count=others.length,cols=count>4?3:2;
+          piece.style.width=(cols===3?2.35:3.6)+'%';
+          piece.style.left=((b.col+(n%cols+.5)/cols)*100/11)+'%';
+          piece.style.top=((b.row+(Math.floor(n/cols)+.5)/Math.ceil(count/cols))*100/11)+'%';
+        }
+      }else piece.style.width='';
       piece.classList.toggle('resting',!ready);
     });
     boardEl.querySelectorAll('.flightMark').forEach(t=>t.remove());
@@ -37345,6 +37365,8 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     }
     let title=ready?'Drag your unit':last?.tie?'Site contested':s.sites.includes(me.pos)?siteTitle(me.pos)+' claimed':me.pos===me.id?'Home base':'In position';
     let next=ready?'Drag the gold portrait across scanned ground. Flags earn credits. Avoid striped squares.':last?.tie?'Both teams arrived together. No claim.':s.sites.includes(me.pos)?'This site pays through your next turn.':'Your squad is in position. The drone can explore farther next turn.';
+    let shared=s.sides.slice(1).filter(q=>q.pos===me.pos&&airVisible(s,me,q));
+    if(shared.length)next+=' Also here: '+shared.map(q=>army(q.id).name).join(', ')+'.';
     let rows=s.sides.slice().sort((x,y)=>y.score-x.score).map(t=>'<div class="standing"><span style="color:'+army(t.id).color+'">'+army(t.id).name+(t===me?' · You':'')+'</span><b>'+t.score+'</b></div>').join('');
     sideEl.innerHTML='<section class="moveInfo"><div class="unitBadge" style="background-image:url('+unitPhoto(me.id)+')"></div><div class="o2-h">'+army(me.id).name+'</div><h2>'+title+'</h2><p id="dropNote" aria-live="polite">'+next+'</p>'+
       flightReport(s)+(last?'<div class="turnReward">+'+last.earned+' credits <span>Turn '+s.round+'</span></div>':'')+
