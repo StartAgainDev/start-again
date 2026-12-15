@@ -36187,6 +36187,74 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
 #saOp2.front .fogControls button.hintLink{color:#d9dfe5;font-size:13px}
 @media(max-width:850px){#saOp2.front .fogControls{gap:8px;margin-top:6px}#saOp2.front .missionBrief .missionTip{margin-top:6px;padding-top:6px}}
 
+#saOp2.village .o2-top{display:none!important}
+#saOp2.village #campRoom{background:#101a1b;color:#fff2d6;scrollbar-color:#996f40 #0e1718}
+#saOp2 .settlementView{width:min(100%,calc((100dvh - 276px)*1.777),1460px);min-width:min(94%,810px);margin:0 auto;padding-bottom:12px;font:16px/1.4 system-ui}
+.campHeader,.campNav,.campStock,.campDetail{display:flex;align-items:center;gap:16px}
+.campHeader{min-height:74px;justify-content:space-between;padding:12px 0}
+#campRoom .settlementView h1,#campRoom .campDetail h2{margin:0;color:#ffedcf;font:bold 31px/1.1 Georgia,serif;letter-spacing:0}
+.campStock{gap:20px;font-size:15px;color:#e1dfcf}
+.campStock b{color:#ffce7c;margin-left:4px;font-size:17px;font-variant-numeric:tabular-nums}
+.campNav{gap:8px}
+#saOp2 .settlementView button,#saOp2 .deskTitle button{cursor:pointer;min-height:40px;color:#ffefd4;font:600 15px/1.2 system-ui;background:#203033;border:1px solid #64706d;border-radius:4px;padding:10px 15px}
+#saOp2 .settlementView button.nextOrder{background:#f4c273;border-color:#ffe1a0;color:#261a0a;font-weight:750}
+#saOp2 #campRoom .settlementView button.nextOrder:disabled{cursor:default;color:#c5cdc6;border-color:#526362;background:#293537;opacity:1}
+#saOp2 .settlementView button:enabled:hover,#saOp2 .deskTitle button:hover{filter:brightness(1.14);text-decoration:underline}
+#saOp2 .settlementView button:focus-visible{outline:3px solid #fff8dd;outline-offset:3px}
+.vista{position:relative;isolation:isolate;aspect-ratio:1672/941;container-type:inline-size}
+.campPhoto,.campChange{position:absolute;inset:0;background:url(leaders/settlement.webp) center/100% 100%;overflow:hidden}
+.campPhoto{box-shadow:0 8px 18px #06090760}
+.campPhoto:not(.lit){filter:saturate(.86) brightness(.89)}
+.campChange{background-image:url(leaders/settled.webp);pointer-events:none}
+.powerLines{mask-image:radial-gradient(ellipse 21% 17% at 54% 33%,black 72%,transparent),radial-gradient(ellipse 15% 14% at 84% 41%,black 72%,transparent)}
+.cargoCart{mask-image:radial-gradient(ellipse 11% 10% at 30% 46%,black 78%,transparent)}
+.cooking{mask-image:radial-gradient(ellipse 14% 12% at 24% 69%,black 75%,transparent)}
+.cropRows{clip-path:polygon(63% 74%,73% 61%,84% 63%,80% 79%,68% 78%)}
+.extraRows{clip-path:polygon(79% 80%,84% 63%,94% 67%,93% 82%)}
+.upSmoke{position:absolute;left:86%;top:16%;width:3%;aspect-ratio:1;border-radius:50%;background:radial-gradient(#eee9da99,transparent 70%);animation:campSmoke 4s infinite ease-out}
+.upSmoke.second{animation-delay:-2s}
+@keyframes campSmoke{0%{opacity:0;transform:translateY(0) scale(.3)}25%{opacity:.75}100%{opacity:0;transform:translate(115%,-280%) scale(2.2)}}
+#saOp2 .vista button.siteTag{position:absolute;transform:translate(-50%,-50%);min-height:0;padding:8px 13px;border:1px solid #dcca9d;background:#101819f0;color:#fff0c9;box-shadow:0 3px 9px #0b0a08aa;font-size:clamp(13px,1.5cqw,18px);white-space:nowrap}
+#saOp2 .vista .siteTag:after{content:"";position:absolute;inset:-2cqw -3cqw -9cqw}
+#saOp2 .vista :is([data-place=kitchen],[data-place=farm]):after{inset:-9cqw -3cqw -2cqw}
+#saOp2 .vista .siteTag.built{color:#c8fcd9;border-color:#98dcaa;background:#0f2b20f5}
+#saOp2 .vista button[aria-pressed=true]{background:#ffcf7e;color:#21180f;border-color:#fff1bd}
+.campDetail{justify-content:space-between;min-height:108px;padding:19px 4px 14px;gap:24px}
+#campRoom .campDetail h2{font-size:25px}
+#campRoom .campDetail p{color:#d0dbd5;font:16px/1.45 system-ui;margin:6px 0 0;max-width:68ch}
+.buildAction{display:grid;gap:5px;text-align:center;flex:none}
+.buildAction:not(:empty){width:235px}
+.buildWhy,.homeFoot,.campNotice{font-size:14px;color:#e3c18c}
+.campNotice{display:block;color:#bce9bc;margin-top:6px}
+.homeFoot{border-top:1px solid #46504c;padding:11px 4px;color:#c5d3d1;display:flex;align-items:center;gap:12px;line-height:1.45}
+.homeFoot i{flex:none;width:43px;height:47px;background:url(leaders/camp-room.webp) 80% 27%/490% auto;border:1px solid #927954;border-radius:3px}
+.homeFoot strong{color:#ebc489;display:block}
+body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
+#saOp2.front #o2Board .valleyMark.salvagePin{width:6.3%;aspect-ratio:1;padding:.45cqw;border:1px solid #c8be8b;background:#222815;border-radius:4px;box-shadow:0 2px 4px #0007;z-index:2}
+#saOp2.front #o2Board .valleyMark.salvagePin b{background:#c4e6a8;font-size:clamp(8px,1.7cqw,12px);top:80%}
+.fieldCargo{display:flex;align-items:center;gap:12px;color:#c7d4d4;font-size:14px;line-height:1.35;margin:10px 0}
+.fieldCargo strong{white-space:nowrap;color:#c3e5ad}
+@media(max-width:900px){
+#saOp2 .settlementView{width:100%;min-width:0}
+.campHeader,.homeFoot,.campDetail{padding-inline:16px}
+.campStock{gap:12px}.campNav{gap:5px}
+#saOp2 .campNav button{font-size:14px;padding-inline:9px}
+}
+@media(max-width:740px){
+.campHeader{flex-wrap:wrap;gap:12px;padding:14px 12px 10px}
+#campRoom .settlementView h1{font-size:25px}
+.campStock{order:3;justify-content:space-between;width:100%;font-size:14px}
+.campStock b{font-size:16px}
+#saOp2 .campNav button{padding:8px;font-size:13px}
+#saOp2 .vista button.siteTag{font-size:clamp(12px,3.35cqw,15px);padding:6px 7px}
+.campDetail{display:block;padding:20px 16px}
+.buildAction:not(:empty){width:100%;margin-top:16px}
+.fieldCargo{font-size:13px;margin:7px 0}
+.deskTitle{flex-wrap:wrap}
+}
+@media(max-width:370px){.campHeader{gap:7px;padding-inline:7px}#saOp2 .campNav button{font-size:12px;padding-inline:6px}}
+@media(prefers-reduced-motion:reduce){.upSmoke{animation:none}}
+
 </style>
 <script>
 (function(){
@@ -36550,12 +36618,12 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   function openPage(a,b){
     if(chooseContract(a,b))return true;
     if(a==='patrol'&&!S.season.mission.hired){S.season.intro='hire';save();campSwitch(false);return true}
-    if(a==='resumeCamp'){S.season.mission.ack=true;save();campSwitch(false);return true}
+    if(a==='resumeCamp'){campDesk=false;campSpot='';S.season.mission.ack=true;save();campSwitch(false);return true}
     if(a==='saves'){saveCodeModal();return true}
     if(a==='season'){showSetup();return true}
     if(a==='slot'){useSlot(+b.dataset.n,false);if(!S.season){render();return true}a='continue'}
     if(a==='continue'){cover=false;openOutpost();return true}
-    if(a==='menu'){cover=true;campSwitch(false);return true}
+    if(a==='menu'){campDesk=false;cover=true;campSwitch(false);return true}
     if(a==='orders'||a==='meet'||a==='patrol'){
       S.season.intro=a==='orders'?'orders':a==='meet'?'pilot':null;save();
       if(a==='patrol')openFront();else campSwitch(false);
@@ -37369,6 +37437,249 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     const {row,col}=BOARD[i];
     return row>=1&&row<=8&&col>=1&&col<=7;
   }
+  // Camp changes come only from a submitted ground order or a validated
+  // camp action. No interface, save, clock or random-number dependencies.
+  function settleInit(s){
+    const me=s.sides[0],m=s.mission,legacy=!s.camp;
+    const c=s.camp??={};
+    const qty=n=>Number.isSafeInteger(n)&&n>=0?n:0;
+    // Before settlements, delivery or buying the parts powered camp outright.
+    // In new saves a delivered set remains uninstalled until explicitly repaired.
+    c.power=!!(m.traded||m.powered||c.power||(legacy&&m.winner===me.id));
+    c.parts=!c.power&&!!(c.parts||m.winner===me.id);
+    m.winner=c.parts||c.power?me.id:null;
+    me.delivered=!!m.winner;m.powered=c.power;
+    c.scrap=Math.max(c.parts?10:0,qty(c.scrap));c.food=qty(c.food);
+    c.farm=Math.min(2,qty(c.farm));c.workshop=Math.min(1,qty(c.workshop));
+    c.capacity=c.workshop?40:20;c.cargo=Math.min(c.capacity,qty(c.cargo));
+    c.boost=c.boost===20?20:0;
+    me.ap=Math.max(0,Math.min(100+c.boost,me.ap));
+    c.harvest=c.farm?(Number.isSafeInteger(c.harvest)?c.harvest:s.round+3):null;
+    if(!Number.isSafeInteger(c.lastRound))c.lastRound=s.round;
+    if(!Array.isArray(c.plots)){
+      // One find in the starting view for each faction. Keep the others off
+      // flags, patrol lanes and the yard. Never move a cache on reload.
+      const locations=[[1,me.id],[2,3],[2,5],[3,1],[3,9],[4,3],[4,7],[5,0],
+        [5,9],[6,3],[6,8],[7,2],[8,1],[8,7],[9,6],[10,4],[10,9]];
+      c.plots=locations.map(([row,col])=>idxAt(row,col))
+        .filter(i=>i!==m.yard&&!s.sites.includes(i)&&!m.traps.includes(i)&&!m.bandits.includes(i))
+        .map(sq=>({sq,ready:s.round,stash:0}));
+    }
+    for(const plot of c.plots)plot.stash=qty(plot.stash);
+    return c;
+  }
+  function settleLoot(s,i){
+    if(!s?.camp||!s.sides[0].air.seen.includes(i))return 0;
+    const plot=s.camp.plots.find(p=>p.sq===i);
+    if(!plot)return 0;
+    const cache=plot.ready!=null&&plot.ready<=s.round&&!s.mission.traps.includes(i)&&!s.mission.bandits.includes(i);
+    return plot.stash+(cache?10:0);
+  }
+  function settleCache(s,i){return settleLoot(s,i)>0}
+  function settleDelivery(s){
+    const c=s.camp,m=s.mission,me=s.sides[0];
+    if(c.parts||c.power||me.pos!==me.id)return false;
+    c.parts=true;c.scrap+=10;
+    me.delivered=true;m.winner=me.id;m.powered=false;m.guard=null;
+    m.events.unshift('Parts delivered with 10 scrap. Repair the generator at camp. +100 credits and one ingot.');
+    return true;
+  }
+  function settleAP(s,t,steps){
+    // Spend the temporary points first; any unused ration bonus expires
+    // before the normal 30-point refill, even on a hold order.
+    const bonus=t===s.sides[0]?s.camp.boost:0;
+    return Math.min(100,Math.max(0,t.ap-Math.max(steps*10,bonus))+30);
+  }
+  function settleRound(s){
+    const c=s.camp,m=s.mission,me=s.sides[0];
+    if(s.round<=c.lastRound)return;
+    c.lastRound=s.round;c.boost=0;
+    if(c.farm&&s.round>=c.harvest){
+      const food=c.farm*10;
+      c.food+=food;c.harvest=s.round+3;
+      m.events.push('Farm harvest: +'+food+' food.');
+    }
+    const move=m.moves.find(q=>q.id===me.id);
+    if(move?.retreat!=null&&c.cargo){
+      const sq=move.path.at(-1);
+      let plot=c.plots.find(p=>p.sq===sq);
+      if(!plot){plot={sq,ready:null,stash:0};c.plots.push(plot)}
+      plot.stash+=c.cargo;
+      m.events.splice(1,0,'Dropped '+c.cargo+' scrap at '+coords(sq)+'. Return there to recover it.');
+      c.cargo=0;
+      return;
+    }
+    const arrived=move&&move.path.length>1&&move.retreat==null&&move.path.at(-1)===me.pos;
+    const available=arrived?settleLoot(s,me.pos):0;
+    if(available){
+      const taken=Math.min(available,c.capacity-c.cargo);
+      if(taken){
+        const plot=c.plots.find(p=>p.sq===me.pos),recovered=Math.min(plot.stash,taken);
+        plot.stash-=recovered;
+        if(taken>recovered){
+          plot.ready=s.round+4;
+          plot.stash+=10-(taken-recovered);
+        }
+        if(!plot.stash&&plot.ready==null)c.plots.splice(c.plots.indexOf(plot),1);
+        c.cargo+=taken;
+        m.events.push((recovered?'Recovered ':'Picked up ')+taken+' scrap. Cargo '+c.cargo+'/'+c.capacity+'. Return to base to unload.');
+      }else m.events.push('Cargo full. Return to base to unload, then come back for this scrap.');
+    }
+    if(arrived&&me.pos===me.id&&c.cargo){
+      m.events.push('Unloaded '+c.cargo+' scrap at camp.');
+      c.scrap+=c.cargo;c.cargo=0;
+    }
+  }
+  function settleStop(s,key){
+    if(!s?.camp)return 'Start a patrol first.';
+    const c=s.camp,me=s.sides[0];
+    if(key==='repair'){
+      if(c.power)return 'The generator is running.';
+      if(!c.parts)return 'Bring the generator parts home first.';
+      if(me.pos!==me.id)return 'Return your squad to base to repair the generator.';
+      return c.scrap>=10?'':'Repair needs 10 scrap.';
+    }
+    if(key==='feed'){
+      if(c.boost)return 'Your squad has already eaten for this turn.';
+      if(s.mission.loading===me.id)return 'Finish loading the parts first.';
+      return c.food>=10?'':'Feeding the squad takes 10 food.';
+    }
+    if(key!=='farm'&&key!=='workshop')return 'Unknown camp action.';
+    if(key==='farm'&&c.farm>=2)return 'The farm is fully upgraded.';
+    if(key==='workshop'&&c.workshop)return 'The workshop is fully upgraded.';
+    const cost=key==='farm'&&!c.farm?10:20;
+    if(c.scrap<cost)return 'Bank '+cost+' scrap at camp first.';
+    if(c.parts&&c.scrap<cost+10)return 'Keep 10 scrap for the generator repair.';
+    return '';
+  }
+  function settleAct(s,key){
+    const stop=settleStop(s,key);
+    if(stop)return {ok:false,message:stop};
+    const c=s.camp,m=s.mission,me=s.sides[0];
+    let message;
+    if(key==='repair'){
+      c.scrap-=10;c.parts=false;c.power=m.powered=true;m.ack=false;
+      message='Generator repaired. The lights are on and the radio is live.';
+    }else if(key==='feed'){
+      c.food-=10;c.boost=20;me.ap=Math.min(120,me.ap+20);
+      message='Squad fed. +20 movement points for the next valley order.';
+    }else if(key==='workshop'){
+      c.scrap-=20;c.workshop=1;c.capacity=40;
+      message='Workshop built. Your squad can now carry 40 scrap.';
+    }else{
+      c.scrap-=c.farm?20:10;c.farm++;
+      if(c.farm===1)c.harvest=s.round+3;
+      message=(c.farm===1?'Farm built. ':'Farm upgraded. ')+(10*c.farm)+' food every three valley turns.';
+    }
+    return {ok:true,message};
+  }
+
+  let campDesk=false,campSpot='',campNotice='';
+  const campPlaces={
+    workshop:['Workshop',18,19],
+    lodge:['Lodge',52,15],
+    generator:['Generator',85,23],
+    kitchen:['Kitchen',19,80],
+    farm:['Farm',79,88]
+  };
+  function yardView(s){
+    const c=s.camp,me=s.sides[0],available=S.people.filter(p=>ready(p)&&!p.job.escortOf).length;
+    const spot=campSpot||(c.parts?'generator':c.cargo?'lodge':!c.farm&&c.scrap>=10?'farm':c.food>=10&&!c.boost?'kitchen':!c.power?'generator':!c.farm?'farm':'lodge');
+    let title,copy='',key='',label='',go='';
+    const rem=c.farm?Math.max(1,c.harvest-s.round):0;
+    if(spot==='generator'){
+      title=c.power?'Generator online':c.parts?'Parts delivered':'Generator offline';
+      copy=c.power?'The lights are on and the radio is working.':c.parts?'The squad brought the parts and 10 scrap home. Fit them to power the camp.':'Find the hidden scrapyard in the southern valley. The squad will bring back 10 scrap with the parts.';
+      if(c.power&&canOpenHatch()){copy='Bram and Cole are calling for shelter. You have one bed free.';go=deskButton('hatch','Answer the radio',null,true)}
+      if(!c.power){key='repair';label='Repair · 10 scrap'}
+    }else if(spot==='farm'){
+      title=c.farm?'Farm · Level '+c.farm:'Plant the farm';
+      copy=c.farm?'Next harvest: '+(10*c.farm)+' food in '+rem+' valley turn'+(rem===1?'':'s')+'. '+(c.farm===1?'Upgrade to double each harvest.':'Your crew tends the beds automatically.'):'Grow 10 food every three valley turns. Cook it in the kitchen to give your squad more movement.';
+      if(c.farm<2){key='farm';label=c.farm?'Upgrade · 20 scrap':'Build farm · 10 scrap'}
+    }else if(spot==='workshop'){
+      title=c.workshop?'Cargo cart ready':'Build a cargo cart';
+      copy=c.workshop?'Your squad can carry 40 scrap per trip. Bring it to the home square to unload.':'Upgrade the workshop to double your haul from 20 to 40 scrap per trip.';
+      if(!c.workshop){key='workshop';label='Upgrade · 20 scrap'}
+    }else if(spot==='kitchen'){
+      title=c.boost?'Squad fed':'Camp kitchen';
+      copy=c.boost?'Your squad has '+me.ap+' movement points for its next valley order.':'Spend 10 food for 20 extra movement points on your next order. Nobody goes hungry while you’re away.';
+      if(!c.boost){key='feed';label='Feed squad · 10 food'}
+    }else{
+      title='Shelter lodge';
+      copy=c.cargo?'Your squad is carrying '+c.cargo+' scrap. Move the gold portrait onto HOME to unload. Opening camp alone doesn’t unload it.':available?available+' completed job'+(available===1?' is':'s are')+' ready to collect at the crew desk.':'The camp master runs the lodge. Visit the crew desk for jobs, journals, races and Mags’ shop.';
+      if(canOpenHatch())go=deskButton('hatch','Answer the radio',null,true);
+      else if(!c.cargo)go=deskButton('shop','Visit Mags’ shop');
+    }
+    if(key){
+      let stop=settleStop(s,key);
+      go='<button class="deskButton nextOrder" type="button" data-build="'+key+'" '+(stop?'disabled':'')+'>'+label+'</button>';
+      if(stop){
+        if(!c.parts&&key==='repair')stop='Missing generator parts';
+        else if((key==='farm'||key==='workshop')&&c.scrap<10&&c.cargo)stop='Return to HOME to unload '+c.cargo+' scrap.';
+        else if(key==='feed'&&!c.food)stop=c.farm?'Waiting for the harvest.':'Build a farm to grow food.';
+        go+='<span class="buildWhy">'+stop+'</span>';
+      }
+    }
+    const advice=c.cargo?'You’ve got '+c.cargo+' scrap in the field. Drag your squad onto HOME to unload it.':
+      c.parts?'We’ve set aside 10 scrap for the generator. Once it’s running, I can get the radio back on.':
+      !c.farm&&c.scrap>=10?'We’ve got enough scrap to plant the first beds. Pick Farm to get us growing.':
+      !c.farm&&s.round===0?'See the crate just below HOME in the valley? Pick it up and come straight back. That’s enough scrap for a farm.':
+      !c.farm?'Bring home 10 scrap from the valley and we can start growing food. Empty crates refill after four turns.':
+      c.food>=10&&!c.boost?'There’s food ready in the kitchen. A hot meal gives the squad 20 more movement points.':
+      !c.workshop?'I can turn 20 scrap into a cart at the workshop. That’ll double what the squad can bring back.':
+      c.farm===1?'Another 20 scrap gets the last garden bed planted. That’s twice the food every harvest.':
+      'The farm and the cart are ready. Keep an eye on the kitchen before each patrol.';
+    const pin=k=>{
+      const [name,x,y]=campPlaces[k],done=k==='farm'?c.farm:k==='workshop'?c.workshop:k==='generator'?c.power:k==='kitchen'?c.boost:false;
+      return '<button type="button" data-place="'+k+'" style="left:'+x+'%;top:'+y+'%" class="siteTag '+(done?'built':'')+'" aria-pressed="'+(spot===k)+'">'+name+'</button>';
+    };
+    const layer=(name,on)=>on?'<i class="campChange '+name+'"></i>':'';
+    return '<div class="settlementView"><header class="campHeader"><h1>Camp</h1><div class="campStock"><span>Scrap <b>'+c.scrap+'</b></span><span>Food <b>'+c.food+'</b></span><span>Cargo <b>'+c.cargo+'/'+c.capacity+'</b></span></div><div class="campNav">'+
+      deskButton('desk',available?'Crew & shop ('+available+')':'Crew & shop')+deskButton('saveCamp','Save')+deskButton('front','To valley',null,true)+'</div></header>'+
+      '<div class="vista"><div class="campPhoto '+(c.power?'lit':'')+'">'+
+      layer('powerLines',c.power)+layer('cropRows',c.farm)+layer('extraRows',c.farm===2)+layer('cargoCart',c.workshop)+layer('cooking',c.boost)+
+      (c.power?'<i class="upSmoke"></i><i class="upSmoke second"></i>':'')+'</div>'+
+      Object.keys(campPlaces).map(pin).join('')+'</div>'+
+      '<section class="campDetail" aria-live="polite"><div class="campWords"><h2>'+title+'</h2><p>'+copy+'</p>'+
+      (campNotice?'<span class="campNotice">'+campNotice+'</span>':'')+'</div><div class="buildAction">'+go+'</div></section>'+
+      '<div class="homeFoot"><i aria-hidden="true"></i><div><strong>Camp master</strong><span>'+advice+'</span></div></div></div>';
+  }
+  function campInteract(b){
+    const a=b.dataset.camp, place=b.dataset.place,key=b.dataset.build,s=S.season;
+    if(!s?.camp)return false;
+    if(a==='saveCamp'){saveCodeModal();return true}
+    if(a==='desk'||a==='settlement'){
+      campDesk=a==='desk';campNotice='';campSpot='';campSwitch(false);return true;
+    }
+    if(place&&campPlaces[place]){
+      campSpot=place;campNotice='';render();sfx('click');
+      root.querySelector('[data-place="'+place+'"]')?.focus({preventScroll:true});return true;
+    }
+    if(!key)return false;
+    const result=settleAct(s,key);
+    if(!result.ok){toast(result.message);return true}
+    campNotice=result.message;log(campNotice);save();sfx(key==='repair'?'fanfare':key==='feed'?'heal':'claim');
+    if(key==='repair'){campSpot='';campNotice='';campDesk=false;}
+    render();return true;
+  }
+  function salvagePins(s){
+    const me=s.sides[0],m=s.mission;
+    for(const plot of s.camp.plots){
+      const i=plot.sq,value=settleLoot(s,i);
+      if(!value||me.pos===i||m.carrier===null&&m.drop===i||s.sides.some(t=>t.pos===i&&airVisible(s,me,t)))continue;
+      const tile=boardEl.querySelector('[data-sq="'+i+'"]'),msg=value+' scrap · Land here to collect';
+      tile.title=msg;tile.setAttribute('aria-label',msg);
+      const pin=el('div','valleyMark salvagePin','<svg viewBox="0 0 32 27" aria-hidden="true"><path fill="#ab7543" stroke="#ffe3a1" stroke-width="1.5" d="M2 5L15 1L30 5V22L16 26L2 22Z"/><path fill="#60442c" d="M4 8L15 11V24L4 21Z"/><path fill="none" stroke="#ffe5a9" stroke-width="2" d="M2 6L16 10L30 6M16 10V25M4 8L14 23M18 23L29 9M8 4L22 8V24"/></svg><b>+'+value+'</b>');
+      pin.dataset.cache=i;pin.setAttribute('aria-hidden','true');
+      pin.style.left=(BOARD[i].col+.5)*100/11+'%';pin.style.top=(BOARD[i].row+.5)*100/11+'%';boardEl.append(pin);
+    }
+  }
+  function cargoReadout(s){
+    const c=s.camp;
+    const text=c.cargo?'Move onto HOME to unload.':s.camp.plots.some(p=>settleCache(s,p.sq))?'Land on a crate to collect scrap.':'Explore to find scrap crates.';
+    return '<div class="fieldCargo"><strong>Scrap '+c.cargo+'/'+c.capacity+'</strong><span>'+text+'</span></div>';
+  }
+
   function missionInit(s){
     const me=s.sides[0],team=id=>s.sides.find(q=>q.id===id);
     let m=s.mission;
@@ -37406,9 +37717,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
       delete m.deferred;
     }
     m.traded=!!m.traded;
-    m.powered=m.winner===me.id||m.traded;
-    m.winner=m.powered?me.id:null;
-    me.delivered=m.powered;
+    settleInit(s);
     if(m.winner||!team(m.carrier)||team(m.carrier).delivered)m.carrier=null;
     if(m.winner||m.carrier||!team(m.loading)||team(m.loading).delivered)m.loading=null;
     if(!airSquare(m.drop))m.drop=m.yard;
@@ -37561,7 +37870,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   }
 
   function missionStride(s,t){
-    return Math.min(Math.floor(t.ap/10),s.mission.carrier===t.id?4:10);
+    return Math.min(Math.floor(t.ap/10),s.mission.carrier===t.id?4:12);
   }
   // A squad can step one square beyond connected known ground. A remote
   // scan is useful information, not a tunnel through the remaining fog.
@@ -37757,7 +38066,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
           m.events.push((k?army(t.id).name:'Your squad')+' stopped before the trap at '+coords(path[trap])+'.');
         path=path.slice(0,trap);
       }
-      t.ap=Math.min(100,t.ap-path.length*10+30);t.pos=path.at(-1)??from;
+      t.ap=settleAP(s,t,path.length);t.pos=path.at(-1)??from;
       if(path.length)seen.add(t.pos);
       t.air.seen=[...seen];
       const move={id:t.id,path:[from,...path]};
@@ -37782,8 +38091,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     if(courier){
       won=courier.id;courier.delivered=true;m.carrier=null;m.loading=null;
       if(courier===me){
-        m.winner=me.id;m.powered=true;m.guard=null;S.ingots++;
-        m.events.unshift('Power restored! +100 credits and one ingot.');
+        if(settleDelivery(s))S.ingots++;
       }else{
         m.drop=m.yard;m.loaded=false;
         m.events.push(army(won).name+' delivered parts. Another set is available at the scrapyard.');
@@ -37806,6 +38114,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
       const battle=m.battles.find(b=>b.winner===t.id||b.losers.includes(t.id));
       result.push({id:t.id,pos:t.pos,earned,tie:false,battle:battle?.sq??null,retreated:!!battle&&battle.winner!==t.id});
     }
+    settleRound(s);
     if(s.round>=m.guardUntil)m.guard=null;
     if(!m.events.length&&!m.winner){
       const rival=s.sides.slice(1).find((q,k)=>m.moves[k+1].path.length>1&&airVisible(s,me,q));
@@ -38133,7 +38442,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
 
   let tactic='',tacticSq=null;
   function patrolHelp(){
-    modal('<section class="hx hx-help"><h3>Search the southern valley</h3><p>Drag your squad one step into the fog. A safe landing reveals nearby ground. Traps stop you short. Bandits and rival squads roll for the square.</p><p>You have two single-use drones. Each reveals a 3 × 3 area anywhere on the map. Mags charges 500 credits to replace one.</p><p>Find the yard, load the parts and carry them home. If another team delivers first, collect the next set at the same yard.</p><footer><button data-m="close">Back</button></footer></section>');
+    modal('<section class="hx hx-help"><h3>Search the southern valley</h3><p>Drag your squad one step into the fog. A safe landing reveals nearby ground. Traps stop you short. Bandits and rival squads roll for the square.</p><p>Land on scrap crates and return to your home square to unload. Tap a camp building to use the scrap.</p><p>You have two single-use drones. Each reveals a 3 × 3 area anywhere on the map. Mags charges 500 credits to replace one.</p><p>Find the yard, load the parts and carry them home. If another team delivers first, collect the next set at the same yard.</p><footer><button data-m="close">Back</button></footer></section>');
   }
   let patrolHint=false;
   function resetTactic(){tactic='';tacticSq=null;tapMode=false;aim=null;patrolHint=false}
@@ -38163,7 +38472,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     if(a==='hint'){patrolHint=true;renderFront();return true}
     if(fogActions(s,a))return true;
     if(a==='nextPatrol'&&m.pause){m.pause=false;s.next=0;resetTactic();save();render();sideEl.scrollTop=0;root.querySelector('.o2-main').scrollTop=0;return true}
-    if(a==='powerHome'&&m.powered){campSwitch(false);return true}
+    if(a==='powerHome'&&(m.powered||s.camp.parts)){campSwitch(false);return true}
     if(a==='roadblock'||a==='disarm'){
       if(needFlight(s)||!roundReady(s))return true;
       resetTactic();tactic=a==='roadblock'?'guard':'clear';renderFront();return true;
@@ -38190,7 +38499,10 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     let controls='',out='',h='',note='',actions='',extra='',events='',badge='',guide=null,info='';
 
     let last=s.last?.[0];
-    if(won){
+    if(s.camp.parts&&me.id===me.pos){
+      h='Back at camp';note='You brought the generator parts and 10 scrap home. Fit them to switch on the lights.';
+      actions=mbtn('powerHome','Go to generator',true);extra='Delivery bonus: 100 credits and 1 ingot.';
+    }else if(won){
       h='The lights are on';note='The generator starts and the radio crackles to life.';
       actions=mbtn('powerHome','Listen at camp',true);if(!m.traded)extra='Delivery bonus: 100 credits and 1 ingot.';
     }else if(!ready){
@@ -38261,7 +38573,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     const face=flight?airFace():unitPhoto(me.id);
     out='<section class="moveInfo missionBrief"><header><img src="'+face+'" alt=""><div><strong>'+name+'</strong>'+(badge?'<span>'+badge+'</span>':'')+'</div></header>'+
        '<h2>'+(h===name?'Turn report':h)+'</h2><p id="dropNote" aria-live="polite">'+note+'</p>'+
-       '<div class="patrolBtns">'+actions+'</div>'+controls+(extra?'<div class="missionTip">'+extra+'</div>':'')+info+events+'</section>';
+       '<div class="patrolBtns">'+actions+'</div>'+cargoReadout(s)+controls+(extra?'<div class="missionTip">'+extra+'</div>':'')+info+events+'</section>';
     sideEl.innerHTML=out.replace('<div class="patrolBtns">'+actions+'</div>',()=>'<div class="patrolBtns">'+actions+'</div>'+duelReplay(s)+rollSummary(s,ready));lastTick=tickState();
   }
   function powerRoom(room,s){
@@ -38297,7 +38609,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
       s.airSafe=Array.from(new Set([...s.airSafe,...old]));
       s.flew=false;
     }
-    const legacy=!s.fogEdition;
+    const legacy=!s.fogEdition,newCamp=!s.camp;
     missionInit(s);S.drones=s.sides[0].air.stock;
     if(legacy){
       s.fogEdition=1;
@@ -38306,7 +38618,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     }
     for(let t of s.sides.slice(1))if(!s.flew&&t.flight===undefined)t.flight=missionFlight(s,t);
     patrolRoster(s);
-    if(legacy)save();
+    if(legacy||newCamp)save();
   }
   function flyAll(s,orders){
     if(orders.length!==s.sides.length||s.sides.some((t,k)=>orders[k]&&(!t.air.stock||airLegal(s,t,orders[k]))))return false;
@@ -38361,6 +38673,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   }
   function fogStatus(s){
     const m=s.mission,me=s.sides[0];
+    if(s.camp?.parts)return 'Repair the generator';
     if(m.powered)return 'Power restored';
     if(m.carrier===me.id)return 'Bring the parts home';
     if(m.loading===me.id)return 'Load the parts';
@@ -38372,6 +38685,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   }
   function fogNote(s){
     const m=s.mission,me=s.sides[0];
+    if(s.camp?.parts)return 'Open the generator at camp to install the parts.';
     if(m.powered)return 'The generator is running. A voice breaks through on the radio.';
     if(m.loading===me.id)return 'Stay at the scrapyard for a turn to finish loading. Leaving now cancels the work.';
     if(m.carrier===me.id)return 'Bring the parts back to your base. Move up to four steps each turn.';
@@ -38489,7 +38803,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
       boardEl.querySelector('[data-sq="'+j+'"]').classList.add('reach');
     }
     boardEl.querySelector('[data-sq="'+i+'"]').classList.add('landing');
-    fieldMessage(risk||(i===t.pos?'Stay here':i===S.season.mission.yard?'Scrapyard':siteTitle(i))+' · '+travelCost(t,i)+' points');
+    fieldMessage(risk||(settleCache(S.season,i)?'Pick up '+settleLoot(S.season,i)+' scrap · '+travelCost(t,i)+' points':i===t.pos?'Stay here':i===S.season.mission.yard?'Scrapyard':siteTitle(i))+' · '+travelCost(t,i)+' points');
   }
   function placeOrder(i){
     let why=cannotDrop(i);tapMode=false;aim=null;
@@ -38607,7 +38921,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
         marker.classList.add('parkedUnit');boardEl.append(marker);
       }
     }
-    fieldMarkers(s);scoutMarks(s);
+    fieldMarkers(s);salvagePins(s);scoutMarks(s);
     patrolPanel(s);
     if(s.mission.powered&&s.mission.ack) {
       const rows=s.sides.slice().sort((x,y)=>y.score-x.score).map(t=>'<div class="standing"><span style="color:'+army(t.id).color+'">'+army(t.id).name+(t===me?' · You':'')+'</span><b>'+t.score+'</b></div>').join('');
@@ -38646,6 +38960,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     walk(p,i);usePilot=false;save();render();sfx('click');
   }
   function campSwitch(show,filter='near'){
+    if(show||fieldOpen){campDesk=false;campSpot='';campNotice=''}
     pushCheck=null;if(!show)leaveFront();fieldOpen=show;filterJob=filter;selSq=null;usePilot=false;root.classList.toggle('inField',show);
     render();root.querySelector('.o2-main').scrollTop=0;sideEl.scrollTop=0;root.querySelector('#campRoom').scrollTop=0;
   }
@@ -38773,6 +39088,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   function nextDeskOrder(){
     const s=S.season,crew=S.people,done=crew.find(q=>ready(q)&&!q.job.escortOf),free=crew.filter(q=>!q.job&&q.hurtUntil<=now());
     let tip=(title,copy,action,label,p)=>({title,copy,action,label,p});
+    if(s.camp.parts)return tip('Generator parts ready','Fit the parts at the generator to restore power.','settlement','Go to camp');
     if(!s.mission.powered&&!crew.length)return tip(patrolStatus(s),patrolNote(s),'front','Return to the valley');
     if(done)return tip(first(done)+' is back.',workName(done)+' is finished. Collect the haul to free up '+first(done)+' for another job.','finish','Collect '+first(done)+'’s haul',done);
     if(canOpenHatch())return tip('Bram is on the radio','Two survivors are asking for shelter. You have one spare bed. Hear their stories before you choose.','hatch','Answer the radio');
@@ -38809,7 +39125,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     const status=s.sides[0].air.stock+'/2 drones · '+(s.mission?.pause?'Turn paused':readyNow?(flying?'Drone ready':'Squad ready'):'Next turn in <b data-time>'+roundTime(s)+'</b>');
     const next=tip.action==='front'?'View map':readyNow?(flying?'Launch drone':'Move squad'):'View map';
     const shortcut=(action,image,title,detail)=>'<button type="button" class="deskLink" data-camp="'+action+'"><i style="background-image:url(leaders/'+image+'.webp)"></i><span><strong>'+title+'</strong><small>'+detail+'</small></span><span aria-hidden="true">›</span></button>';
-    room.innerHTML='<div class="baseDesk"><div class="deskTitle"><h1>Outpost</h1><span>'+army(s.sides[0].id).name+' · Day '+dayNo()+'</span></div>'+
+    room.innerHTML='<div class="baseDesk"><div class="deskTitle"><h1>Crew &amp; shop</h1><button data-camp="settlement">Back to camp</button><span>'+army(s.sides[0].id).name+' · Day '+dayNo()+'</span></div>'+
       '<section class="masterDesk"><div><h2>'+tip.title+'</h2><p>'+tip.copy+'</p>'+deskButton(tip.action,tip.label,tip.p,true)+'</div><button data-camp="master" class="askDesk">Ask camp master</button></section>'+
       '<div class="deskColumns"><section class="peopleDesk"><h2>Your crew</h2><div class="deskPerson"><i class="deskPhoto" style="background-image:url('+airFace()+')"></i><div><strong>'+airName()+'</strong><span>Drone operator · '+status+'</span>'+(S.homePilot&&!airRelief()?'<button class="readBio" data-camp="airbio">Journal</button>':'')+'</div>'+
       (tip.action==='front'?'':deskButton('front',next))+'</div>'+roster+
@@ -38858,12 +39174,14 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     root.classList.toggle('unpowered',!!m&&!m.powered&&!cover);
     root.classList.toggle('opening',opening);
     root.classList.toggle('deskMode',!opening&&!fieldOpen);
+    root.classList.toggle('village',!opening&&!fieldOpen&&!campDesk);
     if(!fieldOpen){
       if(cover||!S.season)entrance(room);
       else if(S.season.intro==='hire')hireScreen(room,S.season);
       else if(S.season.intro)prologue(room);
       else if(power)powerRoom(room,S.season);
-      else paintDesk(room);
+      else if(campDesk)paintDesk(room);
+      else room.innerHTML=yardView(S.season);
     }
     if(!fieldOpen)return;
     if(front)return renderFront();
@@ -38904,7 +39222,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   }
   function wireCamp(){
     root.querySelector('#campRoom').onclick=e=>{
-      let b=e.target.closest('[data-camp]');if(!b)return;
+      let b=e.target.closest('[data-camp],[data-place],[data-build]');if(!b||b.disabled||campInteract(b))return;
       let a=b.dataset.camp;if(openPage(a,b)||S.season&&deskAction(a,b))return;
 
       if(a==='front'){openFront();return}
@@ -39084,7 +39402,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     var c=castById(cid); if(!c) return;
     var p=newPerson(c.role,false,cid); p.traits=[]; S.people.push(p);
     S.atHatch=STARTERS.filter(function(x){return x!==cid;});
-    S.adopted=cid; S.seenBrief=true;if(S.season?.mission?.powered)S.season.mission.ack=true;
+    campDesk=true;S.adopted=cid; S.seenBrief=true;if(S.season?.mission?.powered)S.season.mission.ack=true;
     selPerson=p.id;log(p.name+" joins the crew at the shelter.");
     log("The other survivor heads for Ashville (square 42).");
     save(); render(); sfx("sparkle");
@@ -39211,6 +39529,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     lastTick=tickState();
   }
   function openOutpost(){
+    campDesk=false;campSpot='';campNotice='';
     pushCheck=null;leaveFront();fieldOpen=false;root.classList.remove('inField');selSq=null;usePilot=false;
     var prevSeen=S&&S.lastSeen;
     ensureStart();
