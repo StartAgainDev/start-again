@@ -36018,6 +36018,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
 #saOp2 .contractRoom button:focus-visible{outline:2px solid #ffcf71;outline-offset:2px}
 #saOp2 .contractOptions button[aria-pressed=true]{border-color:#e3b66b;background:#312a1e}
 .contractOptions img{object-fit:cover;object-position:center 18%;width:68px;height:76px;border-radius:2px}
+.contractOptions .savePick{width:68px;height:76px;flex:none;box-sizing:border-box;padding:11px;background:#20292a;color:#ffcf83;border:1px solid #685c43;border-radius:3px}
 .contractOptions button>span{flex:1}
 .contractOptions strong{font-size:18px}
 .contractOptions b{font-weight:600;color:#ebc787;margin-left:12px}
@@ -36046,6 +36047,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
 #saOp2 .contractRoom button{padding:10px}
 .contractOptions strong{font-size:16px}.contractOptions b{display:block;font-size:14px;margin:0}
 .contractOptions img{width:54px;height:72px}
+.contractOptions .savePick{width:54px;height:72px;padding:7px}
 .contractOptions span span{font-size:14px}
 .contractRoom footer{position:sticky;bottom:0;background:#11191c;padding:7px 0}
 }
@@ -41015,8 +41017,8 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       return '<button type="button" data-camp="pickHelp" data-helper="'+key+'" aria-pressed="'+(key===m.choice)+'" '+(S.credits<20?'disabled':'')+'><img alt="" src="leaders/'+p.face+'.webp"><span><strong>'+p.name+'</strong><b>'+spec.job+'</b><span>'+spec.line+'</span></span><i></i></button>';
     }).join('');
     room.innerHTML='<section class="contractRoom"><div class="contractList"><header><h1>Who’s coming?</h1><span>'+S.credits+' credits</span></header><p>Hire one helper for 20 credits, just for the generator run. Your spare bed stays free.</p>'+
-    '<div class="contractOptions" role="group" aria-label="Patrol helper">'+rows+'<button type="button" data-camp="pickHelp" data-helper="none" aria-pressed="'+(m.choice==='none')+'"><strong>Go without help</strong><i></i></button></div>'+
-    '<footer><button data-camp="meet">Back</button><button data-camp="depart">'+(m.choice==='none'?'Leave with '+S.credits+' credits':'Hire '+contractName(m.choice)+' · 20 credits')+'</button></footer></div></section>';
+    '<div class="contractOptions" role="group" aria-label="Patrol helper">'+rows+'<button type="button" data-camp="pickHelp" data-helper="none" aria-pressed="'+(m.choice==='none')+'"><svg class="savePick" aria-hidden="true" viewBox="0 0 32 32"><path fill="currentColor" d="M2 6Q14 -1 29 15L19 12L6 28L3 25L15 10Z"/></svg><span><strong>'+(S.credits>=20?'Save 20 credits for a pickaxe.':'Save up for a pickaxe.')+'</strong><span>Go solo now. Buy the pickaxe later at Mags’ shop.</span></span><i></i></button></div>'+
+    '<footer><button data-camp="meet">Back</button><button data-camp="depart">'+(m.choice==='none'?'Go solo · Keep '+S.credits+' credits':'Hire '+contractName(m.choice)+' · 20 credits')+'</button></footer></div></section>';
   }
   function chooseContract(a,b){
     const s=S.season,m=s?.mission;
