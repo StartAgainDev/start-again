@@ -4043,7 +4043,7 @@ window.saEndArt = function(kind){ try{ var a=(window.SA_ENDART&&window.SA_ENDART
       if(prize){
         prize.displayed=true;
         sub=prize.lines.map(([label,n])=>label+(n?" +"+n:"")).join(" · ")+"<br><strong style='display:block;color:#efbd64;font-size:18px;margin-top:10px'>+"+prize.total+" credits · "+prize.after+" saved</strong>";
-        if(window.saOutpost2.state().people.some(p=>p.job&&p.job.end<=Date.now()))sub+="A job is ready to collect at the Outpost.";
+        if(prize.refill)sub+="+"+prize.refill+" movement points<br>";if(window.saOutpost2.state().people.some(p=>p.job&&p.job.end<=Date.now()))sub+="A job is ready to collect at the Outpost.";
       }else sub="Your Outpost is safe.";
       reasonHtml="";
     }
@@ -35622,6 +35622,61 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   #saOp2Modal .hx-help footer button{flex:1}
 }
 
+#saOp2:not(.inField) .o2-main,#saOp2.inField #campRoom,#saOp2:not(.inField) .o2-pill:nth-child(n+3){display:none}
+#campRoom{overflow-y:auto;flex:1;background:#101617;overscroll-behavior:contain}
+#campRoom .campHero{min-height:clamp(360px,62dvh,820px);display:flex;align-items:flex-end;padding:5vw 7vw 4vw;background:linear-gradient(0deg,#101617,transparent 35%),linear-gradient(90deg,#080d0ff2,#080d0f8a 40%,transparent 78%),url(leaders/camp-room.webp) center 48%/cover}
+#campRoom .campHero>div{max-width:530px}
+#campRoom small{color:#f7ca78;font:bold 13px/1.4 monospace;letter-spacing:.16em;text-transform:uppercase}
+#campRoom h1{font:800 clamp(40px,4.3vw,74px)/1.02 system-ui;letter-spacing:-.045em;color:#fff7e4;margin:14px 0}
+#campRoom p{font:16px/1.5 system-ui;color:#e3e5de;max-width:430px;margin:12px 0 22px}
+#campRoom .campBtns,#campRoom .campLinks{display:flex;gap:10px;flex-wrap:wrap}
+#campRoom .campBtns button{padding:13px 18px;font-size:16px}
+#campRoom .campCrew{padding:12px 7vw 36px}
+#campRoom .campRow{display:flex;align-items:center;gap:15px;border-top:1px solid #3b4442;padding:12px 0;color:#b5c2be}
+#campRoom .campRow strong{font-size:17px;color:#f5eddc}
+#campRoom .campRow>div{flex:1}
+#campRoom .campBio{background:center 25%/cover;width:54px;height:62px;border:1px solid #a79267;border-radius:5px;cursor:pointer}
+#campRoom .campLinks button{border:0;border-bottom:1px solid #59645e;background:none;color:#c9d5d1;padding:10px 0;font-size:14px;cursor:pointer;margin-right:14px}
+#saOp2.inField #o2Board{background:linear-gradient(#11191930,#11191920),url(leaders/field-map.webp) center/cover}
+#saOp2.inField #o2Board .o2-sq[data-ring]{box-shadow:none;background:none;opacity:1;border:solid .5px #ebdfba32;border-radius:0;outline:0;color:white}
+#saOp2.inField #o2Board .o2-sq.o2-over{background:#06101266}
+#saOp2.inField #o2Board .o2-sq:not(.dest):not(.o2-sel)>*{display:none}
+#saOp2.inField #o2Board .o2-sq.dest{background:#161c1dda;box-shadow:inset 0 0 0 1.5px #f0c880;border-radius:5px}
+#saOp2.inField #o2Board .o2-sq.onRoute{background:#dba95385}
+#saOp2.inField #o2Board .o2-sq.onRoute:not(.o2-sel):not(.dest):before{content:"";width:1.6cqw;height:1.6cqw;border-radius:50%;background:#ffda85}
+#saOp2.inField #o2Board .o2-sq:is(:hover,.o2-sel,:focus-visible){background:#493615db;outline:2px solid #fff1b6;outline-offset:-2px}
+#saOp2.inField #o2Board .occupied{touch-action:none;cursor:grab}
+#saOp2.inField #o2Board .o2-tok.lead{box-shadow:0 0 0 3px #ffce77,0 4px 10px black;z-index:3}
+#saOp2 .dispatchRow{display:flex;gap:8px;margin-bottom:8px}
+#saOp2 .dispatchRow select{background:#0d1516;border:1px solid #455350;color:#ffedc8;font:600 15px system-ui;flex:1;min-width:0;padding:10px;border-radius:4px}
+#saOp2 .routePick{display:flex;align-items:center;justify-content:space-between;padding:13px;border:1px solid #485650;background:#23302e;color:#eee9d9;font:600 15px system-ui;width:100%;margin:7px 0;cursor:pointer;border-radius:5px}
+#saOp2 .routePick b,#saOp2 .fare{color:#ffcc72}
+#saOp2 .routePick span{text-align:left}
+#saOp2 .routePick small{display:block;color:#c8cbbf;font:13px system-ui;margin-top:3px}
+#saOp2 .routePick b{white-space:nowrap}
+#saOp2 .fare{margin:12px 0;font-size:15px}
+#saOp2 .dispatch p{margin:10px 0 4px}
+#saOp2 #o2SqCard button{white-space:normal}
+#saOp2 #o2SqCard .o2-job{flex-wrap:wrap}
+#saOp2 #o2SqCard .o2-job>div{flex:1;min-width:145px}
+#saOp2 .fieldTop #mapDay{letter-spacing:.02em}
+#saOp2 .o2-main .fieldTop strong{font-size:22px}
+@media(max-width:850px){
+ #campRoom .campHero{background-position:66% center;min-height:clamp(370px,58dvh,560px);padding:120px 5vw 22px;box-shadow:inset 0 -235px 135px -60px #071012e8}
+ #campRoom .campCrew{padding:12px 5vw 36px}
+ #campRoom .campBtns button{padding:12px 10px;font-size:14px;flex:1}
+ #campRoom .campRow{gap:9px;font-size:13px}
+ #campRoom h1{font-size:36px}
+ #saOp2.inField .fieldTop strong{font-size:19px}
+ #saOp2.inField .o2-boardwrap{order:-1}
+ #saOp2.inField .fieldFoot{margin-top:9px}
+ #saOp2.inField #o2Board .o2-sq.dest span{display:block;font-size:2.65cqw}
+ #saOp2.inField #o2Board .o2-sq.dest svg{width:3.5cqw;height:3.5cqw}
+ #saOp2.inField .dispatch{order:-2}
+ #saOp2.inField .dispatch:has(.routePick){order:0}
+ #saOp2.inField .dispatchRow select{font-size:16px}
+}
+
 </style>
 <script>
 (function(){
@@ -35819,6 +35874,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     var s=BOARD[i]; var n=i+1; var t=s.type;
     if(n===1) return {name:"Shelter Hatch",sub:"Start. Your people sat out the collapse huddled in a basement shelter. New survivors climb out here.",jobs:["scavenge","longshift"],teaser:true};
     if(n===37) return {name:"Capitol",sub:"Washington Wasteland's capital. Station a Veteran General here to keep Depot digs running.",jobs:["command","patrol"]};
+    if(n===2||n===6||n===24)return {name:n===2?'Scrapyard':'Wrecks '+n,sub:'Recover scrap without a tool.',jobs:n===24?['scrap']:['scrap','train']};
     if(t==="FACTION") return {name:"Faction Square",sub:"Your faction's home ground. Rest and train.",jobs:["train"]};
     if(n>=8&&n<=12||n===15) return {name:"Depot "+n,sub:"Dig for ingots with a pickaxe or drill, or set a mining rig here.",jobs:["dig"]};
     if(n>=16&&n<=18) return {name:"Hospital",sub:"Injured survivors recover here.",jobs:["treat"]};
@@ -35827,7 +35883,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     if(t==="TECH") return {name:"Progress Square",sub:"The workbench. Engineers repair tools and rigs here. Buy new gear from Mags (sq 14).",jobs:["repair"]};
     if(t==="ACQUIRING") return {name:"Mags\u2019 Exchange",sub:"The only shop on the board. Gear, upgrades, hiring and supplies. Mags is always open.",jobs:[],mags:true};
     if(t==="TRADE") return {name:"Trade Square",sub:"Haul ingots here to sell them.",jobs:["haul"]};
-    if(t==="EVENT") return {name:"Event Square",sub:"Search the rubble. Usually something small turns up.",jobs:["search"]};
+    if(t==="EVENT") return {name:"Ruins "+n,sub:"Search the rubble. Usually something small turns up.",jobs:["search"]};
     if(t==="DANGER") return {name:"Danger Square",sub:"Paid salvage mission. Risky.",jobs:["salvage"]};
     if(t==="XDANGER") return {name:"Extreme Danger",sub:"Big salvage mission. Very risky.",jobs:["bigsalvage"]};
     if(t==="KILLER") return {name:"Killing Ground",sub:"The deadliest mission on the ring, with the best pay.",jobs:["killzone"]};
@@ -35847,6 +35903,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   }
   // Jobs. hours = game hours. risk = {hurt, die} before modifiers. pay(person) returns a reward object.
   var JOBS={
+    scrap:{name:"Strip scrap",hours:1/6,roles:["engineer","general","pilot"],desc:"Safe. Earn 10 credits. No tool needed."},
     dig:{name:"Dig",hours:2,roles:["engineer"],needDrill:true,desc:"Pickaxe: 2 ingots. Drill: 3 ingots. More with rank and upgrades. Wears the tool."},
     longshift:{name:"Long shift",hours:8,roles:["engineer","general","pilot"],desc:"Overnight work by the hatch. 40 credits, safe. Good before bed."},
     scavenge:{name:"Scavenge by hand",hours:2,roles:["engineer","general","pilot"],desc:"No tools needed. 10 credits or an ingot. Safe."},
@@ -35854,7 +35911,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     train:{name:"Train",hours:1,roles:["engineer","general","pilot"],desc:"Gains experience. No pay."},
     treat:{name:"Recover",hours:6,roles:["engineer","general","pilot"],desc:"Heals an injured survivor.",injuredOnly:true},
     repair:{name:"Repair",hours:1,roles:["engineer"],desc:"Costs 10 credits. Fully repairs your most worn tool or rig."},
-    search:{name:"Search the ruins",hours:1,roles:["engineer","general","pilot"],desc:"A small find: 10 credits, an ingot, or experience."},
+    search:{name:"Scout the ruins",hours:1,roles:["engineer","general","pilot"],desc:"A small find: 10 credits, an ingot, or experience."},
     patrol:{name:"Patrol",hours:2,roles:["general"],desc:"10 credits from road tolls."},
     salvage:{name:"Salvage run",hours:2,roles:["general","pilot","engineer"],risk:{hurt:.15,die:.03},desc:"30 credits."},
     bigsalvage:{name:"Deep salvage",hours:3,roles:["general","pilot","engineer"],risk:{hurt:.22,die:.06},desc:"50 credits and 1 ingot."},
@@ -35924,7 +35981,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     S=fresh();
     // Steele: the outpost starts EMPTY. Players race Sprint to save up for their first buy:
     // a win pays most, placing pays less (so you race more).
-    log("Day 1. Your civilisation starts huddled in a shelter with nothing. Win Sprint races to earn credits for your first survivor.");
+    log("Day 1. Three knocks at the hatch. One space in the shelter.");
     save();
   }
 
@@ -35965,7 +36022,9 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     var d=null;
     if(J.needDrill){ d=drillFor(); if(d.wear>=70) hours*=1.4; }
     if(job==="treat") hours=Math.max(.25,(p.hurtUntil-now())/HOUR*SPEED/2);   // the Hospital heals twice as fast as waiting
+    if(p.hurtUntil>now()&&p.pos!==square)return toast("Rest or use a med kit before moving.");if(!spendMove(fare(p,square,pilot)))return toast("Not enough movement points.");
     S.credits-=wage; if(job==="scavenge"||job==="longshift") S.tf.scav=1; if(job==="dig") S.tf.dig=1;
+    if(job==="scrap"||job==="search")S.tf.scav=1;
     p.job={id:job, sq:square, start:now(), end:now()+H(hours), hours:hours, drill:d?d.id:null, pilot:pilot?pilot.id:null, wage:wage, auto:false};
     if(pilot){ S.credits-=wageOf(pilot); pilot.job={id:"escort", sq:square, start:now(), end:p.job.end, hours:hours, escortOf:p.id, wage:0}; walk(pilot, square); }
     walk(p, square);
@@ -35989,11 +36048,12 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
       S.ingots+=got; S.dug=(S.dug||0)+got; gearUse(gk);
       if(d){ var wr=(pick?15:9)*(has(p,"steady")?.7:1)*(has(p,"clumsy")?2:1)*(1-gearStat(gk,1)); d.wear=Math.min(100, Math.round(d.wear + wr)); if(d.wear>=100){ log("A "+toolName(d)+" broke at square "+(j.sq+1)+". Repair it at a Progress Square or buy a new one from Mags."); magsEvent("broke"); } }
       msg=p.name+" dug "+got+" ingots.";
-      if(commandActive() && p.hurtUntil<=now()){ var w=canStart(p,"dig"); if(!w && now()-j.end < H(12)) { startJob(p,"dig",j.sq); p.job.auto=true; } }
+      if(commandActive() && p.hurtUntil<=now()){ var w=canStart(p,"dig",j.sq); if(!w && now()-j.end < H(12)) { startJob(p,"dig",j.sq); p.job.auto=true; } }
     }
     else if(j.id==="haul"){ var price=(j.sq===67?20:10); var v=S.ingots*price+(has(p,"haggler")?10:0); S.credits+=v; S.tf.haul=1; msg=p.name+" sold "+S.ingots+" ingots at "+price+" each: "+v+" credits."; S.ingots=0; }
     else if(j.id==="train"){ msg=p.name+" finished training."; }
     else if(j.id==="longshift"){ S.credits+=40; msg=p.name+" finished a long shift: 40 credits."; }
+    else if(j.id==="scrap"){S.credits+=10;msg=p.name+" stripped 10 credits of scrap.";jot(p,"Found usable parts in the wrecks.");}
     else if(j.id==="scavenge"){ if(Math.random()<.3){ S.ingots+=1; msg=p.name+" scavenged a scrap ingot."; } else { S.credits+=10; msg=p.name+" scavenged 10 credits of salvage."; } }
     else if(j.id==="treat"){ p.hurtUntil=0; msg=p.name+" has recovered."; }
     else if(j.id==="repair"){ var w2=mostWorn(); if(w2){ w2.wear=0; msg=p.name+" repaired a "+(w2.kind?toolName(w2):"mining rig")+"."; } else msg=p.name+" had nothing to repair."; }
@@ -36008,8 +36068,8 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     else if(J.risk){
       var pilot=j.pilot?byId(j.pilot):null;
       var rsk=jobRisk(j.id,p,!!pilot,j.sq), roll=Math.random();
-      if(roll<rsk.die){ if(pilot&&pilot.job){ pilot.job=null; walk(pilot,0); } return die(p, "on a "+J.name+" at square "+(j.sq+1)); }
-      if(roll<rsk.die+rsk.hurt){ p.hurtUntil=now()+H(12); msg=p.name+" was injured on the "+J.name+" and needs the Hospital."; walk(p,15); }
+      if(roll<rsk.die){ if(pilot&&pilot.job){ pilot.job=null; } return die(p, "on a "+J.name+" at square "+(j.sq+1)); }
+      if(roll<rsk.die+rsk.hurt){ p.hurtUntil=now()+H(12); msg=p.name+" was injured on the "+J.name+" and needs a med kit or rest.";  }
       else{
         var pay=r10({salvage:30,bigsalvage:50,killzone:100,blacksite:150,centre:500}[j.id]*bonus*(has(p,"oldsoldier")?1.25:1)*(1+gearStat("kit",0)));
         S.credits+=pay; if(j.id==="bigsalvage") S.ingots+=1+(pilot&&gearHas("drone")&&gearStat("drone",1)>0?1:0); gearUse("kit",p);
@@ -36055,7 +36115,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   // Finished jobs wait to be collected (click and wait). Nothing new starts while you're away,
   // except repeat digs under an active Capitol command (capped at 12 hours).
   function ready(p){ return p.job && p.job.end<=now(); }
-  function collect(p){ if(ready(p)){ S.tf.collected=1; sfx("coin"); finishJob(p); if(p._repeat){ var rp=p._repeat; p._repeat=null; if(!canStart(p,rp.id,rp.sq)){ startJob(p,rp.id,rp.sq); if(p.job){ p.job.auto=true; return; } } } var esc=S.people.filter(function(x){return x.job&&x.job.escortOf===p.id;}); esc.forEach(function(e){ e.job.end=now(); finishJob(e); walk(e,0); }); if(p.job==null && S.people.indexOf(p)>=0 && !(p.hurtUntil>now())) walk(p,0); save(); render(); } }
+  function collect(p){ if(ready(p)){ S.tf.collected=1; sfx("coin"); finishJob(p); if(p._repeat){ var rp=p._repeat; p._repeat=null; if(!canStart(p,rp.id,rp.sq)){ startJob(p,rp.id,rp.sq); if(p.job){ p.job.auto=true; return; } } } var esc=S.people.filter(function(x){return x.job&&x.job.escortOf===p.id;}); esc.forEach(function(e){ e.job.end=now(); finishJob(e); });  save(); render(); } }
   function collectAll(){ var n=0; S.people.slice().forEach(function(p){ if(ready(p)&&!p.job.escortOf){ collect(p); n++; } }); var ri=collectRigs(); if(ri) n++; if(!n) toast("Nothing ready yet."); else { save(); render(); } }
 
   // ---------------- DAILY ----------------
@@ -36091,11 +36151,12 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
       lines.push(crate);
     }
     var total=0; lines.forEach(function(l){ total+=l[1]||0; if(l[2]) l[2](); });
+    var refill=Math.min(30,100-fuel());S.moves+=refill;
     S.races++; if(won) S.wins++; S.credits+=total;
     log((won?"Race won":"Race finished")+": +"+total+" credits"+(crate&&!crate[1]?" and "+crate[0].replace("Supply crate: ","")+"":"")+".");
     magsEvent(won?(S.streak>=3?"streak":"win"):"loss");
-    if(S.races===1&&S.adopted&&!S.tf.collected){var starter=S.people.find(q=>q.castId===S.adopted&&q.job?.id==='scavenge');if(starter)starter.job.end=Math.min(now(),starter.job.end);}
-    S.pendingSpoils={won:won, lines:lines.map(function(l){return [l[0],l[1]];}), total:total, before:before, after:S.credits};
+    if(S.races===1&&S.adopted&&!S.tf.collected){var starter=S.people.find(q=>q.castId===S.adopted&&['scrap','scavenge','search'].includes(q.job?.id));if(starter)starter.job.end=Math.min(now(),starter.job.end);}
+    S.pendingSpoils={refill:refill,won:won, lines:lines.map(function(l){return [l[0],l[1]];}), total:total, before:before, after:S.credits};
     save();
   }
   function decorateWinCard(){
@@ -36468,6 +36529,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   }
   // Buttons inside the save menu that must NOT close it.
   function saveMenuAction(a, b){
+    if(a==="fieldVisit"||a==="campHire"||a==="campClaim"){document.getElementById("saOp2Modal").classList.remove("o2-show");if(a==="fieldVisit")campSwitch(true);else if(a==="campHire")openShop("hire");else collectAll();return true;}
     if(a==="copycode"){ copyCode(); return true; }
     if(a==="cloudcopy"){ var c=cloudState().code; try{ navigator.clipboard.writeText(c).then(function(){ toast("Recovery code copied."); },function(){ toast(c); }); }catch(e){ toast(c); } S.lastCode=now(); save(); return true; }
     if(a==="cloudnow"){ cloudPush(true); return true; }
@@ -36536,9 +36598,9 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     p.walkFrom=p.pos; p.pos=target;
     var tok=boardEl && boardEl.querySelector('[data-pid="'+p.id+'"]'); if(!tok){ return; }
     // Free movement (like Phase 2): step straight across the grid, diagonals allowed.
-    var path=[], A=BOARD[p.walkFrom], B=BOARD[target], r=A.row, c=A.col;
+    clearTimeout(tok._step);var path=[], A=BOARD[p.walkFrom], B=BOARD[target], r=A.row, c=A.col;
     while(r!==B.row || c!==B.col){ r+=Math.sign(B.row-r); c+=Math.sign(B.col-c); path.push(idxAt(r,c)); }
-    var k=0; (function next(){ if(k>=path.length) return; place(tok,path[k],p); k++; setTimeout(next,200); })();
+    var k=0; (function next(){ if(k>=path.length) return; place(tok,path[k],p); k++; tok._step=setTimeout(next,130); })();
   }
   var IDX={}; function idxAt(r,c){ if(!IDX.ready){ BOARD.forEach(function(s,i){ IDX[s.row+","+s.col]=i; }); IDX.ready=true; } return IDX[r+","+c]; }
   function place(tok,i,p){
@@ -36548,10 +36610,10 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   }
   function mark(i){
     var info=squareInfo(i),k=info.jobs[0],l=ringOf(i);
-    var labels={scavenge:'Home',dig:'Dig',train:'Train',treat:'Heal',blacksite:'Fort',repair:'Fix',haul:'Trade',search:'Scout',salvage:'Risk',bigsalvage:'Deep',killzone:'Kill',patrol:'Guard',command:'HQ',centre:'Goal'};
+    var labels={scrap:'Scrap',scavenge:'Home',dig:'Dig',train:'Train',treat:'Heal',blacksite:'Fort',repair:'Fix',haul:'Trade',search:'Scout',salvage:'Risk',bigsalvage:'Deep',killzone:'Kill',patrol:'Guard',command:'HQ',centre:'Goal'};
     var paths={scavenge:'M3 11 12 3 21 11V21H15V14H9V21H3Z',dig:'M3 6Q12 0 21 12L14 9 4 21 2 19 12 8Z',train:'M4 11 12 5 20 11M4 18 12 12 20 18',treat:'M9 3H15V9H21V15H15V21H9V15H3V9H9Z',repair:'M14 3A6 6 0 0 0 8 11L2 18 6 22 13 15A6 6 0 0 0 21 8L17 11 13 7 16 3Z',haul:'M3 8H21L16 3M21 16H3L8 21',search:'M16 16L22 22M18 10A8 8 0 1 1 2 10A8 8 0 1 1 18 10',salvage:'M12 2 22 21H2ZM12 9V13M12 17V17.5',bigsalvage:'M12 2 22 12 12 22 2 12ZM10 9V15M14 9V15',killzone:'M4 4 20 20M4 20 20 4M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12',patrol:'M12 2 20 5V11Q20 18 12 22Q4 18 4 11V5Z',centre:'M4 22V3H20L17 8 20 13H4',shop:'M3 10 5 4H19L21 10ZM5 10V21H19V10M10 21V15H14V21',wall:'M3 7H21M3 12H21M3 17H21',capital:'M2 8 12 2 22 8ZM5 11V18M12 11V18M19 11V18M2 21H22'};
     var label=({13:'Mags',19:'Line',41:'Hire',55:'Valley',67:'Port',84:'Forge',104:'Gate',113:'Core',114:'Cache'})[i]||labels[k]||'Line';
-    var path=paths[info.mags||info.shop?'shop':CAPS[i]||k==='blacksite'?'capital':k]||paths.wall;
+    paths.scrap=paths.repair;var path=paths[info.mags||info.shop?'shop':CAPS[i]||k==='blacksite'?'capital':k]||paths.wall;
     return '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+path+'"/></svg><span>'+label+'</span>';
   }
   function selectTile(i){
@@ -36560,7 +36622,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     if(box){sideEl.scrollTop=0;if(matchMedia('(max-width: 850px)').matches)box.scrollIntoView({block:'start'});}
   }
   function tickState(){
-    return [today(),S.credits,S.ingots,S.people.map(p=>[p.id,!!ready(p),p.hurtUntil>now(),p.job&&p.job.id]),S.rigs.map(r=>[r.wear,rigReady(r),Math.floor((now()-r.since)/60000)]),tutStep()].join('|');
+    return [today(),fuel(),S.credits,S.ingots,S.people.map(p=>[p.id,!!ready(p),p.hurtUntil>now(),p.job&&p.job.id]),S.rigs.map(r=>[r.wear,rigReady(r),Math.floor((now()-r.since)/60000)]),tutStep()].join('|');
   }
   var lastTick='';
   function tickUI(){
@@ -36568,6 +36630,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     if(lastTick!==tickState()){render();return;}
     S.people.forEach(function(p){
       if(!p.job||ready(p))return;
+      root.querySelectorAll('[data-clock="'+p.id+'"]').forEach(x=>{let txt=crewState(p);if(x.textContent!==txt)x.textContent=txt});
       var row=sideEl.querySelector('.o2-person[data-id="'+p.id+'"]');if(!row)return;
       var t=row.querySelector('.o2-pstat'),b=row.querySelector('.o2-bar i');
       var txt=(JOBS[p.job.id]||{name:'Escort duty'}).name+' · sq '+(p.job.sq+1)+' · '+fmt(p.job.end-now())+' left';
@@ -36575,20 +36638,119 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
       if(b)b.style.width=Math.max(0,Math.min(100,(now()-p.job.start)/(p.job.end-p.job.start)*100))+'%';
     });
   }
-  function directions(){
-    var k=tutStep(),p=byId(selPerson),eng=S.people.find(q=>q.role==='engineer'),work=S.people.find(q=>q.job&&!q.job.escortOf),done=S.people.find(q=>ready(q)&&!q.job.escortOf);
-    var title,body,action;
-    function btn(a,label,extra){return '<button class="o2-b" data-a="'+a+'" '+(extra||'')+'>'+label+'</button>'}
-    if(!S.people.length){
-      if(!S.adopted&&!S.memorials.length&&!S.castUsed?.length){title='Someone is at the hatch';body='Choose your first survivor for free.';action=btn('hatch','Open the hatch');}
-      else {title='Rebuild your crew';body='Sprint pays credits even if you finish last.';action=btn('shop','Find a recruit','data-tab="hire"');}
-    }else if(done){title=first(done)+' is back';body='Collect the job to free up your survivor.';action=btn('collect','Collect','data-id="'+done.id+'"');}
-    else if(work&&(!S.tf.collected||k===6&&work.job.id==='dig'||k===6&&work.job.id==='haul')){
-      title=first(work)+' is working';body='Race for credits while you wait. Finished jobs stay here until you collect.';action=btn('race','Play Sprint');
-    }else if(!eng&&k>=0){title='Bring an Engineer home';body='Only Engineers can dig. '+((S.atHatch||[]).includes('bram')?'Bram is in Ashville for 60 credits.':'Mags hires Engineers for 100 credits.');action=(S.atHatch||[]).includes('bram')?btn('tutshow','Find Bram','data-sq="41"'):btn('shop','Hire','data-tab="hire"');}
-    else if(k>=0&&k<STEPS.length){var st=STEPS[k];title=['Open the hatch','Hire an Engineer','Gather supplies','Collect your supplies','Get a pickaxe','Mine your first ingots','Sell your ingots','Upgrade your tools'][k];body=st.t;action=st.btn?btn(st.btn[0],st.btn[1],'data-tab="'+(st.btn[2]||'')+'"'):st.sq!=null?btn('tutshow','Show jobs','data-sq="'+st.sq+'"'):'';}
-    else{title=ERAS[eraOf()].name;body=ERAS[eraOf()].goal;action=btn('brief','Field guide');}
-    return '<section class="o2-card o2-tut"><div class="o2-h">Mags’ orders '+(k>=0&&k<8?'<span>'+(k+1)+' / 8</span>':'')+'</div><div class="orderBody"><div class="o2-tutface"></div><div><strong>'+title+'</strong><div class="o2-jd">'+body+'</div></div>'+action+'</div></section>';
+  var fieldOpen=false, filterJob='near', routes=[], mapDrag=null;
+  function fuel(){
+    let t=now(),unit=H(1/6);
+    if(!Number.isFinite(S.moves)||!Number.isFinite(S.moveStamp)){S.moves=100;S.moveStamp=t}
+    let n=Math.max(0,Math.floor((t-S.moveStamp)/unit));
+    if(n){S.moves=Math.min(100,S.moves+10*n);S.moveStamp+=unit*n}
+    return S.moves;
+  }
+  function distance(a,b){
+    return Math.max(Math.abs(BOARD[a].row-BOARD[b].row),Math.abs(BOARD[a].col-BOARD[b].col));
+  }
+  function wing(p){return usePilot&&S.drones?S.people.find(q=>q!==p&&q.role==='pilot'&&!q.job&&q.hurtUntil<=now()):null}
+  function fare(p,i,pilot){return 10*(distance(p.pos,i)+(pilot?distance(pilot.pos,i):0))}
+  function spendMove(n){if(fuel()<n)return false;if(S.moves===100&&n)S.moveStamp=now();S.moves-=n;return true}
+  function travel(p,i){
+    if(!p||p.job||i===p.pos||ringOf(i)>powerOf(p)||p.hurtUntil>now()||!spendMove(fare(p,i)))return;
+    walk(p,i);usePilot=false;save();render();sfx('click');
+  }
+  function campSwitch(show,filter='near'){
+    fieldOpen=show;filterJob=filter;selSq=null;usePilot=false;root.classList.toggle('inField',show);
+    render();root.querySelector('.o2-main').scrollTop=0;sideEl.scrollTop=0;root.querySelector('#campRoom').scrollTop=0;
+  }
+  function crewState(p){
+    if(p.job)return ready(p)?'Ready to collect':(JOBS[p.job.id]?.name||'Escort')+' · '+fmt(p.job.end-now())+' left';
+    if(p.hurtUntil>now())return 'Injured · needs care';
+    return p.pos===0?'At camp':squareInfo(p.pos).name+' · awaiting orders';
+  }
+  function campPaint(){
+    let p=byId(selPerson),room=root.querySelector('#campRoom'),done=S.people.find(q=>ready(q)&&!q.job.escortOf),fresh=canOpenHatch();
+    let target=fresh?'hatch':done?'claim':p?'field':'hire',cta=fresh?'Open the hatch':done?'Collect '+first(done)+'’s haul':p?'Send a crew':'Hire a survivor';
+    let heading=fresh?'Three knocks at the hatch.':!p?'The shelter is quiet.':done?first(done)+' has news.':p.job?first(p)+' is in the field.':'Where to, Commander?';
+    let line=fresh?'Three survivors need shelter. You have food for one.':!p?'Race for credits to bring in a new crew.':done?'Your crew keeps its position after you collect.':p.job?'Your crew is working. You can race while you wait.':'Choose a destination. You’ll see the cost before anyone moves.';
+    if(p?.job&&!done)cta='Check the field';
+    room.innerHTML='<section class="campHero"><div><small>Day '+dayNo()+' &nbsp; / &nbsp; Shelter hatch</small><h1>'+heading+'</h1><p>'+line+'</p><div class="campBtns"><button class="o2-b o2-go" data-camp="'+target+'">'+cta+'</button><button class="o2-b" data-camp="master">Call camp master</button></div></div></section>'+
+      '<section class="campCrew"><div class="fieldTop"><strong>Your crew</strong><button class="o2-b" data-camp="field">'+(p?'View battlefield':'View terrain')+'</button></div>'+
+      (S.people.length?S.people.map(q=>'<div class="campRow"><button class="campBio" data-camp="bio" data-member="'+q.id+'" style="background-image:'+faceUrl(q)+'" aria-label="Read '+q.name+'’s journal"></button><div><strong>'+q.name+'</strong> · '+ROLES[q.role].name+'<br><span data-clock="'+q.id+'">'+crewState(q)+'</span></div><button class="o2-b" data-camp="follow" data-member="'+q.id+'">'+(q.job?'Locate':'Orders')+'</button></div>').join(''):'<p>Your first survivor joins for free. No race required.</p>')+
+      '<div class="campLinks"><button data-camp="reports">Camp log</button><button data-camp="guide">Field guide</button>'+(!window.G?.started?'<button data-camp="setup">Local race setup</button>':'')+'</div></section>';
+    if(!fieldOpen)return;
+    let pts=fuel(),dest=selSq!=null?selSq:p?.pos;
+    root.querySelector('#mapDay').textContent=pts+' / 100 move points';
+    let allowed=i=>!p||ringOf(i)<=powerOf(p);
+    let at=i=>squareInfo(i).jobs, near=(key)=>BOARD.map((_,i)=>i).filter(i=>allowed(i)&&at(i).includes(key)).sort((a,b)=>p?distance(p.pos,a)-distance(p.pos,b):a-b);
+    routes=filterJob==='near'?['scrap','search','dig'].map(k=>near(k)[0]).filter(i=>i!=null):near(filterJob).slice(0,4);
+    let cells=boardEl.querySelectorAll('.o2-sq'),path=new Set();
+    if(p&&selSq!=null){let a=BOARD[p.pos],b=BOARD[selSq],r=a.row,c=a.col;while(r!==b.row||c!==b.col){r+=Math.sign(b.row-r);c+=Math.sign(b.col-c);path.add(idxAt(r,c))}}
+    cells.forEach((cell,i)=>{
+      cell.classList.toggle('dest',routes.includes(i)||i===selSq||i===0);
+      cell.classList.toggle('onRoute',path.has(i));cell.classList.toggle('controlled',i===p?.pos);
+      cell.classList.remove('o2-target');cell.setAttribute('aria-label',squareInfo(i).name+(p?' · '+fare(p,i)+' points':''));
+    });
+    boardEl.querySelectorAll('.o2-tok').forEach(t=>t.classList.toggle('lead',+t.dataset.pid===p?.id));
+    root.querySelector('#mapHint').textContent=dest!=null?squareInfo(dest).name:'Tap a location';
+  }
+  function campMaster(){
+    var p=byId(selPerson),active=!!p&&!p.job,valid=canOpenHatch(),note=valid?'Start by letting someone in. Bram knows the mines, Cole handles danger, and Yara can scout ahead.':!p?'Bring someone in through Mags’ shop. A Sprint finish pays even if you lose.':ready(p)?first(p)+' is waiting. Collect the haul, then give the next order.':p.job?first(p)+' is busy. You can check the battlefield or race while you wait.':p.hurtUntil>now()?'Get a med kit from Mags, or give your survivor time to heal.':fuel()<10?'Rest a while, or finish Sprint for 30 more points. Your crew stays put.':!S.tf.scav?'Try the scrapyard next to camp. A short first run leaves points for scouting.':S.ingots?'Take your ingots to market. Check the route before committing.':p.role==='engineer'&&!drillFor()?'Ask Mags for a pickaxe before mining. You can scout without tools.':'Scout for a find, or stay nearby and save points for the return trip.';
+    modal('<section class="hx hx-help"><div class="hx-label">Camp master / On duty</div><h3>Field briefing</h3><p>'+note+'</p><p><b>One shared pool.</b> Each square costs 10 points, including diagonals. Working where you stand costs no movement. Get 10 back every 10 minutes or 30 per Sprint, up to 100.</p><p>Choose a unit and tap a destination or drag its token. Confirm the route to move. A pilot escort pays for its own route too.</p><footer><button class="hx-quiet" data-m="close">Dismiss</button><button data-m="'+(valid?'hatch':!p?'campHire':ready(p)?'campClaim':active?'fieldVisit':'race')+'">'+(valid?'Open hatch':!p?'Hire crew':ready(p)?'Collect':active?'See battlefield':'Play Sprint')+'</button></footer></section>');
+  }
+  function planner(){
+    let p=byId(selPerson);
+    let jobs={near:'Nearby',scrap:'Scrap',search:'Scout',dig:'Mine',haul:'Trade',treat:'Heal',repair:'Repair',salvage:'Salvage',patrol:'Patrol',train:'Train',killzone:'Killing Ground'};
+    let top='<section class="o2-card dispatch"><div class="o2-h">Field orders</div>';
+    if(!p)return top+'<p>Choose a survivor at camp to move.</p><button class="o2-b" data-a="camp">Return to camp</button></section>';
+    top+='<div class="dispatchRow"><select aria-label="Choose unit" id="unitPick">'+S.people.map(q=>'<option value="'+q.id+'" '+(q===p?'selected':'')+'>'+q.name+'</option>').join('')+'</select><select aria-label="Find work" id="taskPick">'+Object.entries(jobs).map(([k,v])=>'<option value="'+k+'" '+(filterJob===k?'selected':'')+'>'+v+'</option>').join('')+'</select></div>';
+    top+='<div class="o2-jd" data-clock="'+p.id+'">'+crewState(p)+'</div>';
+    if(p.job)top+=ready(p)&&!p.job.escortOf?'<button class="o2-b o2-go" data-a="collect" data-id="'+p.id+'">Collect</button>':'<p>Check the map or play Sprint while the crew works.</p>';
+    else if(selSq==null){
+      top+='<p>Choose a route or drag the portrait. Each square costs 10 points.</p>';
+      top+=routes.map(i=>{
+        let job=filterJob==='near'?squareInfo(i).jobs.find(k=>['dig','scrap','search'].includes(k)):filterJob;
+        let label=({scrap:'Scrap',search:'Scout',dig:'Mine'})[job]||JOBS[job].name;
+        let site=squareInfo(i).name;
+        if(job==='search'&&site==='Event Square')site='Ruins '+(i+1);
+        let why=canStart(p,job,i);
+        return '<button class="routePick" data-a="tutshow" data-sq="'+i+'"><span>'+label+' · '+site+(why?'<small>'+(why.startsWith('No free tool')?'Needs a pickaxe or drill':why)+'</small>':'')+'</span><b>'+fare(p,i)+' pts</b></button>';
+      }).join('')||'<p>No matching work in your unlocked rings.</p>';
+      top+='<p class="o2-jd">Points refill by 10 every 10 min. Finish Sprint for 30.</p>';
+    }
+    return top+'</section>';
+  }
+  function wireCamp(){
+    root.querySelector('#campRoom').onclick=e=>{
+      let b=e.target.closest('[data-camp]');if(!b)return;
+      let a=b.dataset.camp;
+      if(a==='master')campMaster();
+      if(a==='hatch')showHatch();
+      if(a==='claim')collectAll();
+      if(a==='guide')showBriefing();
+      if(a==='hire')openShop('hire');
+      if(a==='setup')root.querySelector('#o2Setup').click();
+      if(a==='bio')openSheet(byId(+b.dataset.member));
+      if(a==='follow')selPerson=+b.dataset.member;
+      if(a==='field'||a==='follow'||a==='reports'){campSwitch(true);if(a==='reports'){let logBox=sideEl.querySelector('details:last-of-type:not(.o2-card)');if(logBox){logBox.open=true;logBox.scrollIntoView({block:'center'})}}}
+    };
+    root.querySelector('#campBack').onclick=()=>campSwitch(false);
+    root.querySelector('#o2Guide').onclick=campMaster;
+    sideEl.addEventListener('change',e=>{
+      if(e.target.id==='unitPick'){selPerson=+e.target.value;campSwitch(true,filterJob)}
+      if(e.target.id==='taskPick')campSwitch(true,e.target.value);
+    });
+    boardEl.addEventListener('pointerdown',e=>{
+      let sq=e.target.closest('.o2-sq');if(!sq||!sq.classList.contains('occupied'))return;
+      let p=S.people.find(q=>q.pos===+sq.dataset.sq&&q.id===selPerson)||S.people.find(q=>q.pos===+sq.dataset.sq);
+      if(!p||p.job)return;
+      mapDrag={x:e.clientX,y:e.clientY,id:p.id,pid:e.pointerId};boardEl.setPointerCapture(e.pointerId);
+    });
+    boardEl.addEventListener('pointermove',e=>{
+      let d=mapDrag;if(!d||d.pid!==e.pointerId||Math.hypot(e.clientX-d.x,e.clientY-d.y)<5)return;
+      let sq=document.elementFromPoint(e.clientX,e.clientY)?.closest('.o2-sq');if(!sq)return;
+      selPerson=d.id;d.moved=true;selSq=+sq.dataset.sq;campPaint();
+      root.querySelector('#mapHint').textContent=squareInfo(selSq).name+' · '+fare(byId(d.id),selSq)+' pts';
+    });
+    boardEl.addEventListener('pointerup',e=>{let d=mapDrag;if(!d)return;mapDrag=null;selPerson=d.id;let sq=document.elementFromPoint(e.clientX,e.clientY)?.closest('.o2-sq');if(sq)selectTile(+sq.dataset.sq);else{selSq=null;render()}});
+    boardEl.addEventListener('pointercancel',()=>{mapDrag=null;selSq=null;render()});
   }
 
   function build(){
@@ -36596,7 +36758,8 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     root.innerHTML='<div class="o2-top"><div class="o2-brand"><b>START AGAIN</b><small>THE OUTPOST \u00b7 SPRINT</small></div>'+
       '<div class="o2-res" id="o2Res"></div><div class="o2-sp"></div>'+
       '<button class="o2-b" id="o2Shop">Mags’ shop</button><button class="o2-b" id="o2Daily">Rations</button><button class="o2-b" id="o2Collect">Collect</button><button class="o2-b" id="o2Save">Save</button><button class="o2-b o2-go" id="o2Race">Play Sprint</button></div>'+
-      '<div class="o2-main"><div class="o2-boardwrap"><div class="fieldTop"><strong>Outpost map</strong><span id="mapDay"></span></div><div class="o2-board" id="o2Board"></div><div class="fieldFoot"><span id="mapHint">Select a location</span><button class="o2-b" id="o2Guide">Guide</button><button class="o2-b" id="o2Setup">Local setup</button></div></div><div class="o2-side" id="o2Side"></div></div>';
+      '<div class="o2-main"><div class="o2-boardwrap"><div class="fieldTop"><button class="o2-b" id="campBack">Back to camp</button><span id="mapDay"></span></div><div class="o2-board" id="o2Board"></div><div class="fieldFoot"><span id="mapHint">Select a location</span><button class="o2-b" id="o2Guide">Camp master</button><button class="o2-b" id="o2Setup">Local setup</button></div></div><div class="o2-side" id="o2Side"></div></div>';
+    root.insertAdjacentHTML('beforeend','<div id="campRoom"></div>');
     document.body.appendChild(root);
     boardEl=root.querySelector("#o2Board"); sideEl=root.querySelector("#o2Side");
     // squares
@@ -36622,11 +36785,13 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     root.querySelector("#o2Shop").onclick=function(){ openShop(); };
     var shp=el("div"); shp.id="saOp2Shop"; document.body.appendChild(shp); shp.addEventListener("click",function(e){ if(e.target===shp){ closeShop(); return; } onShop(e); });
     var back=el("button"); back.id="saOp2Back"; back.type="button"; back.textContent="\u26CF Outpost"; back.onclick=openOutpost; document.body.appendChild(back);
-    window.render_game_to_text=()=>JSON.stringify({screen:root.classList.contains("op2-open")?"outpost":"sprint",square:selSq==null?null:selSq+1,crew:S?.people.map(p=>[p.name,p.job?.id]),credits:S?.credits});window.saOutpost2={settleRace:checkRaceEnd,open:openOutpost, state:function(){return S;}, addCredits:function(n){ S.credits+=n; save(); render(); }, addIngots:function(n){ S.ingots+=n; save(); render(); renderShop(); }, shop:openShop};
+    wireCamp();window.render_game_to_text=()=>JSON.stringify({screen:root.classList.contains("op2-open")?"outpost":"sprint",square:selSq==null?null:selSq+1,crew:S?.people.map(p=>[p.name,p.job?.id]),credits:S?.credits});window.saOutpost2={settleRace:checkRaceEnd,open:openOutpost, state:function(){return S;}, addCredits:function(n){ S.credits+=n; save(); render(); }, addIngots:function(n){ S.ingots+=n; save(); render(); renderShop(); }, shop:openShop};
   }
   function onSide(e){
     var b=e.target.closest("[data-a]"); if(!b||b.disabled) return;
     var a=b.getAttribute("data-a"), id=+b.getAttribute("data-id")||0;
+    if(a==="camp"){campSwitch(false);return;}
+    if(a==="relocate"){travel(byId(selPerson),selSq);return;}
     if(a==="clear"){selSq=null;render();if(innerWidth<=850)boardEl.scrollIntoView({block:"center"});return;}
     if(a==="sel"){ usePilot=false;selPerson=id; sfx("click");if(selSq!=null)selectTile(selSq);else render();return;}
     if(a==="pilot"){ usePilot=!usePilot; render(); return; }
@@ -36643,7 +36808,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     if(a==="shop"){ openShop(b.getAttribute("data-tab")||undefined); return; }
     if(a==="rigs"){ collectRigs(); save(); render(); return; }
     if(a==="tutskip"){ S.tutDone=true; save(); render(); return; }
-    if(a==="tutshow"){var sq=+b.dataset.sq;if(sq===7){var eng=S.people.find(q=>q.role==='engineer'&&!q.job);if(eng)selPerson=eng.id;}selectTile(sq);return;}
+    if(a==="tutshow"){selectTile(+b.dataset.sq);return;}
   }
   function openTalent(p){
     if(!p||!p.pick) return; var opts=Object.keys(TRAITS).filter(function(t){return !has(p,t);}).sort(function(){return Math.random()-.5;}).slice(0,3);
@@ -36661,7 +36826,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   function showBriefing(){
     var fresh=!S.seenBrief;
     if(fresh){ S.seenBrief=true; save(); }
-    if(fresh && canOpenHatch()) return showHatch();
+    if(fresh && canOpenHatch()) return;
     var eligible=canOpenHatch();
     modal('<section class="hx hx-help" role="dialog" aria-labelledby="hx-title">'+
       '<div class="hx-label">Outpost / Field guide</div><h3 id="hx-title">Life at the shelter</h3>'+
@@ -36688,7 +36853,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
           '<div class="hx-voice">“'+c.hello+'”</div>'+
           '<button data-m="adopt" data-c="'+c.id+'">Let '+c.name.split(" ")[0]+' in</button></div></article>';
       }).join("")+'</div>'+
-      '<footer><div><b>First recruit is free.</b> They’ll start scavenging while you race for credits.</div>'+
+      '<footer><div><b>First recruit is free.</b> You decide where they go first.</div>'+
       '<button class="hx-quiet" data-m="close">Look around first</button></footer></section>');
     m.classList.add("o2-wide");
   }
@@ -36698,12 +36863,10 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     var p=newPerson(c.role,false,cid); p.traits=[]; S.people.push(p);
     S.atHatch=STARTERS.filter(function(x){return x!==cid;});
     S.adopted=cid; S.seenBrief=true;
-    var start=now();
-    p.job={id:"scavenge", sq:0, start:start, end:start+Math.min(H(2),10*60000), hours:2, drill:null, pilot:null, wage:0, auto:false}; S.tf.scav=1;
-    log(p.name+" climbs down into the shelter. "+first(p)+" is scavenging at the Shelter Hatch.");
+    selPerson=p.id;log(p.name+" joins the crew at the shelter.");
     log("The other two head for Ashville (square 42).");
     save(); render(); sfx("sparkle");
-    toast(first(p)+" is scavenging. Race Sprint for credits.");
+    toast(first(p)+" is ready. Choose a destination.");
   }
 
   function openSheet(p){
@@ -36732,7 +36895,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   function personRow(p){
     var R=ROLES[p.role], rk=rankOf(p), st="", warn=false, pct=0;
     if(p.job){ var J=JOBS[p.job.id]||{name:"Escort duty"}; if(ready(p)){ st="\u2714 "+J.name+" done \u2014 collect"; } else { st=J.name+" \u00b7 sq "+(p.job.sq+1)+" \u00b7 "+fmt(p.job.end-now())+" left"; pct=Math.round((now()-p.job.start)/(p.job.end-p.job.start)*100); } }
-    else if(p.hurtUntil>now()){ st="Injured \u2014 send to the Hospital"; warn=true; }
+    else if(p.hurtUntil>now()){ st="Injured: rest or use a med kit"; warn=true; }
     else st="Idle at square "+(p.pos+1);
     var nextXp=RANKS[rk+1]?RANKS[rk+1].xp:null;
     return '<div class="o2-person'+(selPerson===p.id?' o2-sel':'')+'" data-a="sel" data-id="'+p.id+'">'+
@@ -36752,6 +36915,11 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   function squarePanel(){
     if(selSq==null) return '<div class="o2-card"><div class="o2-h">THE BOARD</div><div class="o2-jd">Tap a square to see its jobs. Once you have survivors, send them anywhere on the board. Like Phase 2 of the main game, each ring\u2019s colour is its power level: deeper rings pay more and are more dangerous. Striped rings are locked until a survivor is strong enough. Finished jobs wait for you.</div></div>';
     var info=squareInfo(selSq), p=byId(selPerson), L=ringOf(selSq), html='<div class="o2-card" id="o2SqCard"><button style="float:right" class="o2-b" data-a="clear">Close</button><div class="o2-sqtitle">'+info.name+' <small style="font-size:12px;color:#8c93a0">sq '+(selSq+1)+' \u00b7 '+RINGS[L].name+(L?' \u00b7 needs Power '+L:'')+'</small></div><div class="o2-sqsub">'+info.sub+(L>1?' Pay \u00d7'+scale(selSq).pay.toFixed(1)+', risk \u00d7'+scale(selSq).risk.toFixed(2)+'.':'')+'</div>';
+    if(p&&!p.job){
+      var cost=fare(p,selSq),whyMove=p.hurtUntil>now()?'Injured':L>powerOf(p)?'Needs Power '+L:cost>fuel()?'Not enough points':'';
+      html+='<div class="fare">'+first(p)+' · '+(cost?distance(p.pos,selSq)+' squares · '+cost+' pts'+(whyMove?' · '+whyMove:' · '+(fuel()-cost)+' left'):'Already here · no move cost')+'</div>';
+      if(cost&&!whyMove)html+='<button class="o2-b" data-a="relocate">Move only · '+cost+' pts</button>';
+    }
     if(info.mags){ html+='<div class="o2-job"><div><div class="o2-jt">Mags Calder</div><div class="o2-jd">Gear, upgrades, hiring and supplies. Trust: '+TRUST[trustLvl()].name+'.</div></div><button class="o2-b o2-go" data-a="shop">Enter the shop</button></div>'; }
     if(info.shop==="hire"){
       (S.atHatch||[]).forEach(function(cid){ var cc=castById(cid); if(!cc) return; html+='<div class="o2-job"><div style="display:flex;gap:10px;align-items:center"><div class="o2-face" style="background-image:url(leaders/'+cc.face+'.webp)"></div><div><div class="o2-jt">'+cc.name+' is in Ashville \u00b7 '+COST.ashville+'</div><div class="o2-jd">'+ROLES[cc.role].name+'. You turned '+(cc.g==="m"?"him":"her")+' away on Day 1. \u201cStill need a hand? No hard feelings. Mostly.\u201d No bad habits.</div></div></div><button class="o2-b o2-go" data-a="hatchhire" data-c="'+cid+'" '+(S.credits<COST.ashville?'disabled':'')+'>Bring '+(cc.g==="m"?"him":"her")+' home</button></div>'; });
@@ -36762,21 +36930,25 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     if(p&&info.jobs.length)html+='<div class="o2-h" style="margin-top:12px">Assign '+p.name+'</div>';
     info.jobs.forEach(function(j){
       var J=JOBS[j]; var why=p?canStart(p,j,selSq):"Pick a survivor first";
+      var charge=p?fare(p,selSq,J.risk?wing(p):null):0;
+      if(!why&&charge>fuel())why='Not enough move points';
+      if(!why&&p.hurtUntil>now()&&p.pos!==selSq)why='Rest or use a med kit';
       var rsk=p?jobRisk(j,p,usePilot&&S.drones>0&&S.people.some(x=>x!==p&&x.role==="pilot"&&!x.job&&!(x.hurtUntil>now())),selSq):null;
       var hrs=J.hours*(j==="command"?1:scale(selSq).time);
       html+='<div class="o2-job"><div><div class="o2-jt">'+J.name+' \u00b7 '+(hrs<1?Math.round(hrs*60)+"m":(Math.round(hrs*10)/10)+"h")+'</div><div class="o2-jd">'+J.desc+
         (rsk?' <span class="o2-risk">Risk for '+p.name.split(" ")[0]+': '+Math.round(rsk.hurt*100)+'% injury, '+Math.round(rsk.die*100)+'% death.</span>':'')+
         (j!=="haul"&&p&&!why&&wageOf(p)?' Wage '+wageOf(p)+'.':'')+(why?' <i style="color:#8c93a0">('+why+')</i>':'')+'</div>'+
         (J.risk&&S.drones>0&&S.people.some(function(x){return x.role==="pilot"&&!x.job&&x!==p;})?'<label class="o2-jd" data-a="pilot" style="cursor:pointer;display:block;margin-top:4px"><input type="checkbox" '+(usePilot?'checked':'')+' style="pointer-events:none"> Send a Drone Pilot with a drone (halves the risk)</label>':'')+
-        '</div><button class="o2-b'+(why?'':' o2-go')+'" data-a="job" data-job="'+j+'" '+(why?'disabled':'')+'>Send</button></div>';
+        '</div><button class="o2-b'+(why?'':' o2-go')+'" data-a="job" data-job="'+j+'" '+(why?'disabled':'')+'>'+(charge?"Move &amp; work · "+charge+" pts":"Start here")+'</button></div>';
     });
+    if(info.jobs.includes('dig')&&p?.role==='engineer'&&!drillFor())html+='<button class="o2-b" data-a="shop" data-tab="gear">Get tools from Mags</button>';
     if(!info.jobs.length && !info.shop && !info.mags) html+='<div class="o2-jd">No jobs here.</div>';
     return html+'</div>';
   }
   function render(){
     if(S) checkWants();
     if(!root || !root.classList.contains("op2-open")) return;
-    tutCheck();var day=dayNo();root.querySelector('#mapDay').textContent='Day '+day+' / Power '+teamPower();
+    fuel();tutCheck();var day=dayNo();root.querySelector('#mapDay').textContent='Day '+day+' / Power '+teamPower();
     var collectBtn=root.querySelector('#o2Collect'),hasJob=S.people.some(p=>ready(p)&&!p.job.escortOf)||S.rigs.some(r=>rigReady(r)>0);
     collectBtn.hidden=!hasJob;collectBtn.textContent='Collect all';
     root.querySelector("#o2Res").innerHTML='<span class="o2-pill">Credits <b>'+S.credits+'</b></span><span class="o2-pill">Ingots <b>'+S.ingots+'</b></span><span class="o2-pill">Tools <b>'+S.drills.filter(function(d){return d.wear<100;}).length+'/'+S.drills.length+'</b></span><span class="o2-pill">Drones <b>'+S.drones+'</b></span>';
@@ -36796,7 +36968,9 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     var tgt=tutTarget();
     [].slice.call(boardEl.querySelectorAll(".o2-sq")).forEach(function(s){ s.classList.toggle("o2-target", +s.getAttribute("data-sq")===tgt); });
     var E=eraOf(); if(S.era==null) S.era=E; if(E>S.era){ S.era=E; log("A new era: "+ERAS[E].name+"."); toast("New era: "+ERAS[E].name); magsEvent("era"); sfx("fanfare"); save(); }
-    var html=(selSq!=null?squarePanel():'')+directions();
+    campPaint();
+    if(!fieldOpen){lastTick=tickState();return;}
+    var html=planner()+(selSq!=null?squarePanel():'');
     html+='<div class="o2-card"><div class="o2-h"><span>SURVIVORS \u00b7 '+S.people.length+'</span><span style="color:#8c93a0;letter-spacing:0;font-weight:400">'+(commandActive()?"Capitol command active: digs repeat":"")+'</span></div>'+
       (S.people.length? S.people.map(personRow).join("") : "No crew on duty.")+'</div>';
     if((S.rigs||[]).length){ var rdy=S.rigs.reduce(function(m,r){return m+rigReady(r);},0); html+='<div class="o2-card"><div class="o2-h"><span>MINING RIGS \u00b7 '+S.rigs.length+'/'+S.rigSlots+'</span>'+(rdy?'<button class="o2-b o2-go" data-a="rigs" style="padding:3px 10px;font-size:11px">Collect '+rdy+' load'+(rdy>1?'s':'')+'</button>':'')+'</div>'+S.rigs.map(function(r){ var c=rigReady(r); return '<div class="o2-jd">Depot '+(r.sq+1)+': '+(r.wear>=100?'<span class="o2-risk">broken</span>':(c?c+' ready':'digging, next in '+fmt(rigCycleMs()-(now()-r.since)%rigCycleMs()))+' \u00b7 condition '+(100-r.wear)+'%')+(c>=6?' \u00b7 storage full':'')+'</div>'; }).join("")+'</div>'; }
@@ -36809,6 +36983,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     lastTick=tickState();
   }
   function openOutpost(){
+    fieldOpen=false;root.classList.remove('inField');selSq=null;usePilot=false;
     var prevSeen=S&&S.lastSeen;
     ensureStart();
     var oi=document.getElementById("saIntro"); if(oi) oi.classList.add("sa-intro-hidden");
@@ -36819,7 +36994,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     root.querySelector('#o2Race').textContent=live?'Resume Sprint':'Play Sprint';
     root.querySelector('#o2Setup').hidden=!!live;
     render(); welcomeBack();
-    if(S.pendingSpoils)root.querySelector('.o2-main').scrollTop=0;
+    root.querySelector("#campRoom").scrollTop=0;if(S.pendingSpoils)root.querySelector('.o2-main').scrollTop=0;
     if(!S.seenBrief) showBriefing(); else if(S.pendingSpoils){if(S.pendingSpoils.displayed){S.pendingSpoils=null;save();}else showSpoils();} else if(!document.querySelector('#saOp2Modal.o2-show')) awayReport(prevSeen);
   }
   function closeOutpost(){ document.getElementById('saOp2Modal')?.classList.remove('o2-show');root.classList.remove("op2-open"); document.getElementById("saOp2Back").style.display="block"; }
