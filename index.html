@@ -35760,7 +35760,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
 #saOp2.front .o2-main .o2-boardwrap{width:min(63vw,calc(100dvh - 195px),850px);max-width:none;margin:0;align-self:flex-start}
 #saOp2.front .fieldTop{margin-bottom:12px}
 #saOp2.front .fieldFoot{justify-content:space-between;margin-top:12px}
-#saOp2.front #o2Board{background:linear-gradient(#091b2712,#091b2712),url(leaders/valley.webp) center/cover;box-shadow:0 0 0 3px #101720,0 0 0 4px #ad9051,0 14px 38px #0006}
+#saOp2.front #o2Board{background:linear-gradient(#091b2712,#091b2712),url(leaders/bridge-valley.webp) center/cover;box-shadow:0 0 0 3px #101720,0 0 0 4px #ad9051,0 14px 38px #0006}
 #saOp2.front #o2Board button.o2-sq[data-ring]{border:1px solid #13191a2b;background:transparent;border-radius:0;box-shadow:none;transition:background .3s}
 #saOp2.front #o2Board button.o2-sq.haze{background:#0b1a2b55}
 #saOp2.front #o2Board button.o2-sq.landmark{box-shadow:inset 0 0 0 2px var(--owner),0 0 9px #ffc447a1;background:#2b231acc;border-radius:8%;cursor:pointer}
@@ -35857,7 +35857,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
  #saOp2 .shiftActions small{text-align:center;width:100%}
 }
 
-#saOp2.inField #o2Board{background:linear-gradient(#091b2712,#091b2712),url(leaders/valley.webp) center/cover}
+#saOp2.inField #o2Board{background:linear-gradient(#091b2712,#091b2712),url(leaders/bridge-valley.webp) center/cover}
 #saOp2.inField #o2Board button.o2-sq.unseen[data-ring]{background:var(--atlas) var(--x) var(--y)/1100% 1100% no-repeat!important;background-origin:border-box!important;opacity:1;outline:0;box-shadow:none;border:1px solid #283b49;border-radius:0}
 #saOp2.inField #o2Board button.o2-sq.unseen>*,
 #saOp2.inField #o2Board button.o2-sq.obstacle>*{display:none!important}
@@ -36406,6 +36406,12 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
 #valleyDuel.trapDuel .vdFoot button{width:100%}
 #valleyDuel.trapDuel .trapScene{height:clamp(170px,31dvh,290px)}
 }
+
+#saOp2.inField #o2Board .valleyMark.deckPiece{position:absolute;transform:translate(-50%,-50%);pointer-events:none;width:8.1%;height:9%;z-index:2;filter:drop-shadow(0 2px 2px #000b)}
+#saOp2.inField #o2Board .deckPiece svg{height:100%;width:100%;display:block}
+#saOp2.inField #o2Board .deckPiece b{position:absolute;top:78%;left:50%;transform:translateX(-50%);font:bold clamp(7px,1.45cqw,11px)/1.1 system-ui;white-space:nowrap;padding:1px 3px;background:#ffd69b;color:#29190d;border-radius:2px}
+#saOp2.inField #o2Board button.o2-sq.waterCell[data-ring]{cursor:not-allowed;background:#153c4b28;box-shadow:inset 0 1px 0 #fee8b655,inset 0 -1px 0 #fee8b655}
+#saOp2.inField.airborne #o2Board button.o2-sq.waterCell[data-ring]{cursor:crosshair}
 
 </style>
 <script>
@@ -37588,24 +37594,33 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
   // Season-only patrol. Movement and battles advance on submitted ground orders only.
   function bridgePass(s,i){
     const b=s?.bridge;
-    return airSquare(i)&&(!b||(!b.water.includes(i)&&(i!==b.gap||b.fixed)));
+    return airSquare(i)&&(!b||BOARD[i].row!==5||b.ends.includes(i)||i===b.gap&&b.fixed);
+  }
+  // An approach must line up with a deck. Never cut across a water corner.
+  function alongDeck(a,b){
+    const p=BOARD[a],q=BOARD[b];
+    return p.row!==5&&q.row!==5||p.col===q.col;
   }
   function bridgeCost(s,t,i){
     const b=s?.bridge;
-    return !!(b&&!b.fixed&&b.gap===i&&s.sides.includes(t)&&distance(t.pos,i)===1&&haul(s,t).cargo>=10);
+    return !!(b&&!b.fixed&&b.gap===i&&s.sides.includes(t)&&distance(t.pos,i)===1&&alongDeck(t.pos,i)&&haul(s,t).cargo>=10);
   }
   function bridgeInit(s){
     const m=s.mission;
     m.bandits=m.bandits.filter(i=>[2,7].includes(BOARD[i]?.row));
-    if(s.bridge)return s.bridge;
-    const b=s.bridge={gap:idxAt(5,5),water:[2,3,4,6,7,8].map(col=>idxAt(5,col)),fixed:false,by:null,turn:null};
+    if(s.bridge?.ends)return s.bridge;
+    const old=s.bridge;
+    const b=s.bridge={gap:idxAt(5,5),ends:[idxAt(5,1),idxAt(5,9)],water:[0,2,3,4,6,7,8,10].map(col=>idxAt(5,col)),fixed:!!old?.fixed,by:old?.by??null,turn:old?.turn??null};
+    const approach=i=>[4,6].includes(BOARD[i].row)&&[1,5,9].includes(BOARD[i].col);
+    m.traps=m.traps.filter(i=>!approach(i)&&BOARD[i].row!==5);
+    if(m.suspects)m.suspects=m.suspects.filter(i=>!approach(i)&&BOARD[i].row!==5);
     // Pre-river saves may have squads, salvage or active objectives in the
     // channel. Move only those objects, never reset their contents or timers.
     const c=s.camp,r=s.radio;
     function shore(i){
       if(bridgePass(s,i))return i;
       const options=BOARD.map((q,j)=>j).filter(j=>BOARD[j].row>=3&&BOARD[j].row!==5&&
-        !s.sites.includes(j)&&j!==m.yard&&j!==m.drop&&!missionHazard(s,j)&&
+        !s.sites.includes(j)&&j!==m.yard&&j!==m.drop&&j!==s.hunt?.base&&!m.suspects?.includes(j)&&!missionHazard(s,j)&&
         !s.sides.some(t=>t.pos===j)&&!c.plots.some(p=>p.sq===j)&&j!==r?.family&&j!==r?.panels);
       options.sort((a,b)=>distance(a,i)-distance(b,i)||Math.abs(BOARD[a].col-BOARD[i].col)-Math.abs(BOARD[b].col-BOARD[i].col)||a-b);
       return options[0];
@@ -37613,6 +37628,12 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     for(const t of s.sides)if(!bridgePass(s,t.pos)){
       t.pos=shore(t.pos);
       t.air.seen=[...new Set([...t.air.seen,...airArea(t.pos)])];
+    }
+    if(s.hunt?.pos!=null&&!bridgePass(s,s.hunt.pos))huntEnd(s);
+    for(const p of S.people)if(airSquare(p.pos)&&!bridgePass(s,p.pos)){
+      p.pos=shore(p.pos);delete p.walkFrom;
+      if(p.job&&airSquare(p.job.sq)&&!bridgePass(s,p.job.sq))p.job.sq=p.pos;
+      if(!s.sides[0].air.seen.includes(p.pos))s.sides[0].air.seen.push(p.pos);
     }
     if(airSquare(m.drop)&&!bridgePass(s,m.drop))m.drop=shore(m.drop);
     for(const p of c.plots)if(!bridgePass(s,p.sq))p.sq=shore(p.sq);
@@ -37632,32 +37653,20 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       BOARD.some((q,i)=>searchSouth(i)&&!t.air.seen.includes(i));
     if(!explore&&(goal==null||BOARD[goal].row===5||(BOARD[goal].row-5)*(from.row-5)>0))return goal;
     const target=explore?idxAt(8,searchLane(t)):goal;
-    const exit=i=>{
-      const row=BOARD[target].row<5?4:6;
-      const tiles=airArea(i).filter(j=>BOARD[j].row===row&&!(t.air.seen.includes(j)&&knownHazard(s,t,j)));
-      tiles.sort((a,b)=>distance(a,target)-distance(b,target)||Math.abs(BOARD[a].col-BOARD[target].col)-Math.abs(BOARD[b].col-BOARD[target].col));
-      return tiles[0]??target;
-    };
+    const exit=i=>idxAt(BOARD[target].row<5?4:6,BOARD[i].col);
+    const entrance=i=>idxAt(north?4:6,BOARD[i].col);
     if(from.row===5)return exit(t.pos);
-    const crossings=[0,1,9,10].map(col=>idxAt(5,col));
-    const access=patrolRoutes(s,t).steps;
-    const cost=i=>(access.get(i)??distance(t.pos,i)+2)+distance(i,target);
-    crossings.sort((a,b)=>cost(a)-cost(b)||distance(t.pos,a)-distance(t.pos,b));
-    const edge=crossings[0],bag=haul(s,t);
-    const canBuild=bag.cargo>=10&&!(onFlags(s,t)&&goal===t.id&&bag.cargo===10);
-    const chooseGap=b.fixed?cost(b.gap)<=cost(edge):canBuild&&cost(b.gap)<cost(edge);
-    const via=chooseGap?b.gap:edge;
-    if(via===b.gap&&!b.fixed&&bridgeCost(s,t,via))return via;
-    // Approach the bank first. Once the crossing is within reach it is
-    // legal to pass through open ground, but not an unrepaired span.
-    if(via===b.gap&&!b.fixed){
-      const bank=airArea(via).filter(i=>BOARD[i].row===(north?4:6)&&
-        !(t.air.seen.includes(i)&&knownHazard(s,t,i)));
-      bank.sort((a,b)=>distance(t.pos,a)-distance(t.pos,b)||distance(a,target)-distance(b,target));
-      if(bank.length)return bank[0];
-    }
-    if(distance(t.pos,via)<=1&&t.air.seen.includes(via))return exit(via);
-    return via;
+    const access=patrolRoutes(s,t,t.pos,true).steps;
+    const cost=i=>{
+      const shore=entrance(i);
+      return (access.get(shore)??distance(t.pos,shore)+2)+distance(exit(i),target);
+    };
+    const edge=b.ends.slice().sort((a,b)=>cost(a)-cost(b)||distance(t.pos,a)-distance(t.pos,b))[0];
+    const canBuild=haul(s,t).cargo>=10&&!(onFlags(s,t)&&goal===t.id&&haul(s,t).cargo===10);
+    const via=(b.fixed||canBuild)&&cost(b.gap)<cost(edge)?b.gap:edge;
+    if(t.pos!==entrance(via))return entrance(via);
+    if(!bridgePass(s,via)||!t.air.seen.includes(via)||knownHazard(s,t,via))return via;
+    return exit(via);
   }
   function bridgeFinish(s){
     const b=s.bridge,m=s.mission;
@@ -37710,7 +37719,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     const c=s.camp,m=s.mission,open=[];
     for(let i=0;i<BOARD.length;i++){
       const {row,col}=BOARD[i];
-      if(row<3||row>9||col<1||col>9||(row===5&&col>=2&&col<=8)||(kind==='van'&&row>4)||i===old||i===m.yard||i===m.drop||s.sites.includes(i)||
+      if(row<3||row>9||col<1||col>9||row===5||(kind==='van'&&row>4)||i===old||i===m.yard||i===m.drop||s.sites.includes(i)||
         missionHazard(s,i)||s.sides.some(t=>t.pos===i)||c.plots.some(p=>p.sq===i)||
         i===s.hunt?.base||s.mission.suspects?.includes(i)||i===s.radio?.family||i===s.radio?.panels)continue;
       const apart=c.plots.filter(p=>p.kind).every(p=>distance(i,p.sq)>=3);
@@ -38278,7 +38287,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     const pool=[];
     for(let i=0;i<BOARD.length;i++){
       const {row,col}=BOARD[i];
-      if(row<2||row>9||row===5||col===0||col===10||row===2&&col>=6||row===7&&col>=4&&col<=9)continue;
+      if(row<2||row>9||row===5||([4,6].includes(row)&&[1,5,9].includes(col))||col===0||col===10||row===2&&col>=6||row===7&&col>=4&&col<=9)continue;
       if(i===m.yard||i===m.drop||i===s.hunt.base||i===s.hunt.pos||s.sides.some(t=>t.pos===i)||
         s.sites.includes(i)||s.camp.plots.some(p=>p.sq===i)||m.bandits.includes(i)||!bridgePass(s,i)||
         i===s.radio?.family||i===s.radio?.panels||S.people.some(p=>p.pos===i||p.job?.sq===i)||S.rigs.some(r=>r.sq===i))continue;
@@ -38288,12 +38297,12 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       const j=Math.floor(Math.random()*(i+1));
       [pool[i],pool[j]]=[pool[j],pool[i]];
     }
-    // Leave both banks, both outer paths and all six starting exits open.
+    // Leave all bridge approaches and all six starting exits open.
     // Reject layouts that would isolate any objective even without a repair.
     function connected(traps){
       const open=i=>!(i>=1&&i<=6)&&bridgePass(s,i)&&!traps.includes(i);
       const group=new Set([idxAt(1,1)]);
-      for(const i of group)for(const j of airArea(i))if(open(j))group.add(j);
+      for(const i of group)for(const j of airArea(i))if(alongDeck(i,j)&&open(j))group.add(j);
       return BOARD.every((_,j)=>!open(j)||group.has(j));
     }
     const old=fresh?[]:m.traps.filter(i=>bridgePass(s,i)&&i!==s.hunt.base);
@@ -38335,8 +38344,9 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     if(chase)return chase.text;
     if(!b.fixed&&seen.includes(b.gap)&&distance(t.pos,b.gap)<=2){
       return bridgeCost(s,t,b.gap)?'Drag onto the bridge to spend 10 scrap and open it for everyone.':
-        'Broken bridge. Bring 10 scrap to the bank or cross at either end of the river.';
+        'Use the west or east bridge. To repair the middle one, line up with it carrying 10 scrap.';
     }
+    if(Math.abs(BOARD[t.pos].row-5)<=1&&seen.some(i=>BOARD[i].row===5)&&!seen.includes(h.base))return 'Cross straight over a bridge. The west and east bridges are always open.';
     if(seen.includes(h.base)&&distance(t.pos,h.base)<=3)return 'Hideout nearby. Hauling scrap or parts, or hitting a trap, can draw hunters.';
     if(seen.some(i=>unsure(s,t,i)&&distance(t.pos,i)<=2))return t.air.stock?'A ? marks suspicious ground. Scan it or risk crossing.':'A ? could be a trap. Risk it or go around.';
     return '';
@@ -38408,7 +38418,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
   }
   function huntLand(s,i){
     const m=s.mission;
-    return airSquare(i)&&i>6&&i!==m.yard&&i!==s.bridge?.gap&&i!==m.guard&&bridgePass(s,i)&&
+    return airSquare(i)&&i>6&&i!==m.yard&&i!==m.guard&&bridgePass(s,i)&&
       !m.traps.includes(i)&&!m.bandits.includes(i);
   }
   function huntForecast(s,patrol){
@@ -38430,7 +38440,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       if(cost(q.i)<cost(best.i))best=q;
       if(q.i===t.pos||q.n>=h.left)continue;
       for(const i of airArea(q.i).sort((a,b)=>cost(a)-cost(b))){
-        if(seen.has(i)||!huntLand(s,i)||(!q.n&&reserved.has(i)))continue;
+        if(seen.has(i)||!alongDeck(q.i,i)||!huntLand(s,i)||(!q.n&&reserved.has(i)))continue;
         seen.add(i);queue.push({i,first:q.n?q.first:i,n:q.n+1});
       }
     }
@@ -38666,7 +38676,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
         const cost=i=>Math.abs(BOARD[i].row-BOARD[from].row)+Math.abs(BOARD[i].col-BOARD[from].col);
         return cost(a)-cost(b);
       })){
-        if(prev.has(j)||(j>=1&&j<=6&&j!==t.id))continue;
+        if(prev.has(j)||!alongDeck(from,j)||(j>=1&&j<=6&&j!==t.id))continue;
         if(!bridgePass(s,j)){
           if(bankOnly)continue;
           if(from!==t.pos||start!==t.pos||!bridgeCost(s,t,j))continue;
@@ -38696,12 +38706,13 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     if(!airSquare(i))return 'Choose a square on the map.';
     if(!bridgePass(s,i)&&!bridgeCost(s,t,i)){
       if(!t.air.seen.includes(i))return 'Scout this area or move closer.';
-      if(i===s.bridge?.gap)return distance(t.pos,i)===1?'Bring 10 carried scrap to repair the bridge.':'Move beside the bridge to repair it for 10 scrap.';
-      return 'River. Use the bridge or go around either end.';
+      if(i===s.bridge?.gap)return distance(t.pos,i)===1&&alongDeck(t.pos,i)?'Carry 10 scrap to repair this bridge.':'Stand directly above or below the bridge with 10 scrap.';
+      return 'Water blocks this route. Cross on a bridge.';
     }
     if(i>=1&&i<=6&&i!==t.id)return 'Protected base.';
     if(s.sides.includes(t)){
       if(i===t.pos)return '';
+      if(!alongDeck(t.pos,i)&&distance(t.pos,i)===1&&!squadPath(s,t,i).length)return 'Line up with the bridge before crossing.';
       if(distance(t.pos,i)>missionStride())return 'Too far. Choose a highlighted square within two steps.';
       // Confirmed traps are deliberate landing choices, never through-routes.
       return squadPath(s,t,i).length?'':'No clear two-step route. Choose a highlighted square.';
@@ -39175,6 +39186,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
   }
   function patrolRisk(s,i,path){
     const m=s.mission,me=s.sides[0],warning=path.find(j=>unsure(s,me,j));
+    if(path.some(j=>BOARD[j].row===5&&bridgePass(s,j)))return 'Cross via the '+({1:'west',5:'middle',9:'east'})[BOARD[path.find(j=>BOARD[j].row===5)].col]+' bridge.';
     if(bridgeCost(s,me,i))return 'Repair bridge for 10 carried scrap. Everyone can cross.';
     if(me.air.seen.includes(i)&&knownHazard(s,me,i)==='Trap')return 'Trap. Roll 4+ to cross or stop short and make noise.';
     if(warning!=null)return 'Suspicious ground at '+coords(warning)+'. Scan first or roll 4+ if trapped.';
@@ -39188,6 +39200,20 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
 
   // Transient view state only. Opening the map or restoring a save never replays an old turn.
   let fieldFrame=null;
+  function deckPin(s,i){
+    const open=bridgePass(s,i),b=s.bridge,t=s.sides[0],repairable=bridgeCost(s,t,i);
+    const timber=Array.from({length:12},(_,n)=>!open&&n>3&&n<8?'':'<rect x="14" width="36" height="5.2" y="'+(n*6+.5)+'" rx=".7" fill="'+['#d4a469','#cca06c','#ba884e'][n%3]+'"/>').join('');
+    const post=(x,y)=>'<rect x="'+x+'" y="'+y+'" width="6" height="6" rx="1" fill="#795132" stroke="#2a241d"/><rect x="'+(x+1)+'" y="'+(y+1)+'" width="4" height="2" fill="#edce93"/>';
+    const beam=open?'M15 0V72M49 0V72':'M15 0V26M49 0V22M15 50V72M49 46V72';
+    const svg='<svg viewBox="0 0 64 72" aria-hidden="true"><path stroke="#372817" stroke-width="35" d="'+(open?'M32 0V72':'M32 0V24M32 48V72')+'"/>'+timber+
+      '<path stroke="#392e23" stroke-width="5" d="'+beam+'"/><path stroke="#ffda91" stroke-width="1.6" d="'+beam+'"/>'+
+      [1,18,47,65].map(y=>post(12,y)+post(46,y)).join('')+
+      (open?'':'<circle cx="32" cy="36" r="12" fill="#542418" stroke="#ffc093" stroke-width="2"/><path d="M26 30L38 42M26 42L38 30" stroke="#ffb98a" stroke-width="4"/>')+'</svg>';
+    const node=el('div','valleyMark deckPiece crossing '+(open?'open':'broken'),svg+(open?'':'<b>Fix · 10</b>'));
+    node.style.left=(BOARD[i].col+.5)*100/11+'%';node.style.top='50%';
+    node.setAttribute('aria-hidden','true');node.dataset.bridge=i;boardEl.append(node);
+  }
+
   function fieldMarkers(s){
     const previous=fieldFrame,m=s?.mission;
     previous?.masks.forEach(a=>a.cancel());
@@ -39248,16 +39274,10 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     }
     const h=s.hunt,b=s.bridge,chase=chaseInfo(s);
     for(const i of seen){
-      if(b.water.includes(i)||b.gap===i){
-        const gap=b.gap===i;
-        const col=BOARD[i].col;
-        const bank=col===2?'M50 7C34 7 12 2 4 16Q-1 25 7 35L23 44L50 43':col===8?'M0 7L20 4L37 8Q55 19 43 35L32 40L0 43':'M-2 7Q12 '+(col%2?2:14)+' 25 7L35 5L52 7V43Q38 '+(col%2?51:34)+' 21 42L13 45L-2 43';
-        pin('riverStrip',i,'<svg viewBox="0 0 50 50" preserveAspectRatio="none"><path d="'+bank+'" fill="#26758a" stroke="#483c25" stroke-width="5"/><path d="'+bank+'" fill="#266478" stroke="#a7a068" stroke-width="2"/><path fill="none" stroke="#133e50" stroke-width="11" opacity=".65" d="M'+(col===2?10:0)+' 24Q15 '+(col%2?13:33)+' 28 24T'+(col===8?41:51)+' 24"/><path d="M8 16l10 -1 4 1m7 7 12 -2M12 31l8 -1 6 1m4 4 6 -1" stroke="#9bd4c8" stroke-width="1.3" fill="none"/><path fill="#706344" stroke="#b5ac79" stroke-width=".7" d="M8 7l4 -2 4 3 -2 4 -5 -1ZM30 40l4 -3 5 3 -3 4 -4 -1Z"/></svg>');
-        note(i,gap?(b.fixed?'Bridge open':'Broken bridge · 10 carried scrap from the bank'):'River · Cross at the bridge or walk around',true);
-        if(gap){
-          const occupied=s.sides.some(t=>t.pos===i&&airVisible(s,me,t));
-          pin('crossing '+(b.fixed?'open':'broken'),i,'<svg viewBox="0 0 40 40"><path stroke="#332019" stroke-width="22" d="M20 0V40"/><path stroke="#ebc994" stroke-dasharray="4 1" stroke-width="18" d="M20 0V40"/>'+(b.fixed?'':'<path d="M7 13L32 18V27L6 21Z" fill="#173540"/><path d="M12 12L28 28M12 28L28 12" stroke="#ff8968" stroke-width="4"/>')+'</svg>'+(occupied?'':'<b>'+(b.fixed?'Open':'Fix · 10')+'</b>'));
-        }
+      if(BOARD[i].row===5){
+        const open=bridgePass(s,i);
+        note(i,open?'Open bridge · Cross straight over':i===b.gap?'Broken bridge · Repair from the bank for 10 scrap':'River · Bridges only',true);
+        if(open||i===b.gap)deckPin(s,i);
       }else if(i===h.base&&i!==h.pos){
         pin('lair',i,icon('M3 28L15 5L29 28ZM11 27H21L16 16ZM16 1H29L26 5L29 9H16Z')+'<b>Hideout</b>');
         note(i,'Bandit hideout · Alert radius 3',true);
@@ -39357,7 +39377,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
 
 
   function patrolHelp(){
-    modal('<section class="hx hx-help"><h3>Search the southern valley</h3><p>All factions move up to two squares each turn. Diagonals count as one. Unused steps expire. You can end on fog, but cannot cross it. A safe landing reveals nearby ground. A ? might be a trap. Drones check it safely. Roll 4 or higher to take the square and clear the trap. A lower roll stops you short and can alert hunters. Scouts add 1. Bandits and rival squads roll for the square.</p><p>Bring 10 scrap to the riverbank and drag onto the broken bridge to open it for all factions. Both ends of the river are passable. Hunters chase a noisy or loaded squad for three turns, one step at a time.</p><p>Wrecks give 10 scrap on arrival. Search a workshop for 20, or fight for a depot with 20 scrap and 10 credits. Rivals can beat you to all three. Unload at HOME. Tap an outpost building to use the scrap.</p><p>You have two single-use drones. Each reveals a 3 × 3 area anywhere on the map. Mags charges 500 credits to replace one.</p><p>Find the yard, load the parts and carry them home. If another team delivers first, collect the next set at the same yard.</p><footer><button data-m="close">Back</button></footer></section>');
+    modal('<section class="hx hx-help"><h3>Search the southern valley</h3><p>All factions move up to two squares each turn. Diagonals count as one. Unused steps expire. You can end on fog, but cannot cross it. A safe landing reveals nearby ground. A ? might be a trap. Drones check it safely. Roll 4 or higher to take the square and clear the trap. A lower roll stops you short and can alert hunters. Scouts add 1. Bandits and rival squads roll for the square.</p><p>Cross only on bridges. Line up directly above or below a deck. West and east are open. Drag onto the broken middle bridge with 10 carried scrap to open it for everyone. Hunters chase a noisy or loaded squad for three turns, one step at a time.</p><p>Wrecks give 10 scrap on arrival. Search a workshop for 20, or fight for a depot with 20 scrap and 10 credits. Rivals can beat you to all three. Unload at HOME. Tap an outpost building to use the scrap.</p><p>You have two single-use drones. Each reveals a 3 × 3 area anywhere on the map. Mags charges 500 credits to replace one.</p><p>Find the yard, load the parts and carry them home. If another team delivers first, collect the next set at the same yard.</p><footer><button data-m="close">Back</button></footer></section>');
   }
   let patrolHint=false;
   function resetSelection(){tapMode=false;aim=null;patrolHint=false}
@@ -39506,7 +39526,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       s.airSafe=Array.from(new Set([...s.airSafe,...old]));
       s.flew=false;
     }
-    const legacy=!s.fogEdition,newCamp=!s.camp?.rare||!s.bridge||!s.hunt||!s.mission?.suspects;
+    const legacy=!s.fogEdition,newCamp=!s.camp?.rare||!s.bridge?.ends||!s.hunt||!s.mission?.suspects;
     missionInit(s);
     const firstRace=!s.mission.race,firstRadio=s.mission.powered&&!s.radio;
     raceInit(s);radioInit(s);S.drones=s.sides[0].air.stock;
@@ -39608,6 +39628,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     if(s&&!boardEl.style.getPropertyValue('--atlas'))boardEl.style.setProperty('--atlas',fogTexture());let seen=new Set(me?.air.seen||[]);
     boardEl.querySelectorAll('.o2-sq').forEach((tile,i)=>{
       let hidden=!!s&&!seen.has(i),hazard=!hidden&&s?hazardAt(s,i):'';
+      tile.classList.toggle('waterCell',!!s&&!hidden&&BOARD[i].row===5&&s.bridge.water.includes(i));
       tile.classList.toggle('unseen',hidden);tile.classList.remove('sweep');
       tile.classList.toggle('guarded',!!s&&me.air.guard===i);
       tile.classList.toggle('obstacle',!!hazard);
@@ -40118,7 +40139,10 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       cell.classList.toggle('onRoute',path.has(i));cell.classList.toggle('controlled',i===p?.pos);
       cell.classList.remove('o2-target');cell.setAttribute('aria-label',squareInfo(i).name+(p?' · '+fare(p,i)+' points':''));
     });
-    flightPaint();boardEl.querySelectorAll('.o2-tok').forEach(t=>t.classList.toggle('lead',+t.dataset.pid===p?.id));
+    flightPaint();
+    boardEl.querySelectorAll('.deckPiece').forEach(n=>n.remove());
+    if(S.season?.bridge)for(const i of [...S.season.bridge.ends,S.season.bridge.gap])if(S.season.sides[0].air.seen.includes(i))deckPin(S.season,i);
+    boardEl.querySelectorAll('.o2-tok').forEach(t=>t.classList.toggle('lead',+t.dataset.pid===p?.id));
     root.querySelector('#mapHint').textContent=selSq!=null?squareInfo(selSq).name:'Drag a portrait or tap a square';
   }
   function campMaster(){if(S.season&&!S.season.mission?.powered)return patrolHelp();
