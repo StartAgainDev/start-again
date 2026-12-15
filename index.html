@@ -36569,6 +36569,8 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
 #saOp2 .siteResult{display:flex;gap:12px;align-items:center;background:#253639;border-left:3px solid #f5ca83;color:#deebe6;padding:12px 14px;margin:12px 0;font:14px/1.5 system-ui}
 #saOp2 .siteResult strong{display:block;color:#ffda99;font:700 16px/1.5 system-ui}
 #saOp2 .siteDie{display:grid;place-items:center;min-width:40px;height:40px;background:#f6d697;color:#211a11;border-radius:7px;font:800 22px system-ui}
+#saOp2.front #o2Board .valleyMark.lair.quietDen{color:#b9d0bb;background:#24332a;border-color:#9bb6a3}
+#saOp2.front #o2Board .valleyMark.lair.quietDen b{background:#b9d0bb;color:#122217}
 </style>
 <script>
 (function(){
@@ -39064,8 +39066,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     }
     if(Math.abs(BOARD[t.pos].row-5)<=1&&seen.some(i=>BOARD[i].row===5)&&!seen.includes(h.base))return 'Cross straight over a bridge. The west and east bridges are always open.';
     if(!h.cleared&&seen.includes(h.base)){
-      if(s.mission.powered)return 'Send militia to the hideout at '+coords(h.base)+'. Win to end hunts, halve traps and remove a patrol. Salvage will take twice as long to return.';
-      if(distance(t.pos,h.base)<=3)return 'Hideout nearby. Hauling scrap or parts, or hitting a trap, can draw hunters.';
+      if(distance(t.pos,h.base)<=2)return 'Enter the hideout at '+coords(h.base)+' to fight. Win to stop hunters and reduce traps. Salvage will return more slowly.';
     }
     if(seen.some(i=>unsure(s,t,i)&&distance(t.pos,i)<=2))return t.air.stock?'A ? can be a find, ruins, a stash or a trap. Scan first or step onto it.':'A ? stops your move. Investigate it or go around.';
     return '';
@@ -39550,7 +39551,8 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     const logRows=(s.mission.events||[]).map(msg=>'<div class="oreReport">'+String(msg).replaceAll('&','&amp;').replaceAll('<','&lt;')+'</div>').join('');
     const victory=s.hunt?.clearedRound===s.round&&s.hunt.report;
     const guide='<h4>Base pickaxe yields</h4>'+mineGrades.map(g=>'<div class="mineQuote" style="--ore:'+g.color+'"><strong>'+g.name+'</strong><span>'+g.hours+'h · '+g.ore+' ingots</span></div>').join('');
-    const report=rushSlip(s)+(victory?'<div class="missionTip" role="status">'+victory+'</div>':'')+'<details class="fieldReport"><summary>Valley report</summary>'+guide+intel+
+    const revisit=s.hunt?.cleared&&!victory&&s.mission.moves?.[0]?.path.length>1&&me.pos===s.hunt.base;
+    const report=(revisit?'<div class="missionTip">Hideout cleared. No hunters remain.</div>':'')+rushSlip(s)+(victory?'<div class="missionTip" role="status">'+victory+'</div>':'')+'<details class="fieldReport"><summary>Valley report</summary>'+guide+intel+
       (logRows?'<h4>Last turn</h4>'+logRows:'')+rollSummary(s,true)+'</details>';
     if(!p){
       const cue=order?crewButton('focus','Review '+first(order.p)+' → '+coords(order.to),order.p.id):'';
@@ -39584,7 +39586,8 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       controls=readyNow?crewButton('send',(ride?'Ride to ':'Move to ')+coords(goal),p.id,true):
         '<button class="crewAct waiting" disabled>Ready in <b data-time>'+roundTime(s)+'</b></button>';
       controls+=crewButton('undo','Cancel');
-      if(known&&(knownHazard(s,me,goal)==='Bandits'||s.sides.slice(1).some(t=>t.pos===goal&&airVisible(s,me,t))))
+      if(known&&defendedHideout(s,goal))line=linked?'Your escort will raid the hideout. Lose and both return home.':'A lone miner cannot raid. Attach militia first or the miner will retreat.';
+      else if(known&&(knownHazard(s,me,goal)==='Bandits'||s.sides.slice(1).some(t=>t.pos===goal&&airVisible(s,me,t))))
         line=linked?'Enemy ahead. Lose the roll and both return home.':'Enemy ahead. Send an escort or risk losing your pack.';
       else if(known&&s.sides.slice(1).some(t=>t.worker?.pos===goal&&minerVisible(s,t,t.worker)))line='A rival miner is here.';
     }else if(!p.ore&&workerMine(s,p.pos)){
@@ -39855,7 +39858,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   }
 
   function defendedHideout(s,i){
-    return !!(s.mission?.powered&&airSquare(i)&&s.hunt?.base===i&&!s.hunt.cleared);
+    return !!(airSquare(i)&&s.hunt?.base===i&&!s.hunt.cleared);
   }
   function settleHideout(s){
     const h=s.hunt,m=s.mission;
@@ -40704,6 +40707,9 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       result.push({id:t.id,pos:t.pos,earned,tie:false,battle:battle?.sq??null,retreated:!!battle&&battle.winner!==t.id});
     }
     settleRound(s);radioRound(s);preparePrizes(s);
+    m.prizes.sort((a,b)=>Number(!!m.battles[b].hideout)-Number(!!m.battles[a].hideout));
+    if(s.hunt?.cleared&&s.hunt.clearedRound!==s.round&&m.moves[0].path.length>1&&me.pos===s.hunt.base)
+      m.events.unshift('This hideout is clear. The hunters are gone.');
     if(s.round>=m.guardUntil)m.guard=null;
     if(!m.events.length&&!m.winner){
       const rival=s.sides.slice(1).find((q,k)=>m.moves[k+1].path.length>1&&airVisible(s,me,q));
@@ -40860,7 +40866,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   function openDuel(s){
     if(!front||document.getElementById('valleyDuel'))return false;
     const me=s.sides[0],list=visibleClashes(s);
-    const b=pendingPrize(s)||list.find(q=>q.rounds[0].some(r=>r.id===me.id));
+    const b=list.find(q=>q.hideout&&q.rounds[0].some(r=>r.id===me.id))||pendingPrize(s)||list.find(q=>q.rounds[0].some(r=>r.id===me.id));
     if(!b)return false;
     const arena=document.createElement('dialog'),self=b.rounds[0].some(r=>r.id===me.id);
     const name=id=>id==='bandit'?(b.hunter?'Hunter':'Bandits'):army(id).name;
@@ -40980,6 +40986,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     if(me.air.seen.includes(i)&&knownHazard(s,me,i)==='Trap')return 'Trap. Roll 4+ to cross or stop short and make noise.';
     if(warning!=null)return 'Unknown encounter at '+coords(warning)+'. Stop here or scout first.';
     if(me.air.seen.includes(i)&&m.encounters?.[i])return siteName(m.encounters[i])+' · Enter to investigate.';
+    if(me.air.seen.includes(i)&&s.hunt?.cleared&&i===s.hunt.base)return 'This hideout has already been cleared.';
     if(me.air.seen.includes(i)&&defendedHideout(s,i))return 'Raid the hideout. Win to end hunts. Lose and retreat home.';
     if(chaseInfo(s)?.next===i||s.hunt.pos===i&&me.air.seen.includes(i))return 'Hunters here. Risk a clash.';
     if(!me.air.seen.includes(i))return 'Into the fog. Hazards unknown.';
@@ -41075,8 +41082,8 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
         note(i,open?'Open bridge · Cross straight over':i===b.gap?'Broken bridge · Repair from the bank for 10 scrap':'River · Bridges only',true);
         if(open||i===b.gap)deckPin(s,i);
       }else if(i===h.base&&i!==h.pos){
-        pin('lair',i,icon('M3 28L15 5L29 28ZM11 27H21L16 16ZM16 1H29L26 5L29 9H16Z')+'<b>'+(h.cleared?'Cleared':m.powered?'Raid':'Hideout')+'</b>');
-        note(i,h.cleared?'Cleared hideout · Hunters gone':m.powered?'Bandit hideout · Move a squad here to fight. Win to end hunts.':'Bandit hideout · Alert radius 3',true);
+        pin('lair',i,icon('M3 28L15 5L29 28ZM11 27H21L16 16ZM16 1H29L26 5L29 9H16Z')+'<b>'+(h.cleared?'Cleared':'Hideout')+'</b>');
+        note(i,h.cleared?'Cleared hideout · Hunters gone':'Bandit hideout · Move a squad here to raid it now.',true);
       }else if(unsure(s,me,i)){
         pin('doubtPin',i,'?');note(i,'Unknown encounter · Enter or scan first',true);
       }else if(m.encounters?.[i]&&!hazardAt(s,i)){
@@ -41085,8 +41092,12 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
         note(i,siteName(kind)+' · Enter to investigate',true);
       }
     }
+    if(h.cleared&&seen.has(h.base)){
+      const icon=boardEl.querySelector('.lair');
+      if(icon)icon.classList.add('quietDen');
+    }
     if(h.pos!=null&&seen.has(h.pos)){
-      patrols.set(h.pos,pin('banditPin hunterPin',h.pos,hood+'<b>'+(defendedHideout(s,h.pos)?'Raid':'Hunter')+'</b>'));
+      patrols.set(h.pos,pin('banditPin hunterPin',h.pos,hood+'<b>'+(defendedHideout(s,h.pos)?'Hideout':'Hunter')+'</b>'));
       note(h.pos,defendedHideout(s,h.pos)?'Hunter at the hideout · Send a squad to end hunts':'Hunter · Roll for this square',true);
     }
     if(chase?.next!=null&&chase.next!==h.pos){
@@ -41177,7 +41188,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
 
 
   function patrolHelp(){
-    modal('<section class="hx hx-help"><h3>Search the southern valley</h3><p>All factions move up to two squares each turn. Diagonals count as one. Unused steps expire. You can end on fog, but cannot cross it. A safe landing reveals nearby ground. Each new valley has 10 unknown sites: 3 traps, 3 guaranteed finds, 2 ranger stations and 2 locked stashes. Entering one ends your move. A drone reveals the type without claiming it.</p><p>Finds give 10 credits. Explore a station or leave it. Take 10 at a stash or risk it for 30 on a roll of 4 or higher. No second chance.</p><p>Traps trigger automatically. Roll 4 or higher to take the square and clear the trap. A lower roll stops you short and can alert hunters. Scouts add 1. Bandits and rival squads roll for the square. Defeat bandits to redirect them up to two steps for one turn, scout nearby fog or carry 10 scrap home. Redirected bandits do not give another reward.</p><p>Cross only on bridges. Line up directly above or below a deck. West and east are open. Drag onto the broken middle bridge with 10 carried scrap to open it for everyone. Loading alerts a hunter. It moves up to two squares for three turns. Spend one drone to hold it for a move. Meeting on a step or swapping squares triggers a clash.</p><p>Wrecks give 10 scrap on arrival. Search a workshop for 20, or fight for a depot with 20 scrap and 10 credits. Rivals can beat you to all three. Unload at HOME. Tap an outpost building to use the scrap.</p><p>You have two single-use drones. Each reveals a 3 × 3 area anywhere on the map. Mags charges 500 credits to replace one.</p><p>Radio reports tell you who spotted the scrapyard or picked up the parts. Only your own scouts and drones reveal the yard. Once a convoy leaves, you hear which side of the river it is on. Intercept the carrier and win to take the parts. If bandits win, the parts drop on the road. If another team delivers first, collect the next set at the same yard.</p><footer><button data-m="close">Back</button></footer></section>');
+    modal('<section class="hx hx-help"><h3>Search the southern valley</h3><p>All factions move up to two squares each turn. Diagonals count as one. Unused steps expire. You can end on fog, but cannot cross it. A safe landing reveals nearby ground. Each new valley has 10 unknown sites: 3 traps, 3 guaranteed finds, 2 ranger stations and 2 locked stashes. Entering one ends your move. A drone reveals the type without claiming it.</p><p>Finds give 10 credits. Explore a station or leave it. Take 10 at a stash or risk it for 30 on a roll of 4 or higher. No second chance.</p><p>Traps trigger automatically. Roll 4 or higher to take the square and clear the trap. A lower roll stops you short and can alert hunters. Scouts add 1. Bandits and rival squads roll for the square. Defeat bandits to redirect them up to two steps for one turn, scout nearby fog or carry 10 scrap home. Redirected bandits do not give another reward.</p><p>Cross only on bridges. Line up directly above or below a deck. West and east are open. Drag onto the broken middle bridge with 10 carried scrap to open it for everyone. Raid the hideout with a squad to stop hunters before loading. Otherwise the noise can draw a hunter. It moves up to two squares for three turns. Spend one drone to hold it for a move. Meeting on a step or swapping squares triggers a clash.</p><p>Wrecks give 10 scrap on arrival. Search a workshop for 20, or fight for a depot with 20 scrap and 10 credits. Rivals can beat you to all three. Unload at HOME. Tap an outpost building to use the scrap.</p><p>You have two single-use drones. Each reveals a 3 × 3 area anywhere on the map. Mags charges 500 credits to replace one.</p><p>Radio reports tell you who spotted the scrapyard or picked up the parts. Only your own scouts and drones reveal the yard. Once a convoy leaves, you hear which side of the river it is on. Intercept the carrier and win to take the parts. If bandits win, the parts drop on the road. If another team delivers first, collect the next set at the same yard.</p><footer><button data-m="close">Back</button></footer></section>');
   }
   let patrolHint=false;
   function resetSelection(){tapMode=false;aim=null;patrolHint=false}
@@ -41204,6 +41215,15 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   function patrolAction(a){
     let s=S.season,m=s?.mission;
     if(!front||!m)return false;
+    if(a==='raidHere'){
+      // A pre-fix save may already be standing on the site. This is a
+      // deliberate stationary order, never a battle on load or a free turn.
+      const me=s.sides[0];
+      if(m.powered||!defendedHideout(s,me.pos)||pendingPrize(s)||pendingSite(s)||needFlight(s))return true;
+      if(m.pause){m.pause=false;s.next=0}
+      if(roundReady(s))resolveRound(me.pos);
+      return true;
+    }
     if(a==='listen'){campSwitch(false);if(radioAllowed(s))handleRadio('radio',s);return true}
     if(a==='hint'){patrolHint=true;renderFront();return true}
     if(fogActions(s,a))return true;
@@ -41305,6 +41325,13 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     }
     if(ready&&!flight&&s.hunt?.pos!=null&&s.hunt.target===me.id&&me.air.stock&&!s.flew){
       actions+=mbtn('decoy','Distract hunter · 1 drone');
+    }
+    if(!m.powered&&!flight&&defendedHideout(s,me.pos)){
+      h='Bandit hideout';
+      note='Your squad is already here. Raid now to end the hunt, or move away on your next turn.';
+      actions=mbtn('raidHere','Raid hideout',true)+(wait?mbtn('nextPatrol','Next turn'):'');
+      extra='A raid uses one turn. Lose and your squad returns home.';
+      controls='';info='';
     }
     const name=m.powered?(radioAllowed(s)&&s.radio.phase!=='done'?callTitle(s):'Valley patrol'):raceHeadline(s);
     const face=flight?airFace():unitPhoto(me.id);
@@ -42031,7 +42058,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     root.querySelector('#mapHint').textContent=selSq!=null?squareInfo(selSq).name:'Drag a portrait or tap a square';
   }
   function campMaster(){if(S.season&&!S.season.mission?.powered)return patrolHelp();
-    if(front){modal('<section class="hx hx-help"><div class="hx-label">Quartermaster</div><h3>Explore the valley</h3><p>From HOME, a mine truck carries a miner and escort up to four squares on a clear, scouted route. Walk home with the ore. Mags offers 100 credits to the first faction to deliver 10 ingots HOME in six turns. Only new deliveries count. You keep the ore. The next order opens 10 turns after this one ends.</p><p>Three surface mines near home give 2 ingots in 1 hour. Two mid mines give 10 in 4 hours. Across the river, two deep mines give 40 in 12 hours, half on completion. These are base pickaxe rates; tools and experience can improve them. Drag militia onto a miner, then move the miner. The squad stays until you detach it. Hire up to two more squads from Mags for 100 credits each. Tap a squad name to pick it from a stack. Bring packed ore to HOME. A lone miner escapes a clash alive but drops the ore. Work continues offline. Attacks only happen when you submit a turn.</p><p>Your pilot stays home. All squads move up to two squares, including diagonals. End on fog or use a drone to scan ahead. Walking reveals nearby terrain. Bandits and traps block passage.</p><p>After restoring power, move a squad onto the bandit hideout to fight. A lone miner retreats. The first faction to win ends all hunts, cuts the traps in half and removes one patrol. Salvage takes 16 turns to return instead of 8. Each load closes that mine for 10 turns, for everyone.</p><p>When you spot a rival drone, you can guard one friendly location instead of scanning. This hides your unit there, not the terrain.</p><footer><button data-m="close">Got it</button></footer></section>');return;}
+    if(front){modal('<section class="hx hx-help"><div class="hx-label">Quartermaster</div><h3>Explore the valley</h3><p>From HOME, a mine truck carries a miner and escort up to four squares on a clear, scouted route. Walk home with the ore. Mags offers 100 credits to the first faction to deliver 10 ingots HOME in six turns. Only new deliveries count. You keep the ore. The next order opens 10 turns after this one ends.</p><p>Three surface mines near home give 2 ingots in 1 hour. Two mid mines give 10 in 4 hours. Across the river, two deep mines give 40 in 12 hours, half on completion. These are base pickaxe rates; tools and experience can improve them. Drag militia onto a miner, then move the miner. The squad stays until you detach it. Hire up to two more squads from Mags for 100 credits each. Tap a squad name to pick it from a stack. Bring packed ore to HOME. A lone miner escapes a clash alive but drops the ore. Work continues offline. Attacks only happen when you submit a turn.</p><p>Your pilot stays home. All squads move up to two squares, including diagonals. End on fog or use a drone to scan ahead. Walking reveals nearby terrain. Bandits and traps block passage.</p><p>Move a squad onto the hideout to fight, even during the scrapyard race. A lone miner retreats. The first faction to win ends all hunts, cuts the traps in half and removes one patrol. Salvage takes 16 turns to return instead of 8. Each load closes that mine for 10 turns, for everyone.</p><p>When you spot a rival drone, you can guard one friendly location instead of scanning. This hides your unit there, not the terrain.</p><footer><button data-m="close">Got it</button></footer></section>');return;}
     var p=byId(selPerson),active=!!p&&!p.job,valid=canOpenHatch(),note=valid?'Start by letting someone in. Bram knows the mines and Cole handles danger.':!p?'Bring someone in through Mags’ shop. A Sprint finish pays even if you lose.':ready(p)?first(p)+' is waiting. Collect the haul, then give the next order.':p.job?first(p)+' is busy. You can check the battlefield or race while you wait.':p.hurtUntil>now()?'Get a med kit from Mags, or give your survivor time to heal.':fuel()<10?'Rest a while, or finish Sprint for 30 more points. Your crew stays put.':!S.tf.scav?'Your base has two scrap loads. Gather one, then scout to reveal a rich site.':S.ingots?'Take your ingots to market. Check the route before committing.':p.role==='engineer'&&!drillFor()?'Ask Mags for a pickaxe before mining. You can scout without tools.':'Scout for a find, or stay nearby and save points for the return trip.';
     modal('<section class="hx hx-help"><div class="hx-label">Quartermaster / On duty</div><h3>Field briefing</h3><p>'+note+'</p><p><b>One shared pool.</b> Each square costs 10 points, including diagonals. Working where you stand costs no movement. Get 10 back every 10 minutes or 30 per Sprint, up to 100.</p><p>Drag a portrait or tap a destination to see jobs. Choose a job or Move only to confirm. A pilot escort pays for its own route too.</p><footer><button class="hx-quiet" data-m="close">Dismiss</button><button data-m="'+(valid?'hatch':!p?'campHire':ready(p)?'campClaim':active?'fieldVisit':'race')+'">'+(valid?'Open hatch':!p?'Hire crew':ready(p)?'Collect':active?'See battlefield':'Play Sprint')+'</button></footer></section>');
   }
