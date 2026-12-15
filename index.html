@@ -36447,7 +36447,10 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
 #saOp2.inField #o2Board .crewPiece b{position:absolute;top:82%;left:50%;transform:translateX(-50%);padding:1px 3px;border-radius:2px;white-space:nowrap;letter-spacing:0;text-transform:none;font:800 clamp(8px,1.59cqw,12px)/1.12 system-ui;background:var(--team);color:#0c171c;box-shadow:0 1px 3px #0009;pointer-events:none}
 #saOp2.front #o2Board .mineWorker{pointer-events:auto;cursor:grab;touch-action:none}
 #saOp2.front #o2Board.minerFocus #yourUnit,#saOp2.front #o2Board.placing .mineWorker{pointer-events:none}
-#saOp2.inField #o2Board .crewPiece.together{width:5.2%}
+#saOp2.front #o2Board .fieldUnit.hasMiner,#saOp2.front #o2Board #yourUnit.hasMiner{width:5.4%;border-width:2px;box-shadow:0 0 0 1px #081115}
+#saOp2.front #o2Board #yourUnit.hasMiner:not(.lift):after,#saOp2.front #o2Board .hasMiner[data-code]:after{top:95%;bottom:auto;font-size:clamp(6px,1.23cqw,9px);padding:1px 2px;left:40%}
+#saOp2.inField #o2Board .crewPiece.together{width:4.65%}
+#saOp2.inField #o2Board .crewPiece.together b{top:93%;font-size:clamp(7px,1.35cqw,10px);padding:1px 2px}
 #saOp2.front #o2Board .crewPiece.focused{box-shadow:0 0 0 2px white,0 0 0 4px #091516b0}
 #saOp2.front #o2Board .workerLift{z-index:18;cursor:grabbing;opacity:.8}
 #saOp2.inField #o2Board .oreSite{z-index:2;width:5.7%;border-radius:24%;background:#283634;color:#ffe6a6;border:1px solid #d6b56d;font:bold clamp(10px,2.2cqw,17px) system-ui}
@@ -38880,6 +38883,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
   function paintMiners(s,aux=false){
     boardEl.querySelectorAll('.crewPiece,.oreSite,.mineOrder,.auxSquad').forEach(n=>n.remove());
     boardEl.classList.remove('minerFocus');
+    boardEl.querySelectorAll('.hasMiner').forEach(n=>n.classList.remove('hasMiner'));
     if(!s.mission.powered||!aux&&needFlight(s))return;
     const me=s.sides[0],all=fieldPeople(s).filter(({t,w})=>minerVisible(s,t,w)),p=crewFocus(s),order=crewOrder(s);
     const moving=!aux&&crewFrame?.season===s&&crewFrame.round+1===s.round&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -38930,7 +38934,14 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       n.dataset.who=w.id;n.dataset.side=t.id;n.title=label;n.setAttribute('aria-label',label);
       n.style.setProperty('--team',army(t.id).color);n.style.setProperty('--pct',pc+'%');
       n.style.setProperty('--face',mine?faceUrl(w):'url(leaders/sci_'+['commonwealth','ncc','oldrepublic','ufa','bloom','ironworks'][t.id-1]+'_primary.webp)');
-      Object.assign(n.style,xy(i,shared?(BOARD[i].col===10?.15:.86):.5,shared?.73:.5));
+      if(shared&&!aux){
+        const squad=t===me?boardEl.querySelector('#yourUnit'):boardEl.querySelector('#rival'+t.id);
+        if(squad&&t.pos===i){
+          squad.classList.add('hasMiner');
+          Object.assign(squad.style,xy(i,.29,.33));
+        }
+      }
+      Object.assign(n.style,xy(i,shared?.76:.5,shared?.64:.5));
       if(mine&&!aux)minerInput(n,w);
       boardEl.append(n);
       const move=moving&&s.mission.workerMoves?.find(v=>v.person===w.id);
