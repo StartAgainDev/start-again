@@ -36005,6 +36005,8 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
 #saOp2.front #o2Board .pack .cargoBadge{width:2.1cqw;top:-.5cqw;right:-.6cqw}
 #saOp2.front #o2Board .valleyMark.replayPin{z-index:9;filter:drop-shadow(0 0 1cqw #fff3b5aa)}
 #saOp2.front #o2Board .valleyMark.yardPin.occupiedYard b{top:121%}
+#saOp2.front #o2Board .valleyMark.recoveryPin{width:4.4%;margin:-1.9% 0 0 2.2%;background:#ffda76;color:#35230c;border:2px solid #362508;z-index:16}
+#saOp2.front #o2Board .valleyMark.recoveryPin b{top:-56%;background:#ffdc86;color:#211709;letter-spacing:0}
 
 #saOp2 .contractRoom{box-sizing:border-box;min-height:100%;display:flex;align-items:center;padding:32px 7vw;color:#fff0d2;background:linear-gradient(90deg,#0a1115 0%,#0a1115ee 35%,#0a111567 74%,#10151955),url(leaders/camp-room.webp) 68% center/cover;font:16px/1.4 system-ui}
 .contractList{width:min(100%,610px)}
@@ -38718,7 +38720,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       return (r.firstYard===me.id?'Yard: +50 credits. ':'')+(r.firstHome===me.id?'First home: +100 credits and 1 ingot.':'The first delivery prize is gone. Your parts still restore power.');
     }
     if(r.firstHome)return 'Bring back your own parts to power the outpost. No delivery prize remains.';
-    if(m.carrier===me.id)return 'Get to HOME before a rival takes the parts. First delivery earns 100 credits and 1 ingot.';
+    if(m.carrier===me.id)return 'Get to HOME with the parts. First delivery earns 100 credits and 1 ingot.';
     if(m.loading===me.id)return 'Choose Load parts next turn. The first delivery earns 100 credits and an ingot.';
     if(m.carrier)return army(m.carrier).name+' has the parts. Intercept the carrier before it gets home.';
     if(m.loading)return army(m.loading).name+' is loading. Reach the yard to challenge them.';
@@ -40046,6 +40048,19 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     if(!Array.isArray(m.moves))m.moves=[];
     if(!Array.isArray(m.battles))m.battles=[];
     if(!Array.isArray(m.routed))m.routed=[];
+    // An old save can still be on the defeat turn. Recover only a loss
+    // witnessed in that turn's battle AND retreat, never undo a delivery.
+    if(!m.winner&&!m.powered&&!m.recovery&&!m.loading&&me.pos===me.id){
+      const trip=m.moves.find(v=>v.id===me.id&&v.retreat===me.id);
+      const lost=trip&&m.battles.find(b=>!b.dropOwner&&b.losers?.includes(me.id)&&b.sq===trip.path?.at(-1)&&b.sq===m.drop&&
+        (b.stolen&&b.winner===m.carrier||b.dropped&&!m.carrier));
+      if(lost&&airSquare(lost.sq)){
+        lost.stolen=false;lost.dropped=true;lost.dropOwner=me.id;
+        me.lostAt=lost.sq;m.carrier=null;m.beacon=null;syncLoads(s);
+        m.events=m.events.filter(e=>!e.includes('took the generator parts')&&!e.includes('has the generator parts'));
+        m.events.unshift('Your squad returned HOME. Recover the parts at '+coords(lost.sq)+'.');
+      }
+    }
   }
 
   function defendedHideout(s,i){
@@ -40126,7 +40141,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   }
   function racePulse(s){
     const m=s.mission,me=s.sides[0],r=m.race;
-    if(m.powered||m.winner||r.firstHome)return '';
+    if(m.powered||m.winner||r.firstHome||m.recovery===me.id&&!m.carrier&&!m.loading)return '';
     let title='',detail='',id=null;
     if(m.carrier){
       id=m.carrier;
@@ -40136,7 +40151,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
         detail='Rivals know you have the parts. Your route stays hidden until they spot you.';
       }else{
         title=army(id).name+' has the parts';
-        detail=airVisible(s,me,t)?'Carrier in sight. Cut them off to steal the load.':
+        detail=airVisible(s,me,t)?'Carrier in sight. Win a clash to make them drop the load.':
           ping?.region==='north'?'The convoy is heading home on the north side.':
           ping?.region==='south'?'The convoy is south of the river. Watch the bridges.':'Watch the bridges for the convoy.';
       }
@@ -40144,6 +40159,9 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       id=m.loading;title=me.id===id?'Load the parts':army(id).name+' is loading generator parts';
       detail=me.id===id?'Rivals heard the loader, not your location.':
         me.air.seen.includes(m.yard)?'Move in to contest the pickup.':'Scout the southern valley or wait at a bridge.';
+    }else if(m.recovery){
+      title=m.recovery===me.id?'Parts left at '+coords(m.drop):army(m.recovery).name+' dropped the parts';
+      detail=m.recovery===me.id?'Your squad must return to collect them.':'They must recover their load. Another set is available at the scrapyard.';
     }else if(m.drop!==m.yard){
       title='Generator parts dropped';detail=me.air.seen.includes(m.drop)?'First squad to hold the square takes them.':'Search the fog for the lost load.';
     }else if(r.firstYard){
@@ -40195,7 +40213,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     const m=s.mission,h=s.hunt;
     const at=(path,k)=>path[Math.min(k,path.length-1)];
     const routes=plans.map((path,k)=>[s.sides[k].pos,...path]);
-    const hunter=forecast.trail,carrier=s.sides.findIndex(t=>t.id===m.carrier);
+    const hunter=forecast.trail,carriers=s.sides.map((t,k)=>t.id===m.carrier||t.inTransit?k:-1).filter(k=>k>=0);
     // A hired guard can block a chase even while stationary. Keep the
     // carrier race limited to faction squads and never mutate UI orders.
     const hires=m.powered&&hunter.length?s.militia||[]:[];
@@ -40211,13 +40229,15 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
           }
         }
       }
-      if(carrier<0||m.race.firstHome)continue;
-      const route=routes[carrier],x=at(route,step-1),y=at(route,step);
-      for(const [k,path] of routes.entries()){
-        if(k===carrier||pastRace(s,s.sides[k]))continue;
-        const a=at(path,step-1),b=at(path,step);
-        if(y===b||x===b&&y===a){
-          stop(route,step);stop(path,y===a?step-1:step);
+      if(m.race.firstHome)continue;
+      for(const carrier of carriers){
+        const route=routes[carrier],x=at(route,step-1),y=at(route,step);
+        for(const [k,path] of routes.entries()){
+          if(k===carrier||pastRace(s,s.sides[k]))continue;
+          const a=at(path,step-1),b=at(path,step);
+          if(y===b||x===b&&y===a){
+            stop(route,step);stop(path,y===a?step-1:step);
+          }
         }
       }
     }
@@ -40248,7 +40268,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     const h=s.hunt,m=s.mission,me=s.sides[0];
     if(!h||h.cleared||!airSquare(h.base)||h.lastRound>=s.round)return;
     h.lastRound=s.round;
-    const loaded=t=>m.carrier===t.id||haul(s,t).cargo>0;
+    const loaded=t=>m.carrier===t.id||t.inTransit||haul(s,t).cargo>0;
     const loud=new Set(noises);
     // Remember a load until it is delivered or dropped. A stationary squad
     // cannot summon an endless succession of hunters by holding the same bag.
@@ -40344,7 +40364,9 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   function missionObjective(s,t){
     const m=s.mission;
     if(pastRace(s,t))return null;
-    if(m.carrier===t.id)return t.id;
+    if(airSquare(t.lostAt))return t.lostAt;
+    if(m.carrier===t.id||t.inTransit)return t.id;
+    if(m.recovery)return t.air.seen.includes(m.yard)?m.yard:null;
     if(m.carrier){
       const convoy=s.sides.find(q=>q.id===m.carrier);
       if(convoy&&airVisible(s,t,convoy))return convoy.pos;
@@ -40380,7 +40402,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   }
   function missionStep(s,t,goal){
     const m=s.mission,hint=t===s.sides[0],stride=missionStride(s,t);
-    const postRace=!!pastRace(s,t),carrying=m.carrier===t.id;
+    const postRace=!!pastRace(s,t),carrying=m.carrier===t.id||t.inTransit;
     if(!stride||t.pos===goal&&!postRace)return t.pos;
     goal=bridgeGoal(s,t,goal);
     if(bridgeCost(s,t,goal))return goal;
@@ -40468,7 +40490,15 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   }
   function missionTarget(s,t=s.sides[0]){
     if(s.mission.winner)return null;
+    if(airSquare(t.lostAt))return recoveryStep(s,t);
     return missionStep(s,t,missionObjective(s,t));
+  }
+  function recoveryStep(s,t){
+    const goal=t.lostAt;
+    if(squadPath(s,t,goal).length)return goal;
+    const route=groundPath(s,t,goal);
+    if(route.length)return route[Math.min(2,route.length)-1];
+    return missionStep(s,t,goal);
   }
 
   // Forecast using only public river geometry. A ping is a bearing, never
@@ -40538,8 +40568,9 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   }
   function raceOrder(s,t){
     const m=s.mission;
+    if(airSquare(t.lostAt))return recoveryStep(s,t);
     if(m.loading===t.id)return t.pos;
-    if(m.carrier===t.id){
+    if(m.carrier===t.id||t.inTransit){
       const next=missionStep(s,t,t.id);
       if(next!==t.pos||t.pos===t.id)return next;
       // The cautious pathfinder can choose to wait at a blocked deck.
@@ -40555,7 +40586,8 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     }
     // Until discovery, survey the southern bank instead of losing turns
     // to optional salvage. A visible dropped set always beats a yard detour.
-    const goal=t.air.seen.includes(m.drop)?m.drop:null;
+    const source=m.recovery?m.yard:m.drop;
+    const goal=t.air.seen.includes(source)?source:null;
     if(goal!=null&&(goal===t.pos||squadPath(s,t,goal).length))return goal;
     return missionStep(s,t,goal);
   }
@@ -40732,16 +40764,21 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       const high=Math.max(...rolls.map(r=>r.total));
       active=rolls.filter(r=>r.total===high).map(r=>r.id);
     }
-    const winner=active[0],losers=ids.filter(id=>id!==winner),dropped=losers.includes(m.carrier)&&!(remote&&m.carrier===primary.id);
-    const stolen=dropped&&winner!=='bandit'&&!m.race.firstHome&&!m.powered;
-    if(dropped){m.carrier=stolen?winner:null;m.drop=sq;m.loaded=true}
-    m.battles.push({sq,winner,losers,rounds,dropped:dropped&&!stolen,stolen});
+    const winner=active[0],losers=ids.filter(id=>id!==winner);
+    const fallen=s.sides.filter(t=>!m.winner&&losers.includes(t.id)&&(t.id===m.carrier||t.inTransit)&&!(remote&&t===primary));
+    const dropped=fallen.length>0;
+    for(const t of fallen){
+      t.lostAt=sq;delete t.inTransit;
+      if(t.id===m.carrier){m.carrier=null;m.beacon=null}
+    }
+    if(dropped)syncLoads(s);
+    m.battles.push({sq,winner,losers,rounds,dropped,dropOwner:fallen[0]?.id});
     if(remote)m.battles.at(-1).extraOnly=true;
     const me=s.sides[0];
     if(ids.includes(me.id)||me.air.seen.includes(sq)){
       const name=winner==='bandit'?'Bandits':winner===me.id?(remote?'Your militia':'Your squad'):army(winner).name;
       const msg=name+' won at '+coords(sq)+'.'+(losers.includes(me.id)?(remote?' Militia on that square returned home.':' Your squad returned home.'):'')+
-        (stolen?' '+name+' took the generator parts.':dropped?' Parts dropped. Recover them next turn.':'');
+        (dropped?' Generator parts left at '+coords(sq)+'.':'');
       if(ids.includes(me.id))m.events.unshift(msg);else m.events.push(msg);
     }
     return losers;
@@ -40833,22 +40870,43 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     // An entirely occupied lane sends that patrol off the map.
     m.bandits=m.bandits.filter(airSquare);
   }
+  // The original race uses one public carrier. After a loss, the fallen
+  // load stays with its squad's mission. Another team can fetch a fresh
+  // set at the yard instead of waiting forever for that squad to return.
+  function syncLoads(s){
+    const m=s.mission,me=s.sides[0];
+    const carrier=s.sides.find(t=>t.inTransit||t.id===m.carrier);
+    const stranded=s.sides.find(t=>airSquare(t.lostAt));
+    m.carrier=carrier?.id??null;
+    m.recovery=airSquare(me.lostAt)?me.id:!carrier&&stranded?stranded.id:null;
+    m.drop=m.recovery?stranded.lostAt:m.yard;
+    m.loaded=!!carrier;
+  }
   function missionLoad(s,orders,intercepted){
     const m=s.mission,[me]=s.sides,previous=m.loading;
     m.loading=null;
-    if(m.winner||m.carrier||intercepted||m.battles.some(b=>b.dropped))return;
-    const k=s.sides.findIndex(q=>!pastRace(s,q)&&q.pos===m.drop&&q.air.seen.includes(m.drop));
-    if(k<0||(m.guard===m.drop&&k!==0))return;
+    if(m.winner||intercepted)return;
+    for(const [i,t] of s.sides.entries()){
+      const trip=m.moves[i];
+      if(!airSquare(t.lostAt)||t.pos!==t.lostAt||pastRace(s,t)||!trip||trip.retreat!=null||trip.path.length<2||trip.path.at(-1)!==t.lostAt)continue;
+      if(t===me||airVisible(s,me,t))m.events.unshift((t===me?'You':army(t.id).name)+' recovered the parts at '+coords(t.lostAt)+'.'+(t===me?' Bring them HOME.':''));
+      delete t.lostAt;t.inTransit=true;syncLoads(s);
+    }
+    if(m.carrier||m.battles.some(b=>b.dropped))return;
+    const pickup=m.recovery?m.yard:m.drop;
+    const k=s.sides.findIndex((q,i)=>!pastRace(s,q)&&!airSquare(q.lostAt)&&q.pos===pickup&&q.air.seen.includes(pickup)&&m.moves[i].retreat==null);
+    if(k<0||(m.guard===pickup&&k!==0))return;
     const t=s.sides[k],name=t===me?'Your squad':army(t.id).name;
     const visible=t===me||airVisible(s,me,t);
     const stayed=previous===t.id&&m.moves[k].path[0]===m.yard&&orders[k]===m.yard;
-    if(m.drop===m.yard&&!m.loaded&&t.helper!=='mechanic'&&!stayed){
+    if(pickup===m.yard&&(m.recovery||!m.loaded)&&t.helper!=='mechanic'&&!stayed){
       m.loading=t.id;
       if(visible)m.events.unshift(name+' started loading.'+(t===me?' Load the parts next turn.':''));
       return;
     }
-    const instant=m.drop===m.yard&&!m.loaded&&t.helper==='mechanic';
-    m.carrier=t.id;m.loaded=true;
+    const instant=pickup===m.yard&&(m.recovery||!m.loaded)&&t.helper==='mechanic';
+    if(m.recovery){t.inTransit=true;syncLoads(s)}
+    else {m.carrier=t.id;m.loaded=true}
     if(visible)m.events.unshift(name+(instant?' loaded immediately with a mechanic.':' picked up the generator parts.'));
   }
   function missionResolve(s,orders,minerOnly=false,escort=null){
@@ -40928,19 +40986,26 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
         t.air.seen=[...new Set([...t.air.seen,...airArea(t.pos)])];
     }
     contestYard(s);missionLoad(s,orders,intercepted);
-    const courier=s.sides.find(t=>t.id===m.carrier&&t.pos===t.id);
-    if(courier){
-      won=courier.id;courier.delivered=true;m.carrier=null;m.loading=null;
+    const deliveries=s.sides.filter((t,k)=>(t.id===m.carrier||t.inTransit)&&t.pos===t.id&&m.moves[k].retreat==null&&m.moves[k].path.length>1&&m.moves[k].path.at(-1)===t.id);
+    const steps=t=>m.moves.find(v=>v.id===t.id).path.length;
+    const draw=new Map(deliveries.map(t=>[t,deliveries.length>1?Math.random():0]));
+    deliveries.sort((a,b)=>steps(a)-steps(b)||draw.get(a)-draw.get(b));
+    for(const courier of deliveries){
+      won=courier.id;courier.delivered=true;delete courier.inTransit;
+      if(m.carrier===courier.id)m.carrier=null;
       if(!m.race.firstHome){
         m.race.firstHome=won;m.race.homeTurn=s.round;
-        if(courier!==me)m.events.unshift(army(won).name+' won the return race. The next set is yours to collect.');
+        if(courier!==me)m.events.unshift(army(won).name+' won the return race. You still need your parts.');
       }
       if(courier===me){
         if(settleDelivery(s)&&m.race.firstHome===me.id)S.ingots++;
-      }else{
-        m.drop=m.yard;m.loaded=false;
-        if(m.race.homeTurn!==s.round)m.events.push(army(won).name+' delivered parts. Another set is available at the scrapyard.');
       }
+    }
+    if(deliveries.length){
+      for(const t of s.sides)if(m.winner||t!==me){delete t.inTransit;delete t.lostAt}
+      if(m.winner||m.carrier!==me.id)m.carrier=null;
+      if(m.winner||m.loading!==me.id)m.loading=null;
+      syncLoads(s);
     }
     const siteIncome=resolveSites(s);
     const winnerRush=settleRush(s);
@@ -41154,7 +41219,10 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
             else if(b.winner===me.id){head='You drove off the hunter';body='Your squad holds '+coords(b.sq)+'.'}
           }
           if(b.stolen)body+=b.winner===me.id?' You seized the parts. Head home.':' '+name(b.winner)+' took the parts.';
-          if(b.dropped)body+=' Generator parts dropped at '+coords(b.sq)+'.';
+          if(b.dropped){
+            if(b.dropOwner===me.id){head='Parts dropped at '+coords(b.sq);body='Your squad returned HOME empty-handed. Return to '+coords(b.sq)+' to recover the parts, then bring them HOME.'}
+            else body+=' The carrier must return to '+coords(b.sq)+' for the generator parts.';
+          }
         }
       }
       let action=landed?(final?'done':'next'):rolling?'finish':'roll';
@@ -41299,16 +41367,16 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       }
     }
 
-    const ready=!m.winner&&!m.carrier,atYard=ready&&m.drop===m.yard;
-    if(!m.winner&&seen.has(m.yard)){
+    const ready=!m.winner&&!m.carrier,atYard=ready&&(m.recovery?m.recovery!==me.id:m.drop===m.yard);
+    if(!m.winner&&seen.has(m.yard)&&!(m.recovery&&m.drop===m.yard)){
     cells[m.yard].classList.add('yardTile');
     note(m.yard,'Scrapyard'+(atYard?' · Generator parts':''),true);
     const occupied=s.sides.some(t=>t.pos===m.yard&&airVisible(s,me,t));
     pin('yardPin'+(atYard?' loaded':'')+(occupied?' occupiedYard':''),m.yard,(atYard?bolt:yard)+'<b>Scrapyard</b>');
     }
-    if(ready&&!atYard&&seen.has(m.drop)){
-      pin('yardPin loaded',m.drop,bolt+'<b>Generator</b>');
-      note(m.drop,'Dropped generator');
+    if((ready&&(!atYard||m.recovery)||m.recovery===me.id)&&seen.has(m.drop)){
+      pin('yardPin loaded'+(m.recovery?' recoveryPin':''),m.drop,bolt+'<b>'+(m.recovery?'Parts '+coords(m.drop):'Generator')+'</b>');
+      note(m.drop,'Generator parts · '+coords(m.drop));
     }
     pin('homePin',me.id,'HOME').style.setProperty('--team',army(me.id).color);
     note(me.id,'Your home base',true);
@@ -41376,7 +41444,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
         piece.append(el('span','cargoBadge lootBadge',String(t.cargo)));
         note(t.pos,army(t.id).name+' carrying '+t.cargo+' scrap');
       }
-      if(m.carrier===t.id&&!m.winner){
+      if((m.carrier===t.id||t.inTransit)&&!m.winner){
         piece.append(el('span','cargoBadge',bolt));
         note(t.pos,'Generator · '+army(t.id).name);
       }
@@ -41387,6 +41455,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     const beat=600;
     for(const move of m.moves||[]){
       const {id,path}=move,bandit=id==='bandit'||id==='hunter',team=s.sides.find(t=>t.id===id);
+      if(team&&move.retreat!=null)continue;
       if(!path?.length||(!bandit&&!team)||path.length===1&&move.retreat==null)continue;
       const visible=i=>seen.has(i)&&(bandit||id===me.id||airVisible(s,me,team,i));
       const first=path.findIndex(visible);
@@ -41431,6 +41500,11 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
         frame(anchor,j,visible(b)&&!(j===steps&&move.retreat!=null)?1:0);
       }
       const animation=node.animate(frames,{duration:steps*beat,fill:'backwards'});
+      if(team&&team.pos===path.at(-1)&&m.carrier===id){
+        const badge=node.querySelector('.cargoBadge:not(.lootBadge)');
+        if(badge&&(path.at(-1)===m.yard||m.events.some(e=>e.includes('recovered the parts at '+coords(team.pos)))))
+          fieldFrame.masks.push(badge.animate([{opacity:0},{opacity:0,offset:.95},{opacity:1}],{duration:steps*beat}));
+      }
       if(transient)animation.onfinish=()=>node.remove();
       fieldFrame.masks.push(animation);
     }
@@ -41438,7 +41512,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
 
 
   function patrolHelp(){
-    modal('<section class="hx hx-help"><h3>Search the southern valley</h3><p>All factions move up to two squares each turn. Diagonals count as one. Unused steps expire. You can end on fog, but cannot cross it. A safe landing reveals nearby ground. Each new valley has 10 unknown sites: 3 traps, 3 guaranteed finds, 2 ranger stations and 2 locked stashes. Entering one ends your move. A drone reveals the type without claiming it.</p><p>Finds give 10 credits. Explore a station or leave it. Take 10 at a stash or risk it for 30 on a roll of 4 or higher. No second chance.</p><p>Traps trigger automatically. Roll 4 or higher to take the square and clear the trap. A lower roll stops you short and can alert hunters. Scouts add 1. Bandits and rival squads roll for the square. Defeat bandits to redirect them up to two steps for one turn, scout nearby fog or carry 10 scrap home. Redirected bandits do not give another reward.</p><p>Cross only on bridges. Line up directly above or below a deck. West and east are open. Drag onto the broken middle bridge with 10 carried scrap to open it for everyone. Raid the hideout with a squad to stop hunters before loading. Otherwise the noise can draw a hunter. It moves up to two squares for three turns. Spend one drone to hold it for a move. Meeting on a step or swapping squares triggers a clash.</p><p>Wrecks give 10 scrap on arrival. Search a workshop for 20, or fight for a depot with 20 scrap and 10 credits. Rivals can beat you to all three. Unload at HOME. Tap an outpost building to use the scrap.</p><p>You have two single-use drones. Each reveals a 3 × 3 area anywhere on the map. Mags charges 500 credits to replace one.</p><p>Radio reports tell you who spotted the scrapyard or picked up the parts. Only your own scouts and drones reveal the yard. Once a convoy leaves, you hear which side of the river it is on. Intercept the carrier and win to take the parts. If bandits win, the parts drop on the road. If another team delivers first, collect the next set at the same yard.</p><footer><button data-m="close">Back</button></footer></section>');
+    modal('<section class="hx hx-help"><h3>Search the southern valley</h3><p>All factions move up to two squares each turn. Diagonals count as one. Unused steps expire. You can end on fog, but cannot cross it. A safe landing reveals nearby ground. Each new valley has 10 unknown sites: 3 traps, 3 guaranteed finds, 2 ranger stations and 2 locked stashes. Entering one ends your move. A drone reveals the type without claiming it.</p><p>Finds give 10 credits. Explore a station or leave it. Take 10 at a stash or risk it for 30 on a roll of 4 or higher. No second chance.</p><p>Traps trigger automatically. Roll 4 or higher to take the square and clear the trap. A lower roll stops you short and can alert hunters. Scouts add 1. Bandits and rival squads roll for the square. Defeat bandits to redirect them up to two steps for one turn, scout nearby fog or carry 10 scrap home. Redirected bandits do not give another reward.</p><p>Cross only on bridges. Line up directly above or below a deck. West and east are open. Drag onto the broken middle bridge with 10 carried scrap to open it for everyone. Raid the hideout with a squad to stop hunters before loading. Otherwise the noise can draw a hunter. It moves up to two squares for three turns. Spend one drone to hold it for a move. Meeting on a step or swapping squares triggers a clash.</p><p>Wrecks give 10 scrap on arrival. Search a workshop for 20, or fight for a depot with 20 scrap and 10 credits. Rivals can beat you to all three. Unload at HOME. Tap an outpost building to use the scrap.</p><p>You have two single-use drones. Each reveals a 3 × 3 area anywhere on the map. Mags charges 500 credits to replace one.</p><p>Radio reports tell you who spotted the scrapyard or picked up the parts. Only your own scouts and drones reveal the yard. Once a convoy leaves, you hear which side of the river it is on. A defeated carrier returns HOME without the parts. Its squad must return to the battle square to recover them. Rivals can contest that square. If another team delivers first, collect the next set at the same yard.</p><footer><button data-m="close">Back</button></footer></section>');
   }
   let patrolHint=false;
   function resetSelection(){tapMode=false;aim=null;patrolHint=false}
@@ -41630,7 +41704,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       }
       if(ready&&m.carrier&&m.carrier!==me.id)h='Intercept the carrier';
       if(ready&&m.drop!==m.yard&&!m.carrier)h='Recover the parts';
-      if(ready&&m.carrier===me.id)note='Choose a route home. Rivals can steal the parts if your paths meet.';
+      if(ready&&m.carrier===me.id)note='Head HOME. Lose a clash and you’ll leave the parts on that square.';
       if(ready&&(m.carrier||m.loading||m.drop!==m.yard)&&!needsSearch(local)&&!alert)extra='';
       if(ready&&m.loading===me.id){
         h='Load the parts';
@@ -41650,6 +41724,25 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       actions=mbtn('raidHere','Raid hideout',true)+(wait?mbtn('nextPatrol','Next turn'):'');
       extra='A raid uses one turn. Lose and your squad returns home.';
       controls='';info='';
+    }
+    if(!m.winner&&!flight&&m.recovery){
+      if(m.recovery===me.id){
+        const dest=coords(m.drop);
+        h='Recover the parts · '+dest;
+        note=(m.moves[0]?.retreat!=null?'Your squad returned HOME empty-handed. ':'')+'End a turn on '+dest+' to recover the parts, then bring them HOME.';
+        extra='';info='';
+        if(ready){
+          const next=recoveryStep(s,me);
+          if(next!==me.pos&&!cannotDrop(next)){sq(next).classList.add('guideDrop');sq(next).title='Route to parts · '+dest}
+        }
+      }else if(m.loading!==me.id){
+        h=me.air.seen.includes(m.yard)?'Return to the scrapyard':'Find the scrapyard';
+        note='Get your own parts at '+(me.air.seen.includes(m.yard)?coords(m.yard):'the hidden scrapyard')+'. The dropped set belongs to '+army(m.recovery).name+'.';
+        extra='';
+      }
+    }
+    if(!m.winner&&m.carrier===me.id&&!flight&&m.events.some(x=>x.startsWith('You recovered the parts'))){
+      h='Parts recovered';note='Bring the generator parts to HOME at '+coords(me.id)+'.';extra='';
     }
     const name=m.powered?(radioAllowed(s)&&s.radio.phase!=='done'?callTitle(s):'Valley patrol'):raceHeadline(s);
     const face=flight?airFace():unitPhoto(me.id);
@@ -42026,6 +42119,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       let piece=k?boardEl.querySelector('#rival'+t.id):boardEl.querySelector('#yourUnit');
       if(!piece){piece=el('div','fieldUnit rival');piece.id='rival'+t.id;boardEl.append(piece)}
       piece.hidden=!!k&&!airVisible(s,me,t);
+      if(k)piece.style.transition=s.mission.moves?.some(q=>q.id===t.id&&q.retreat!=null)?'none':'';
       if(!k){
         // Changing between the parked squad and the drone is not a walk.
         const swapToken=piece.classList.contains('fly')!==flight;
