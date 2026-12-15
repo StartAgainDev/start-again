@@ -36516,6 +36516,10 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
 #saOp2 .routePlan .mineQuote{padding:8px 0 0}
 #saOp2 .fieldReport .mineQuote{padding:3px 0 6px}
 #saOp2 .fieldReport .crewIntel{margin-top:12px}
+#saOp2 .radioRace{border-left:3px solid var(--signal);padding:3px 0 3px 11px;margin:12px 0 8px;display:grid;gap:3px;font:14px/1.35 system-ui;color:#ccd9da}
+#saOp2 .radioRace strong{color:#ffe4b6;font-size:15px}
+#saOp2.front #o2Board .signalPin{width:5%;color:#ffdc81;filter:drop-shadow(0 1px 2px #000)}
+#saOp2.front #o2Board .signalPin b{color:#151f24;background:#ffda83}
 </style>
 <script>
 (function(){
@@ -38388,7 +38392,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
   function raceHeadline(s){
     const r=s.mission.race,me=s.sides[0];
     if(r.firstHome)return r.firstHome===me.id?'You won the race':army(r.firstHome).name+' won the race';
-    if(r.firstYard)return 'Race home';
+    if(r.firstYard&&s.mission.carrier)return 'Race home';
     return 'Scrapyard race';
   }
   function raceMessage(s){
@@ -38648,6 +38652,14 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     if(!mine&&!spotted)return null;
     const visible=prey&&(mine||airVisible(s,me,prey,h.person!=null?trackedMiner(s)?.pos:prey.pos)),to=spotted&&visible?huntForecast(s):null;
     const next=to!=null&&me.air.seen.includes(to)?to:null;
+    if(mine){
+      const target=h.person!=null?trackedMiner(s):prey;
+      const suffix=h.left===1?'last turn':h.left+' turns left';
+      const warning=h.bait!=null?'Drone diversion · Hunter held for this move':!spotted?'Hunter in the fog · '+suffix:
+        next===target?.pos?'Hunter at '+coords(h.pos)+(s.mission.loading===me.id?' · Loading triggers a clash':' · Move or face a clash'):
+        'Hunter at '+coords(h.pos)+' · '+(next==null?'Closing in':'Heading to '+coords(next))+' · '+suffix;
+      return {mine,next,text:warning};
+    }
     const subject=mine?h.person!=null?'Hunters after '+(trackedMiner(s)?.name?.split(' ')[0]||'your miner'):'Hunters on your trail':visible?'Hunting '+army(prey.id).name:'Hunters nearby';
     return {mine,next,text:subject+' · '+h.left+' turn'+(h.left===1?'':'s')+(next==null?'':next===h.pos?' · Holding '+coords(next):' · Next: '+coords(next))};
   }
@@ -39485,7 +39497,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     const spots=[];
     for(let row of [6,8,9])for(let col=1;col<=9;col++){
       const i=idxAt(row,col),d=distance(i,m.yard);
-      if(!huntLand(s,i)||i===m.drop||s.sites.includes(i)||s.camp.plots.some(p=>p.sq===i)||
+      if(!huntLand(s,i)||i===m.yard||i===m.drop||s.sites.includes(i)||s.camp.plots.some(p=>p.sq===i)||
         s.sides.some(t=>t.pos===i||distance(t.id,i)<2)||i===s.radio?.family||i===s.radio?.panels)continue;
       const rank=(d<=3?20:0)+(d===2?2:0)+(s.sides[0].air.seen.includes(i)?0:4)+Math.random();
       spots.push({i,rank});
@@ -39495,46 +39507,130 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
   }
   function huntLand(s,i){
     const m=s.mission;
-    return airSquare(i)&&i>6&&i!==m.yard&&i!==m.guard&&bridgePass(s,i)&&
+    return airSquare(i)&&i>6&&i!==m.guard&&bridgePass(s,i)&&
       !m.traps.includes(i)&&!m.bandits.includes(i);
   }
-  function huntForecast(s,patrol){
-    const h=s.hunt;
-    if(!h||!airSquare(h.pos)||h.left<=0)return null;
-    const t=h.person!=null?trackedMiner(s):s.sides.find(q=>q.id===h.target);
-    if(!t||t.pos===h.target)return null;
-    const reserved=new Set(patrol||missionBandits(s));
-    // Search only as many steps as remain. If the target is out of reach,
-    // move towards the nearest legal approach instead of warping across water.
-    const queue=[{i:h.pos,first:h.pos,n:0}],seen=new Set([h.pos]);
-    const cost=i=>{
-      const a=BOARD[i],b=BOARD[t.pos];
-      return distance(i,t.pos)*20+Math.abs(a.row-b.row)+Math.abs(a.col-b.col);
+  // Public radio information is shared by every side. A ping is a last
+  // known position, not a free scan of the carrier or surrounding fog.
+  function raceRadio(s){
+    const m=s.mission,r=m.race,me=s.sides[0];
+    if(m.winner||m.powered){m.beacon=null;return}
+    const share=i=>{
+      for(const t of s.sides)if(!t.air.seen.includes(i))t.air.seen.push(i);
     };
+    if(r.firstYard)share(m.yard);
+    if(!m.carrier){
+      m.beacon=null;
+      if(m.drop!==m.yard)share(m.drop);
+      return;
+    }
+    const t=s.sides.find(t=>t.id===m.carrier);
+    if(!t||r.firstHome){m.beacon=null;return}
+    if(m.beacon?.id!==t.id||s.round-m.beacon.turn>=2){
+      m.beacon={sq:t.pos,turn:s.round,id:t.id};
+      m.events.push(t===me?'Your parts signal just broadcast '+coords(t.pos)+'.':army(t.id).name+' broadcast at '+coords(t.pos)+'.');
+    }
+  }
+  function racePulse(s){
+    const m=s.mission,me=s.sides[0],r=m.race;
+    if(m.powered||m.winner||r.firstHome)return '';
+    let title='',detail='',id=null;
+    if(m.carrier){
+      id=m.carrier;
+      const t=s.sides.find(t=>t.id===id),ping=m.beacon;
+      if(t===me){
+        title='You have the parts';
+        detail=ping?.turn===s.round?'Your position just went out over the radio.':'Your next move will broadcast your position.';
+      }else{
+        title=army(id).name+' has the parts';
+        detail=(airVisible(s,me,t)?'In sight at '+coords(t.pos):ping?'Last signal: '+coords(ping.sq)+' · turn '+ping.turn:'Signal lost')+'. Cut them off to steal the load.';
+      }
+    }else if(m.loading){
+      id=m.loading;title=me.id===id?'Hold the yard':army(id).name+' is loading';
+      detail=me.id===id?'Everyone knows the yard is at '+coords(m.yard)+'.':'Reach '+coords(m.yard)+' to contest the pickup.';
+    }else if(m.drop!==m.yard){
+      title='Parts loose at '+coords(m.drop);detail='First squad to hold the square takes them.';
+    }else if(r.firstYard){
+      title='The yard is open at '+coords(m.yard);detail='The return prize is still in play.';
+    }else{
+      const other=s.sides.slice(1).sort((a,b)=>BOARD[b.pos].row-BOARD[a.pos].row)[0];
+      if(!other||!s.round)return '';
+      const row=BOARD[other.pos].row;
+      id=other.id;
+      title=army(id).name+(row>5?' crossed the river':row===5?' is on a bridge':row>=3?' reached the riverbank':' is on the move');
+      detail=me.air.seen.includes(m.yard)?'Yard spotted at '+coords(m.yard)+'. Get there first.':
+        row>5?'Rivals are searching the southern ruins.':'The yard is still hidden south of the river.';
+    }
+    return '<div class="radioRace" style="--signal:'+(id?army(id).color:'#efcd86')+'"><strong>'+title+'</strong><span>'+detail+'</span></div>';
+  }
+  function huntRoute(s,patrol){
+    const h=s.hunt;
+    if(!h||h.cleared||!airSquare(h.pos)||h.left<=0)return [];
+    const t=h.person!=null?trackedMiner(s):s.sides.find(q=>q.id===h.target);
+    if(!t||t.pos===h.target)return [h.pos];
+    const goal=airSquare(h.bait)?h.bait:t.pos;
+    const reserved=new Set(patrol||missionBandits(s));
+    const queue=[[h.pos]],visited=new Set([h.pos]);
+    const cost=i=>distance(i,goal)*20+Math.abs(BOARD[i].row-BOARD[goal].row)+Math.abs(BOARD[i].col-BOARD[goal].col);
     let best=queue[0];
-    for(let k=0;k<queue.length;k++){
-      const q=queue[k];
-      if(cost(q.i)<cost(best.i))best=q;
-      if(q.i===t.pos||q.n>=h.left)continue;
-      for(const i of airArea(q.i).sort((a,b)=>cost(a)-cost(b))){
-        if(seen.has(i)||!alongDeck(q.i,i)||!huntLand(s,i)||(!q.n&&reserved.has(i)))continue;
-        seen.add(i);queue.push({i,first:q.n?q.first:i,n:q.n+1});
+    for(const path of queue){
+      const from=path.at(-1);
+      if(cost(from)<cost(best.at(-1)))best=path;
+      if(from===goal)break;
+      if(path.length>h.left*2)continue;
+      for(const i of airArea(from).sort((a,b)=>cost(a)-cost(b))){
+        if(visited.has(i)||!alongDeck(from,i)||!huntLand(s,i)||path.length<=2&&reserved.has(i))continue;
+        visited.add(i);queue.push([...path,i]);
       }
     }
-    return best.first;
+    return best.slice(0,3);
+  }
+  function huntForecast(s,patrol){return huntRoute(s,patrol).at(-1)??null}
+  // Lock the two routes on the first simultaneous contact. Swapping ends
+  // of one road also counts. No unseen order changes the hunter's routing.
+  function cutOffPaths(s,plans,forecast){
+    const m=s.mission,h=s.hunt;
+    const at=(path,k)=>path[Math.min(k,path.length-1)];
+    const routes=plans.map((path,k)=>[s.sides[k].pos,...path]);
+    const hunter=forecast.trail,carrier=s.sides.findIndex(t=>t.id===m.carrier);
+    const stop=(path,k)=>{if(k+1<path.length)path.length=k+1};
+    for(let step=1;step<=2;step++){
+      if(hunter.length){
+        for(const path of routes){
+          const a=at(path,step-1),b=at(path,step),x=at(hunter,step-1),y=at(hunter,step);
+          if(b===y||b===x&&a===y){
+            stop(path,step);stop(hunter,b===x?step-1:step);break;
+          }
+        }
+      }
+      if(carrier<0||m.race.firstHome)continue;
+      const route=routes[carrier],x=at(route,step-1),y=at(route,step);
+      for(const [k,path] of routes.entries()){
+        if(k===carrier||onFlags(s,s.sides[k]))continue;
+        const a=at(path,step-1),b=at(path,step);
+        if(y===b||x===b&&y===a){
+          stop(route,step);stop(path,y===a?step-1:step);
+        }
+      }
+    }
+    forecast.hunt=hunter.at(-1)??null;
+    return routes.map(path=>path.slice(1));
   }
   function huntEnd(s){
     const h=s.hunt;
-    h.pos=null;h.target=null;h.person=null;h.left=0;h.ended=s.round;
+    delete h.bait;h.pos=null;h.target=null;h.person=null;h.left=0;h.ended=s.round;
   }
   function huntArrive(s,arrivals,forecast){
     const h=s.hunt,m=s.mission;
     if(!h||!airSquare(h.pos))return;
-    const from=h.pos,next=forecast.hunt;
-    // A squad walking into the hunter pins it before the chase step.
-    const to=!arrivals[from]&&huntLand(s,next)&&distance(from,next)<=1?next:from;
-    h.pos=to;h.left--;
-    m.moves.push({id:'hunter',path:from===to?[from]:[from,to]});
+    const path=[h.pos];
+    for(const i of forecast.trail.slice(1)){
+      if(!huntLand(s,i)||!alongDeck(path.at(-1),i)||distance(path.at(-1),i)!==1)break;
+      path.push(i);
+    }
+    const to=h.pos=path.at(-1);
+    h.left--;delete h.bait;
+    m.moves.push({id:'hunter',path});
     // A depot defender and hunter form one bandit side, not two rolls.
     const group=arrivals[to]??=[];
     if(!group.includes('bandit'))group.push('bandit');
@@ -39562,13 +39658,16 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       return;
     }
     if(h.ended===s.round||!huntLand(s,h.base)||escortUnits(s).some(u=>u.pos===h.base)||s.sides.some(t=>t.pos===h.base)||fieldPeople(s).some(q=>q.w.pos===h.base))return;
-    const rank=t=>(loud.has(t.id)?0:10)+distance(h.base,t.pos);
-    const t=s.sides.filter(q=>q.pos!==q.id&&distance(q.pos,h.base)<=3&&
-      (loud.has(q.id)||loaded(q)&&!h.alerted.includes(q.id)))
+    // Starting the loader is loud, even before the parts are picked up.
+    const siren=!m.race.firstHome&&!h.yardAlarm&&(m.loading||m.carrier);
+    const rank=t=>(t.id===siren?-20:loud.has(t.id)?0:10)+distance(h.base,t.pos);
+    const t=s.sides.filter(q=>q.pos!==q.id&&(q.id===siren||distance(q.pos,h.base)<=3&&
+      (loud.has(q.id)||loaded(q)&&!h.alerted.includes(q.id))))
       .sort((a,b)=>rank(a)-rank(b)||a.id-b.id)[0];
     if(!t)return;
     h.pos=h.base;h.target=t.id;h.left=3;
-    if(loaded(t)&&!h.alerted.includes(t.id))h.alerted.push(t.id);
+    if(t.id===siren)h.yardAlarm=true;
+    if((loaded(t)||t.id===siren)&&!h.alerted.includes(t.id))h.alerted.push(t.id);
     if(t===me)m.events.push('A hunter is tracking you for three turns. Keep moving.');
     else if(me.air.seen.includes(h.pos)&&airVisible(s,me,t))
       m.events.push('A hunter is tracking '+army(t.id).name+'.');
@@ -39598,7 +39697,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       if(convoy&&airVisible(s,t,convoy))return convoy.pos;
       // A known depot is a place to wait for the next batch, not a
       // tracking beacon for a hidden convoy.
-      return t.air.seen.includes(m.yard)?m.yard:null;
+      return m.beacon?.id===m.carrier&&airSquare(m.beacon.sq)?m.beacon.sq:t.air.seen.includes(m.yard)?m.yard:null;
     }
     return t.air.seen.includes(m.drop)?m.drop:null;
   }
@@ -39616,6 +39715,10 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     return sq;
   }
   function missionFlight(s,t){
+    const h=s.hunt;
+    if(t.air.stock>0&&h?.target===t.id&&h.person==null&&h.pos!=null&&
+       (s.mission.loading===t.id||s.mission.carrier===t.id)&&huntForecast(s)===t.pos)
+      return {mode:'decoy',sq:h.pos};
     if(!(t.air.stock>0)||onFlags(s,t)||missionObjective(s,t)!=null)return null;
     // Save the second sweep until the squad can act on its report.
     if(t.air.stock===1&&BOARD[t.pos].row<3&&s.round-s.mission.start<3)return null;
@@ -39718,9 +39821,97 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     if(s.mission.winner)return null;
     return missionStep(s,t,missionObjective(s,t));
   }
+
+  // Forecast using only public river geometry. A ping is a bearing, never
+  // permission to look at a concealed carrier's route, cargo or next order.
+  function raceLine(s,from,home){
+    const p=BOARD[from],dest=BOARD[home],line=[from];
+    if(p.row>=5){
+      const decks=s.bridge.ends.concat(s.bridge.fixed?[s.bridge.gap]:[]);
+      const rank=i=>distance(from,idxAt(6,BOARD[i].col))+distance(home,idxAt(4,BOARD[i].col));
+      const deck=p.row===5?from:decks.sort((a,b)=>rank(a)-rank(b)||distance(from,a)-distance(from,b))[0];
+      const col=BOARD[deck].col;
+      if(p.row>5)walk(6,col);
+      walk(4,col);
+    }
+    walk(1,dest.col);
+    return line;
+    function walk(row,col){
+      let point=BOARD[line.at(-1)];
+      while(point.row!==row||point.col!==col){
+        const i=idxAt(point.row+Math.sign(row-point.row),point.col+Math.sign(col-point.col));
+        if(!airSquare(i)||line.length>24)break;
+        line.push(i);point=BOARD[i];
+      }
+    }
+  }
+  function raceCut(s,t,carrier){
+    const m=s.mission,ping=m.beacon;
+    const visible=airVisible(s,t,carrier);
+    const signal=ping?.id===carrier.id&&airSquare(ping.sq);
+    const start=visible?carrier.pos:signal?ping.sq:m.race?.firstYard?m.yard:null;
+    if(start==null)return null;
+    // Stagger direct challenges so a runner cannot wait forever behind two
+    // pursuers swapping the same choke point. Never charge a stale ping.
+    if(visible&&(s.round+t.id)%3===0&&squadPath(s,t,start).length)return start;
+    const trail=raceLine(s,start,carrier.id);
+    const age=!visible&&signal?Math.min(1,Math.max(0,s.round-ping.turn)):0;
+    const route=trail.slice(Math.min(trail.length-1,age*2));
+    // Aim for the first reachable landing. A squad already north of the
+    // river can hold the exit instead of marching south behind the runner.
+    const routes=patrolRoutes(s,t),seen=new Set(t.air.seen);
+    let cut=route.at(-1);
+    for(let k=1;k<route.length;k++){
+      const i=route[k];
+      if(seen.has(i)&&knownHazard(s,t,i)==='Trap')continue;
+      const d=routes.steps.get(i)??distance(t.pos,i);
+      if(d>Math.ceil(k/2)*2)continue;
+      cut=i;
+      if(k%2&&route[k+1]!=null&&routes.steps.get(route[k+1])<=k+1)cut=route[k+1];
+      break;
+    }
+    const path=routes.path(cut);
+    if(path.length&&path.length<=2&&(!seen.has(cut)||knownHazard(s,t,cut)!=='Trap'))return cut;
+    // If already at the projected landing or in reach of a swap, contest
+    // the runner's first step rather than following the old signal.
+    const next=route[1];
+    if(next!=null&&routes.steps.get(next)<=1&&(!seen.has(next)||knownHazard(s,t,next)!=='Trap')){
+      if(t.pos!==next)return next;
+      if(route[0]!==t.pos&&routes.steps.get(route[0])===1)return route[0];
+    }
+    return missionStep(s,t,cut);
+  }
+  function raceOrder(s,t){
+    const m=s.mission;
+    if(m.loading===t.id)return t.pos;
+    if(m.carrier===t.id){
+      const next=missionStep(s,t,t.id);
+      if(next!==t.pos||t.pos===t.id)return next;
+      // The cautious pathfinder can choose to wait at a blocked deck.
+      // A carrier must eventually challenge the blockade or risk the trap.
+      const goal=bridgeGoal(s,t,t.id);
+      const route=groundPath(s,t,goal);
+      return route[Math.min(route.length,2)-1]??next;
+    }
+    if(m.carrier){
+      const carrier=s.sides.find(q=>q.id===m.carrier);
+      const cut=carrier&&raceCut(s,t,carrier);
+      if(cut!=null)return cut;
+    }
+    // Until discovery, survey the southern bank instead of losing turns
+    // to optional salvage. A visible dropped set always beats a yard detour.
+    const goal=t.air.seen.includes(m.drop)?m.drop:
+      m.race?.firstYard&&!m.loaded?m.yard:null;
+    if(goal!=null&&(goal===t.pos||squadPath(s,t,goal).length))return goal;
+    return missionStep(s,t,goal);
+  }
   function missionPlan(s){
     const m=s.mission;
     for(const t of s.sides.slice(1)){
+      if(!onFlags(s,t)){
+        t.order=raceOrder(s,t);
+        continue;
+      }
       let goal=missionObjective(s,t);
       // Rival squads only commit to a raid they have scouted and can reach.
       const den=s.hunt?.base;
@@ -39732,16 +39923,6 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       if(find!=null){
         t.order=find===t.pos?t.pos:missionStep(s,t,find);
         continue;
-      }
-      if(!onFlags(s,t)&&m.carrier&&m.carrier!==t.id){
-        const convoy=s.sides.find(q=>q.id===m.carrier);
-        if(convoy&&airVisible(s,t,convoy)){
-          // Intercept a plausible landing, never read the pending order.
-          const from=BOARD[convoy.pos],home=BOARD[convoy.id],advance=Math.min(4,Math.max(0,from.row-1));
-          const shift=Math.max(-advance,Math.min(advance,home.col-from.col+t.id%3-1));
-          const cut=idxAt(from.row-advance,Math.max(0,Math.min(10,from.col+shift)));
-          if(advance&&t.air.seen.includes(cut)&&!knownHazard(s,t,cut))goal=cut;
-        }
       }
       t.order=missionStep(s,t,goal);
     }
@@ -39854,14 +40035,15 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       active=rolls.filter(r=>r.total===high).map(r=>r.id);
     }
     const winner=active[0],losers=ids.filter(id=>id!==winner),dropped=losers.includes(m.carrier)&&!(remote&&m.carrier===primary.id);
-    if(dropped){m.carrier=null;m.drop=sq;m.loaded=true}
-    m.battles.push({sq,winner,losers,rounds,dropped});
+    const stolen=dropped&&winner!=='bandit'&&!m.race.firstHome&&!m.powered;
+    if(dropped){m.carrier=stolen?winner:null;m.drop=sq;m.loaded=true}
+    m.battles.push({sq,winner,losers,rounds,dropped:dropped&&!stolen,stolen});
     if(remote)m.battles.at(-1).extraOnly=true;
     const me=s.sides[0];
     if(ids.includes(me.id)||me.air.seen.includes(sq)){
       const name=winner==='bandit'?'Bandits':winner===me.id?(remote?'Your militia':'Your squad'):army(winner).name;
       const msg=name+' won at '+coords(sq)+'.'+(losers.includes(me.id)?(remote?' Militia on that square returned home.':' Your squad returned home.'):'')+
-        (dropped?' Parts dropped. Recover them next turn.':'');
+        (stolen?' '+name+' took the generator parts.':dropped?' Parts dropped. Recover them next turn.':'');
       if(ids.includes(me.id))m.events.unshift(msg);else m.events.push(msg);
     }
     return losers;
@@ -39967,10 +40149,15 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     m.events=[];m.moves=[];m.battles=[];
     if(m.carrier||m.drop!==m.yard)m.loaded=true;
     const noises=[],cleared=new Set();m.trapRolls=[];
-    const forecast=missionBandits(s);forecast.hunt=huntForecast(s,forecast);
+    const forecast=missionBandits(s);forecast.trail=huntRoute(s,forecast);
+    const plans=cutOffPaths(s,s.sides.map((t,k)=>{
+      const path=!k&&escort?.ride?escort.ride:squadPath(s,t,orders[k]);
+      const stop=path.findIndex(i=>m.traps.includes(i)||k&&i===m.guard);
+      return stop<0?path:path.slice(0,stop+1);
+    }),forecast);
     for(const [k,t] of s.sides.entries()){
       const from=t.pos,seen=new Set(t.air.seen);
-      let path=!k&&escort?.ride?escort.ride:squadPath(s,t,orders[k]);
+      let path=plans[k];
       // Reject a stale rival order to take the replacement set, never warp home.
       if(k&&onFlags(s,t)&&!m.winner&&path.length&&[m.yard,m.drop].includes(path.at(-1)))path=[];
       const trap=path.findIndex(i=>m.traps.includes(i));
@@ -40050,6 +40237,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     }
     collectFinds(s);
     if(m.powered)for(const {t,w} of fieldPeople(s))if(w.pos===t.id||(!w.ore&&!w.job))w.huntAlert=false;
+    raceRadio(s);
     huntAfter(s,noises);
     minerHunt(s);
     for(const t of s.sides){
@@ -40219,7 +40407,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     const b=list.find(q=>q.rounds[0].some(r=>r.id===me.id));
     if(!b)return false;
     const arena=document.createElement('dialog'),self=b.rounds[0].some(r=>r.id===me.id);
-    const name=id=>id==='bandit'?'Bandits':army(id).name;
+    const name=id=>id==='bandit'?(b.hunter?'Hunter':'Bandits'):army(id).name;
     const pic=id=>id==='bandit'?'leaders/s/drifter.webp':unitPhoto(id);
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     let round=0,state='ready',timer,finished=false;
@@ -40234,7 +40422,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       let final=round===b.rounds.length-1,landed=state==='landed',rolling=state==='rolling',many=scores.length>2;
       let max=Math.max(...scores.map(r=>r.total));
       let top=scores.filter(r=>r.total===max);
-      let title=round?'Tiebreak '+round:(b.hideout?'Hideout at ':'Clash at ')+coords(b.sq);
+      let title=round?'Tiebreak '+round:(b.hideout?'Hideout at ':b.hunter?'Hunter at ':b.stolen?'Intercept at ':'Clash at ')+coords(b.sq);
       let head=rolling?'Rolling…':round?'Only tied squads roll again.':'Highest roll holds the square.';
       let body=rolling?'':scores.some(r=>r.meal)?'A hot meal adds 1 to your roll.':scores.some(r=>r.panel)?'Wall panels add 1 to the rival’s roll.':scores.some(r=>r.bonus)?'Each guard adds 1 to their squad’s roll.':'The losing side returns home.';
       if(landed){
@@ -40249,6 +40437,11 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
             if(b.winner==='bandit'){head='The hideout held';body='The attacking squads return home. Send militia to try again.'}
             else{head=b.winner===me.id?'You cleared the hideout':name(b.winner)+' cleared the hideout';body='Hunters are gone. Fewer traps and patrols remain. Salvage takes 16 turns. Mines need 10 turns to recover.'}
           }
+          if(b.hunter&&!b.hideout){
+            if(b.winner==='bandit'){head='The hunter caught you';body='Your squad retreats home.'}
+            else if(b.winner===me.id){head='You drove off the hunter';body='Your squad holds '+coords(b.sq)+'.'}
+          }
+          if(b.stolen)body+=b.winner===me.id?' You seized the parts. Head home.':' '+name(b.winner)+' took the parts.';
           if(b.dropped)body+=' Generator parts dropped at '+coords(b.sq)+'.';
         }
       }
@@ -40308,7 +40501,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
         return '<div class="rollRow '+(win?'wonRoll':'')+'"><span>'+rollName(r.id,me)+'</span><span>'+(r.bonus?Number(r.die)+(r.meal?' + 1 meal = ':r.panel?' + 1 panels = ':' + 1 guard = '):'')+'<b>'+Number(r.total)+'</b></span></div>';
       }).join('')).join('');
       let out=b.losers.filter(id=>id!=='bandit').map(id=>rollName(id,me)).join(', ');
-      return lines+'<div class="rollOutcome">'+(out?'Sent home: '+out+'.':'Bandits retreated.')+(b.dropped?' Parts dropped at '+coords(b.sq)+'.':'')+'</div>';
+      return lines+'<div class="rollOutcome">'+(out?'Sent home: '+out+'.':'Bandits retreated.')+(b.stolen?' Parts seized.':b.dropped?' Parts dropped at '+coords(b.sq)+'.':'')+'</div>';
     }).join('')+'</details>';
   }
   function patrolRisk(s,i,path){
@@ -40413,6 +40606,12 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
         pin('doubtPin',i,'?');note(i,'Suspicious ground · Scan or risk crossing',true);
       }
     }
+    if(m.beacon&&m.carrier&&m.carrier!==me.id&&!m.race.firstHome&&!airVisible(s,me,s.sides.find(t=>t.id===m.carrier))&&airSquare(m.beacon.sq)){
+      const i=m.beacon.sq;
+      if(!seen.has(i)||i!==m.yard&&i!==me.pos&&!m.bandits.includes(i)&&i!==h.pos){
+        pin('signalPin',i,bolt+'<b>Signal</b>');note(i,'Last parts signal · turn '+m.beacon.turn);
+      }
+    }
     if(h.pos!=null&&seen.has(h.pos)){
       patrols.set(h.pos,pin('banditPin hunterPin',h.pos,hood+'<b>'+(defendedHideout(s,h.pos)?'Raid':'Hunter')+'</b>'));
       note(h.pos,defendedHideout(s,h.pos)?'Hunter at the hideout · Send a squad to end hunts':'Hunter · Roll for this square',true);
@@ -40505,7 +40704,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
 
 
   function patrolHelp(){
-    modal('<section class="hx hx-help"><h3>Search the southern valley</h3><p>All factions move up to two squares each turn. Diagonals count as one. Unused steps expire. You can end on fog, but cannot cross it. A safe landing reveals nearby ground. A ? might be a trap. Drones check it safely. Roll 4 or higher to take the square and clear the trap. A lower roll stops you short and can alert hunters. Scouts add 1. Bandits and rival squads roll for the square.</p><p>Cross only on bridges. Line up directly above or below a deck. West and east are open. Drag onto the broken middle bridge with 10 carried scrap to open it for everyone. Hunters chase a noisy or loaded squad for three turns, one step at a time.</p><p>Wrecks give 10 scrap on arrival. Search a workshop for 20, or fight for a depot with 20 scrap and 10 credits. Rivals can beat you to all three. Unload at HOME. Tap an outpost building to use the scrap.</p><p>You have two single-use drones. Each reveals a 3 × 3 area anywhere on the map. Mags charges 500 credits to replace one.</p><p>Find the yard, load the parts and carry them home. If another team delivers first, collect the next set at the same yard.</p><footer><button data-m="close">Back</button></footer></section>');
+    modal('<section class="hx hx-help"><h3>Search the southern valley</h3><p>All factions move up to two squares each turn. Diagonals count as one. Unused steps expire. You can end on fog, but cannot cross it. A safe landing reveals nearby ground. A ? might be a trap. Drones check it safely. Roll 4 or higher to take the square and clear the trap. A lower roll stops you short and can alert hunters. Scouts add 1. Bandits and rival squads roll for the square.</p><p>Cross only on bridges. Line up directly above or below a deck. West and east are open. Drag onto the broken middle bridge with 10 carried scrap to open it for everyone. Loading alerts a hunter. It moves up to two squares for three turns. Spend one drone to hold it for a move. Meeting on a step or swapping squares triggers a clash.</p><p>Wrecks give 10 scrap on arrival. Search a workshop for 20, or fight for a depot with 20 scrap and 10 credits. Rivals can beat you to all three. Unload at HOME. Tap an outpost building to use the scrap.</p><p>You have two single-use drones. Each reveals a 3 × 3 area anywhere on the map. Mags charges 500 credits to replace one.</p><p>First claim reveals the yard to every faction. The carrier broadcasts every other turn. Intercept the carrier and win to take the parts. If bandits win, the parts drop on the road. If another team delivers first, collect the next set at the same yard.</p><footer><button data-m="close">Back</button></footer></section>');
   }
   let patrolHint=false;
   function resetSelection(){tapMode=false;aim=null;patrolHint=false}
@@ -40574,6 +40773,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
         h=m.carrier===me.id?'Head home':!me.air.seen.includes(m.yard)?'Explore on foot':'Move your militia';
         note='Drag to a highlighted square. Move one or two steps, including diagonals.'+(guide!=null?' Gold shows a suggested move.':'');
         if(m.carrier===me.id)note='Head home. You still get two steps per turn with the parts.';
+        if(s.flew&&me.air.last?.mode==='decoy')note='Hunter distracted. Move now.';
         if(s.flew&&me.air.last?.mode==='scout')note=me.air.last.checked?me.air.last.trapped?'Scan complete. Traps are marked in red. You still have two steps.':'The ground is clear. You still have two steps.':'Scanned '+me.air.last.fresh+' new squares. You still have two steps.';
         controls=fogControls(s,me);
         badge=army(me.id).name+(s.camp.boost?' · Meal +1':'');
@@ -40613,12 +40813,29 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     const alert=terrainHint(s);
     const urgent=!!chaseInfo(s);
     if(ready&&!flight&&alert&&!urgent&&!needsSearch(local)&&m.loading!==me.id&&radioGoal(s)==null)extra=alert;
+    if(!m.winner&&!m.race.firstHome&&!flight){
+      if(ready&&m.carrier&&m.carrier!==me.id)h='Intercept the carrier';
+      if(ready&&m.drop!==m.yard&&!m.carrier)h='Recover the parts';
+      if(ready&&m.carrier===me.id)note='Choose a route home. Rivals can steal the parts if your paths meet.';
+      if(ready&&(m.carrier||m.loading||m.drop!==m.yard)&&!needsSearch(local)&&!alert)extra='';
+      if(ready&&m.loading===me.id){
+        h='Load the parts';
+        note='Leaving cancels the pickup. Lose a clash and your squad retreats home.';
+        extra='';
+        if(urgent&&s.hunt.target===me.id&&me.air.stock&&!s.flew)controls='';
+      }else if(ready&&m.carrier!==me.id&&m.carrier)note='Meet the carrier on the same step or swap squares to force a roll.';
+      if(ready&&!m.carrier&&!m.loading&&m.drop!==m.yard)note='Reach '+coords(m.drop)+' before the rivals do.';
+      if(ready&&(m.carrier||m.loading||m.drop!==m.yard)&&!needsSearch(local)&&urgent)extra='';
+    }
+    if(ready&&!flight&&s.hunt?.pos!=null&&s.hunt.target===me.id&&me.air.stock&&!s.flew){
+      actions+=mbtn('decoy','Distract hunter · 1 drone');
+    }
     const name=m.powered?(radioAllowed(s)&&s.radio.phase!=='done'?callTitle(s):'Valley patrol'):raceHeadline(s);
     const face=flight?airFace():unitPhoto(me.id);
     const buttons=actions?'<div class="patrolBtns">'+actions+'</div>':'';
-    out='<section class="moveInfo missionBrief" style="--team:'+army(me.id).color+'"><header><img src="'+face+'" alt=""><div><strong>'+name+'</strong>'+(badge?'<span>'+badge+'</span>':'')+'</div></header>'+(!m.powered?raceTrack(s):'')+
+    out='<section class="moveInfo missionBrief" style="--team:'+army(me.id).color+'"><header><img src="'+face+'" alt=""><div><strong>'+name+'</strong>'+(badge?'<span>'+badge+'</span>':'')+'</div></header>'+(!m.powered?raceTrack(s)+racePulse(s):'')+
        '<h2>'+(h===name?'Turn report':h)+'</h2><p id="dropNote" aria-live="polite">'+note+'</p>'+
-       (urgent?'<div class="chaseMessage">'+alert+'</div>':'')+buttons+rollSummary(s,ready)+cargoReadout(s)+controls+(extra?'<div class="missionTip">'+extra+'</div>':'')+info+events+'</section>';
+       (urgent?'<div class="chaseMessage">'+alert+'</div>':'')+buttons+rollSummary(s,ready)+((m.loading||m.carrier)&&!s.camp.cargo?'':cargoReadout(s))+controls+(extra?'<div class="missionTip">'+extra+'</div>':'')+info+events+'</section>';
     sideEl.innerHTML=out;lastTick=tickState();
   }
   function powerRoom(room,s){
@@ -40631,6 +40848,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
   function hazardAt(s,i){return knownHazard(s,s.sides[0],i)}
   function airLegal(s,t,o){
     if(!airSquare(o?.sq))return 'Choose a square on the map.';
+    if(o.mode==='decoy')return s.hunt?.target===t.id&&s.hunt.pos===o.sq?'':'No hunter in pursuit.';
     if(o.mode==='guard'){
       if(!t.air.contact)return 'Spot a rival drone first.';
       return o.sq===t.id||o.sq===t.pos||s.claims[o.sq]?.id===t.id?'':'Guard your base, crew or a held site.';
@@ -40677,6 +40895,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       if(!o)return;
       a.stock--;
       const {mode,sq}=o,before=a.seen.length,checked=airArea(sq).filter(i=>unsure(s,t,i));
+      if(mode==='decoy')s.hunt.bait=s.hunt.pos;
       if(mode==='scout'){
         inspectGround(s,t,airArea(sq));
         a.seen=[...new Set([...a.seen,...airArea(sq)])];
@@ -41448,6 +41667,13 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     if(a==='front'){openFront();return;}
     if(a==='crewMap'){const p=engineers(S.season)[0];if(p)openMiner(p);else openFront();return;}
     if(a==='guardBase'&&front&&needFlight(S.season)&&airMode==='guard'){sendFlight(S.season.sides[0].id);return;}
+    if(front&&a==='decoy'){
+      const s=S.season,h=s.hunt,t=s.sides[0];
+      if(!s.flew&&roundReady(s)&&h.pos!=null&&h.target===t.id&&t.air.stock&&commitFlights(s,{mode:'decoy',sq:h.pos})){
+        resetSelection();save();renderFront();sfx('tech');
+      }
+      return;
+    }
     if(a==='scanOrder'||a==='guardOrder'){if(front&&needFlight(S.season)&&S.season.sides[0].air.contact){airMode=a==='guardOrder'?'guard':'scout';renderFront()}return;}
     if(a==='salvage'||a==='loadParts'){
       const s=S.season,me=s?.sides[0];
