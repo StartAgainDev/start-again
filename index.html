@@ -36451,6 +36451,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
 #saOp2.inField #o2Board .crewPiece.digging{background:conic-gradient(var(--team) var(--pct),#142529 var(--pct));outline:1px solid var(--team)}
 #saOp2.inField #o2Board .crewPiece i{position:absolute;inset:9%;background:var(--face) 50% 16%/135%;border-radius:20%;pointer-events:none}
 #saOp2.inField #o2Board .crewPiece b{position:absolute;top:82%;left:50%;transform:translateX(-50%);padding:1px 3px;border-radius:2px;white-space:nowrap;letter-spacing:0;text-transform:none;font:800 clamp(8px,1.59cqw,12px)/1.12 system-ui;background:var(--team);color:#0c171c;box-shadow:0 1px 3px #0009;pointer-events:none}
+#saOp2.front #o2Board .mineWorker .escortShield{position:absolute;top:-10%;right:-12%;width:45%;min-width:11px;height:auto;pointer-events:none;filter:drop-shadow(0 1px 1px #0009)}
 #saOp2.front #o2Board .mineWorker{pointer-events:auto;cursor:grab;touch-action:none}
 #saOp2.front #o2Board.minerFocus #yourUnit,#saOp2.front #o2Board.placing .mineWorker{pointer-events:none}
 #saOp2.front #o2Board .fieldUnit.hasMiner,#saOp2.front #o2Board #yourUnit.hasMiner{width:5.4%;border-width:2px;box-shadow:0 0 0 1px #081115}
@@ -36473,7 +36474,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
 #saOp2 .valleyTabs{gap:5px;margin:0 0 18px;border:0;padding:0}
 #saOp2 .valleyTabs button{display:flex;align-items:center;justify-content:center;gap:6px;flex:0 1 auto;background:#17252e;border:1px solid #45565e;border-radius:24px;min-height:40px;padding:5px 12px 5px 6px}
 #saOp2 .valleyTabs button[aria-pressed=true]{color:#ffe0a7;background:#352f24;border-color:#dcb16a}
-#saOp2 .valleyTabs i,#saOp2 .pairLine i{display:block;width:28px;height:28px;border-radius:50%;background:center 15%/cover}
+#saOp2 .valleyTabs i{display:block;width:28px;height:28px;border-radius:50%;background:center 15%/cover}
 #saOp2 .valleyTabs button[data-miner=hireSquad]{margin-left:auto;padding:6px 9px;background:none;color:#f4cb85;border-color:transparent}
 #saOp2 .minerSheet{color:#e6e9df}
 #saOp2 .workerIntro{gap:14px}
@@ -36500,6 +36501,12 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
 #saOp2 .soloCrew .workerIntro i{width:55px;height:62px;border-radius:7px}
 #saOp2 .soloCrew .workerIntro h2{font:700 24px Georgia,serif}
 
+#saOp2.front #o2Board svg.truckTrail{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3;background:none;transform:none;border:0}
+#saOp2 .truckMenu{margin:12px 0;background:#24353a;border-radius:7px;padding:0 13px;color:#eac687}
+#saOp2 .truckMenu summary{cursor:pointer;font:650 15px system-ui;padding:14px 0}
+#saOp2 .truckMenu p{margin:0 0 8px;font:14px/1.4 system-ui;color:#c3d4d1}
+#saOp2 .truckMenu .crewControls{padding-bottom:12px}
+#saOp2 #o2Board .lockedMine{filter:grayscale(1);opacity:.58}
 </style>
 <script>
 (function(){
@@ -36960,8 +36967,65 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
   function localEngineer(p){
     return !!(S?.season?.mission?.powered&&p?.role==='engineer');
   }
+  // Valley seams live in the season, never on the printed Sprint board.
+  function surveySeams(s){
+    if(!s?.mission?.powered||Array.isArray(s.seams))return;
+    const m=s.mission;
+    s.seams=[];
+    const open=BOARD.map(b=>b.idx).filter(i=>i>6&&![0,1,5].includes(BOARD[i].row)&&
+      !squareInfo(i).jobs.includes('dig')&&!m.suspects.includes(i)&&!m.traps.includes(i)&&
+      !s.sites.includes(i)&&i!==s.hunt?.base&&i!==m.yard&&i!==m.drop&&
+      !s.camp.plots.some(x=>x.sq===i)&&i!==s.radio?.family&&i!==s.radio?.panels);
+    // Distribute seams across both banks. No reroll when a save is opened.
+    for(const row of [3,8])for(const col of [0,3,5,7,10]){
+      const pool=open.filter(i=>(BOARD[i].row<5)===(row<5)&&!s.seams.includes(i));
+      const cost=i=>Math.abs(BOARD[i].row-row)+Math.abs(BOARD[i].col-col)+
+        (s.seams.some(j=>distance(i,j)<2)?6:0)+([2,7].includes(BOARD[i].row)?2:0);
+      pool.sort((a,b)=>cost(a)-cost(b));
+      if(pool.length)s.seams.push(pool[0]);
+    }
+  }
+  function seamWait(s,i){return Math.max(0,(s.spentSeams?.[i]||0)-s.round)}
+  function drainSeam(s,i){
+    if(!s.hunt?.cleared)return;
+    (s.spentSeams??={})[i]=s.round+10;
+  }
+  function shallow(s,i){return !!s?.seams?.includes(i)}
+  function mineRating(s,i){return shallow(s,i)?{time:1,pay:BOARD[i].row>5?1.5:1}:scale(i)}
+  function canDigHere(s,w,i){return workerMine(s,i)&&(shallow(s,i)||powerOf(w)>=ringOf(i))}
+  // Outbound transport only. A boarded escort uses this very same route,
+  // never a second path from the militia planner or a teleport to the mine.
+  function truckRoutes(s,t,w){
+    const routes=new Map();
+    if(!s.mission.powered||!w||w.pos!==t.id||w.ore||w.job||w.hurtUntil>now())return routes;
+    const known=new Set(t.air.seen),visited=new Set([w.pos]),queue=[[w.pos,[]]];
+    const blocked=new Set();
+    for(const side of s.sides){
+      if(side===t)continue;
+      for(const v of side===s.sides[0]?escortUnits(s):[side])if(airVisible(s,t,side,v.pos))blocked.add(v.pos);
+      for(const miner of side===s.sides[0]?engineers(s):[side.worker])if(miner&&airVisible(s,t,side,miner.pos))blocked.add(miner.pos);
+    }
+    for(const [from,path] of queue){
+      if(path.length===4)continue;
+      for(const i of airArea(from)){
+        if(visited.has(i)||!known.has(i)||!alongDeck(from,i)||!bridgePass(s,i)||i<=6||
+           blocked.has(i)||unsure(s,t,i)||knownHazard(s,t,i)||i===s.hunt?.base||i===s.mission.yard)continue;
+        visited.add(i);
+        const next=[...path,i];queue.push([i,next]);
+        if(next.length>2&&workerMine(s,i)&&(t!==s.sides[0]||canDigHere(s,w,i)))routes.set(i,next);
+      }
+    }
+    return routes;
+  }
+  function truckMenu(s,p){
+    const choices=[...truckRoutes(s,s.sides[0],p)].sort((a,b)=>Number(shallow(s,b[0]))-Number(shallow(s,a[0]))||a[1].length-b[1].length);
+    if(!choices.length)return '';
+    return '<details class="truckMenu"><summary>Mine truck · '+choices.length+' routes</summary>'+
+      '<p>One turn out, on foot back. Your escort rides with you.</p><div class="crewControls">'+choices.map(([i,path])=>
+        '<button class="crewAct" data-miner="truck" data-person="'+p.id+'" data-stop="'+i+'">'+coords(i)+' · '+path.length+' steps</button>').join('')+'</div></details>';
+  }
   function workerMine(s,i){
-    if(!s||!airSquare(i)||!bridgePass(s,i)||!squareInfo(i).jobs.includes('dig'))return false;
+    if(!s||!airSquare(i)||!bridgePass(s,i)||seamWait(s,i)||(!shallow(s,i)&&!squareInfo(i).jobs.includes('dig')))return false;
     // Do not distinguish real traps from false alarms on the map.
     return !s.mission?.suspects?.includes(i)||!!S?.people?.some(p=>p.role==='engineer'&&p.job?.id==='dig'&&p.job.sq===i);
   }
@@ -36970,6 +37034,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     if(!S.people.includes(p))return 'Engineer unavailable.';
     if(p.ore>0)return 'Return the ore to HOME before starting work.';
     if(!airSquare(i)||i!==p.pos)return 'Move the engineer in the valley first.';
+    if(job==='dig'&&S.season.hunt?.cleared&&S.people.some(v=>v!==p&&v.job?.id==='dig'&&v.job.sq===i))return 'Mine occupied.';
     if(job==='dig')return workerMine(S.season,i)?'':'Stand on a mine to dig.';
     if(job==='treat')return '';
     if(i!==S.season.sides[0].id)return 'Return to HOME before starting other work.';
@@ -36995,7 +37060,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     const i=j?.sq??p.pos,d=j?workTool(j):drillFor();
     if(!d||!airSquare(i))return 0;
     const k=d.kind==='pick'?'pick':'drill';
-    const mult=RANKS[rankOf(p)].mult*scale(i).pay*([55,113].includes(i)?1.5:1);
+    const mult=RANKS[rankOf(p)].mult*mineRating(S.season,i).pay*(!shallow(S.season,i)&&[55,113].includes(i)?1.5:1);
     return Math.floor((k==='pick'?2:3)*mult*(1+gearStat(k,0)))+(has(p,'digger')?1:0)+(k==='drill'&&gearGold(k)?1:0);
   }
   function workerYield(p){
@@ -37026,7 +37091,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     if(J.injuredOnly && !(p.hurtUntil>now())) return "Not injured";
     if(J.roles.indexOf(p.role)<0) return "Needs "+J.roles.map(function(r){return ROLES[r].name;}).join(" or ");
     if(J.minRank && rankOf(p)<J.minRank) return "Needs "+RANKS[J.minRank].name+" rank";
-    if(curSq!=null && powerOf(p)<ringOf(curSq)) return "Needs Power "+ringOf(curSq)+" (has "+powerOf(p)+")";
+    if(curSq!=null && !(job==='dig'&&localEngineer(p)&&shallow(S.season,curSq)) && powerOf(p)<ringOf(curSq)) return "Needs Power "+ringOf(curSq)+" (has "+powerOf(p)+")";
     if(J.needDrill && !drillFor()) return "No free tool (buy a pickaxe at Mags’ shop)";
     if(job==="repair" && !mostWorn()) return "Nothing needs repair"; if(job==="repair" && !(curSq===84) && S.credits<COST.repair+wageOf(p)) return "Needs 10 credits";
     if(job==="haul" && S.ingots<1) return "No ingots to sell";
@@ -37038,7 +37103,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
   function startJob(p, job, square, pilot){
     if(isYara(pilot)||localEngineer(pilot))return;
     var why=canStart(p,job,square); if(why){ toast(why); return; }
-    var J=JOBS[job], hours=J.hours*(job==="command"?1:scale(square).time)*(has(p,"scout")?.85:1)*(has(p,"slow")?1.2:1), wage=jobWage(p,job);   // selling is always free, so nobody gets stuck holding ingots
+    var J=JOBS[job], hours=J.hours*(job==="command"?1:job==='dig'&&localEngineer(p)?mineRating(S.season,square).time:scale(square).time)*(has(p,"scout")?.85:1)*(has(p,"slow")?1.2:1), wage=jobWage(p,job);   // selling is always free, so nobody gets stuck holding ingots
     var d=null;
     if(J.needDrill){ d=drillFor(); if(d.wear>=70) hours*=1.4; }
     if(job==="treat") hours=Math.max(.25,(p.hurtUntil-now())/HOUR*SPEED/2);   // the Hospital heals twice as fast as waiting
@@ -37076,8 +37141,8 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     if(j.sq===67) p.st.port=(p.st.port||0)+1; if(j.sq===55) p.st.dv=(p.st.dv||0)+1;
     ageBy(p, worked);
     if(j.sq!=null) S.deepest=Math.max(S.deepest||1, ringOf(j.sq));
-    var rk=rankOf(p), sc=scale(j.sq), bonus=RANKS[rk].mult*sc.pay, msg="";
-    if(j.sq===55||j.sq===113) bonus*=1.5;   // Death Valley and the Core are rich digs
+    var rk=rankOf(p), sc=packed?mineRating(S.season,j.sq):scale(j.sq), bonus=RANKS[rk].mult*sc.pay, msg="";
+    if((j.sq===55||j.sq===113)&&!(packed&&shallow(S.season,j.sq))) bonus*=1.5;   // Death Valley and the Core are rich digs
     if(j.id==="escort"){ msg=p.name+" is back from escort duty."; }
     else if(j.id==="dig"){
       var d=S.drills.filter(function(x){return x.id===j.drill;})[0]; var pick=d&&d.kind==="pick";
@@ -37086,7 +37151,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       if(j.extraOre===1)got++;
       if(packed){
         got=early?partial:Math.max(got,(j.baseOre||0)+(j.extraOre===1?1:0));
-        p.ore=(p.ore||0)+got;
+        p.ore=(p.ore||0)+got;if(got)drainSeam(S.season,j.sq);
       }else S.ingots+=got;
       S.dug=(S.dug||0)+got; gearUse(gk);
       if(d){ var wr=(pick?15:9)*(has(p,"steady")?.7:1)*(has(p,"clumsy")?2:1)*(1-gearStat(gk,1)); d.wear=Math.min(100, Math.round(d.wear + (early?Math.max(1,wr*fraction):wr))); if(d.wear>=100){ log("A "+toolName(d)+" broke at square "+(j.sq+1)+". Repair it at a Progress Square or buy a new one from Mags."); magsEvent("broke"); } }
@@ -37927,7 +37992,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     const c=s.camp,m=s.mission,open=[];
     for(let i=0;i<BOARD.length;i++){
       const {row,col}=BOARD[i];
-      if(row<3||row>9||col<1||col>9||row===5||(kind==='van'&&row>4)||i===old||i===m.yard||i===m.drop||s.sites.includes(i)||
+      if(row<3||row>9||col<1||col>9||row===5||(kind==='van'&&row>4)||i===old||shallow(s,i)||i===m.yard||i===m.drop||s.sites.includes(i)||
         missionHazard(s,i)||s.sides.some(t=>t.pos===i)||c.plots.some(p=>p.sq===i)||
         i===s.hunt?.base||s.mission.suspects?.includes(i)||i===s.radio?.family||i===s.radio?.panels)continue;
       const apart=c.plots.filter(p=>p.kind).every(p=>distance(i,p.sq)>=3);
@@ -38002,7 +38067,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       if(!taken)continue;
       bag.cargo+=taken;
       if(p.kind){
-        c.replacements.push({kind:p.kind,old:i,turn:s.round+8});
+        c.replacements.push({kind:p.kind,old:i,turn:s.round+(s.hunt?.cleared?16:8)});
         if(p.kind==='depot')move.depotBonus=10;
       }
       p.stash+=info.value-taken;delete p.kind;p.ready=null;
@@ -38533,7 +38598,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
   }
   function knownHazard(s,t,i){
     if(unsure(s,t,i))return '';
-    if(s.hunt?.pos===i)return 'Bandits';
+    if(s.hunt?.pos===i||defendedHideout(s,i))return 'Bandits';
     return missionHazard(s,i);
   }
   function chaseInfo(s){
@@ -38556,7 +38621,10 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
         'Use the west or east bridge. To repair the middle one, line up with it carrying 10 scrap.';
     }
     if(Math.abs(BOARD[t.pos].row-5)<=1&&seen.some(i=>BOARD[i].row===5)&&!seen.includes(h.base))return 'Cross straight over a bridge. The west and east bridges are always open.';
-    if(seen.includes(h.base)&&distance(t.pos,h.base)<=3)return 'Hideout nearby. Hauling scrap or parts, or hitting a trap, can draw hunters.';
+    if(!h.cleared&&seen.includes(h.base)){
+      if(s.mission.powered)return 'Send militia to the hideout at '+coords(h.base)+'. Win to end hunts, halve traps and remove a patrol. Salvage will take twice as long to return.';
+      if(distance(t.pos,h.base)<=3)return 'Hideout nearby. Hauling scrap or parts, or hitting a trap, can draw hunters.';
+    }
     if(seen.some(i=>unsure(s,t,i)&&distance(t.pos,i)<=2))return t.air.stock?'A ? marks suspicious ground. Scan it or risk crossing.':'A ? could be a trap. Risk it or go around.';
     return '';
   }
@@ -38666,7 +38734,8 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       if(!path.length||paired.pos!==p.pos)return;
       if(paired===me)main=plan.to;else paths[paired.uid]=path;
     }
-    return {main,paths,meet};
+    const ride=paired===me?truckRoutes(s,me,p).get(plan.to):null;
+    return {main,paths,meet,ride};
   }
   function orderSquad(s,u,i){
     if(!u||!airSquare(i))return;
@@ -38706,23 +38775,33 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     for(const tile of boardEl.querySelectorAll('.o2-sq'))tile.classList.toggle('reach',!!unitPath(s,u,+tile.dataset.sq).length);
     fieldMessage(squadTitle(u)+' · Tap a square or a miner to escort.');
   }
+  // A stack has one visible militia slot. A focused pair occupies that
+  // slot through its worker; selecting a free squad brings it to the front.
+  function looseSquad(s,i){
+    const units=escortUnits(s).filter(u=>u.pos===i),focus=crewFocus(s),current=activeUnit(s);
+    if(focus?.pos===i&&escortFor(s,focus))return null;
+    if(current.pos===i&&!buddy(current))return current;
+    if(units.some(buddy)&&focus?.pos!==i)return null;
+    return units.find(u=>!buddy(u));
+  }
   function showSquads(s){
     boardEl.querySelectorAll('.extraMilitia').forEach(n=>n.remove());
     if(!s.mission.powered||needFlight(s))return;
-    const me=s.sides[0],current=activeUnit(s);
+    const me=s.sides[0];
+    boardEl.querySelector('#yourUnit').style.visibility=looseSquad(s,me.pos)===me?'':'hidden';
     const moving=lastExtraFrame?.s===s&&lastExtraFrame.round+1===s.round&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
     lastExtraFrame={s,round:s.round};
     const xy=(i,x=.5,y=.5)=>({left:(BOARD[i].col+x)*100/11+'%',top:(BOARD[i].row+y)*100/11+'%'});
     for(const u of s.militia||[]){
-      const group=escortUnits(s).filter(a=>a.pos===u.pos);
+      if(looseSquad(s,u.pos)!==u)continue;
       const shared=engineers(s).some(p=>workerIsExposed(p)&&p.pos===u.pos);
-      if(group.length>1&&(group.includes(me)&&current===me||current.pos===u.pos&&current!==u||current.pos!==u.pos&&group[0]!==u))continue;
+
       const n=el('button','fieldUnit extraMilitia'+(shared?' hasMiner':''),'<b>'+u.uid.slice(1)+'</b>');
       n.type='button';n.dataset.unit=u.uid;n.title=squadTitle(u)+(buddy(u)?' · '+first(buddy(u)):'');
       n.setAttribute('aria-label',n.title);n.style.backgroundImage='url('+unitPhoto(me.id)+')';
       n.style.setProperty('--team',army(me.id).color);
       Object.assign(n.style,xy(u.pos,shared?.29:.5,shared?.33:.5));boardEl.append(n);
-      if(group.includes(me))boardEl.querySelector('#yourUnit').style.visibility='hidden';
+
       const move=s.mission.extraMoves?.find(v=>v.uid===u.uid);
       if(moving&&move?.path.length>1&&move.retreat==null){
         const frames=move.path.map(i=>xy(i));frames[frames.length-1]={left:n.style.left,top:n.style.top};
@@ -38753,7 +38832,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
   }
   function workerInit(s){
     if(!s?.mission?.powered)return;
-    squadInit(s);s.oreDrops??={};
+    surveySeams(s);squadInit(s);s.oreDrops??={};
     const clean=n=>Number.isSafeInteger(n)&&n>=0?n:0;
     for(const p of S.people)if(p.role==='engineer')p.ore=clean(p.ore);
     for(const t of s.sides.slice(1)){
@@ -38773,9 +38852,10 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
   }
   function workerPath(s,t,w,i){
     if(!s?.mission?.powered||!w||w.job||w.hurtUntil>now()||!airSquare(w.pos)||
-       !airSquare(i)||!bridgePass(s,i)||i===w.pos||distance(w.pos,i)>2)return [];
+       !airSquare(i)||!bridgePass(s,i)||i===w.pos||distance(w.pos,i)>4)return [];
     const path=workerRoutes(s,t,w).path(i);
-    return path.length<=2?path:[];
+    if(path.length&&path.length<=2)return path;
+    return truckRoutes(s,t,w).get(i)||[];
   }
   function workerChoice(s,t,w,roster,time){
     const known=new Set(t.air.seen),home=t.id;
@@ -38798,7 +38878,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       const n=routes.steps.get(i);
       if(n==null||!bridgePass(s,i)||occupied.has(i)||threats.includes(i))continue;
       const pile=s.oreDrops[i]||0;
-      if(!loaded&&!pile&&!workerMine(s,i))continue;
+      if(defendedHideout(s,i)||!loaded&&!pile&&!workerMine(s,i))continue;
       const path=routes.path(i);
       // Re-plan at every step. A visible rival does not run through a patrol
       // just to shave a turn off the trip to a different mine.
@@ -38807,7 +38887,8 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
         (!loaded&&pile?8+Math.min(5,pile):0)+(w.avoid===i&&w.until>s.round?10:0);
       if(!best||score<best.score)best={path,score};
     }
-    let path=best?.path.slice(0,2)||[];
+    const truck=best&&!loaded?truckRoutes(s,t,w).get(best.path.at(-1)):null;
+    let path=truck||best?.path.slice(0,2)||[];
     // A moving patrol can temporarily sever the return route. Get closer
     // along a safe seen stretch instead of waiting on a far-away mine.
     if(loaded&&!best){
@@ -38857,7 +38938,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       r.name=t===me?(w.name||'Engineer'):army(t.id).name+' worker';
       const move=r.move={id:t.id,person:w.id,path:[from]};
       m.workerMoves.push(move);
-      if(r.take){w.ore+=r.take;w.job=null;report(r,'collected '+r.take+' ore.')}
+      if(r.take){drainSeam(s,from);w.ore+=r.take;w.job=null;report(r,'collected '+r.take+' ore.')}
       let path=paired?follow.path.slice(1):r.path;
       if(trap!=null){
         const die=missionDie(),pass=die>=4;
@@ -38868,7 +38949,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
         if(t===me||airVisible(s,me,t,from)&&airVisible(s,me,t,trap)){
           inspectGround(s,me,[trap]);
           m.trapRolls.push({id:t.id,workerName:r.name,sq:trap,die,bonus:0,pass});
-          m.workerEvents.push(r.name+' rolled '+die+' at '+coords(trap)+(pass?' and cleared the trap.':' and stopped short. The noise can draw hunters.'));
+          m.workerEvents.push(r.name+' rolled '+die+' at '+coords(trap)+(pass?' and cleared the trap.':s.hunt?.cleared?' and stopped short.':' and stopped short. The noise can draw hunters.'));
         }
         path=path.slice(0,path.indexOf(trap)+(pass?1:0));
       }
@@ -38887,7 +38968,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       // A militia already fought here. Its surviving side alone provides
       // cover. Do not run missionBattle again or change squad rewards.
       const winner=m.battles.find(b=>b.sq===sq)?.winner;
-      const guard=winner??(m.bandits.includes(sq)||s.hunt?.pos===sq?'bandit':
+      const guard=winner??(defendedHideout(s,sq)||m.bandits.includes(sq)||s.hunt?.pos===sq?'bandit':
         escortUnits(s).some(u=>u.pos===sq)?me.id:s.sides.find(t=>t.pos===sq)?.id);
       let holder=guard??group.find(r=>r.from===sq)?.t.id;
       if(holder==null){
@@ -38925,7 +39006,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
           move.delivered=w.ore;w.ore=0;
         }
         if(t!==me&&!w.ore&&!w.job&&workerMine(s,sq)){
-          const start=now(),tier=scale(sq);
+          const start=now(),tier=mineRating(s,sq);
           w.job={id:'dig',sq,start,end:start+H(2)*tier.time,yield:Math.max(2,Math.round(2*tier.pay))};
           report(r,'started digging at '+coords(sq)+'.');
         }
@@ -38953,7 +39034,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
   }
   function minerHunt(s){
     const h=s.hunt,m=s.mission;
-    if(!m.powered||h.pos!=null||h.ended===s.round||!huntLand(s,h.base))return;
+    if(!m.powered||h.cleared||h.pos!=null||h.ended===s.round||!huntLand(s,h.base))return;
     const field=fieldPeople(s);
     if(field.some(q=>q.w.pos===h.base)||escortUnits(s).some(u=>u.pos===h.base)||s.sides.some(t=>t.pos===h.base))return;
     const exposed=field.filter(({t,w})=>w.pos!==t.id&&distance(w.pos,h.base)<=3&&
@@ -38996,14 +39077,15 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
   function chosenWorker(s,p,to){
     if(!p||p.job||p.hurtUntil>now()||!airSquare(to)||p.pos===to)return false;
     const path=workerPath(s,s.sides[0],p,to);
-    if(!path.length||path.length>2||path.at(-1)!==to)return false;
+    if(!path.length||path.length>4||path.at(-1)!==to)return false;
     s.minerOrder={id:p.id,from:p.pos,to,round:s.round};crewChoice=p.id;save();renderFront();sideEl.scrollTop=0;return true;
   }
   function minerHelp(s,p){
     const me=s.sides[0],ore=p.ore||0;
     if(p.hurtUntil>now())return 'Recover at the outpost before heading out.';
     if(ore)return 'Carry '+oreText(ore)+' to HOME at '+coords(me.id)+'. A retreat drops the pack.';
-    const visible=me.air.seen.filter(i=>workerMine(s,i)).sort((a,b)=>distance(p.pos,a)-distance(p.pos,b)||Math.abs(BOARD[p.pos].col-BOARD[a].col)-Math.abs(BOARD[p.pos].col-BOARD[b].col));
+    if(seamWait(s,p.pos))return 'Mined out. Try another seam or return in '+seamWait(s,p.pos)+' turns.';
+    const visible=me.air.seen.filter(i=>canDigHere(s,p,i)&&!knownHazard(s,me,i)).sort((a,b)=>distance(p.pos,a)-distance(p.pos,b)||Math.abs(BOARD[p.pos].col-BOARD[a].col)-Math.abs(BOARD[p.pos].col-BOARD[b].col));
     if(!visible.length)return 'Explore the valley to find a mine.';
     return 'Drag '+first(p)+' to a mine such as '+coords(visible[0])+'. '+(escortFor(s,p)?squadTitle(escortFor(s,p))+' follows automatically.':'Drag militia onto '+first(p)+' for an escort.');
   }
@@ -39017,7 +39099,8 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     });
     const intel=rivalRows.length?'<div class="crewIntel"><h4>Miners in sight</h4>'+rivalRows.join('')+'</div>':'';
     const logRows=(s.mission.events||[]).map(msg=>'<div class="oreReport">'+String(msg).replaceAll('&','&amp;').replaceAll('<','&lt;')+'</div>').join('');
-    const report='<details class="fieldReport"><summary>Valley report</summary>'+intel+
+    const victory=s.hunt?.clearedRound===s.round&&s.hunt.report;
+    const report=(victory?'<div class="missionTip" role="status">'+victory+'</div>':'')+'<details class="fieldReport"><summary>Valley report</summary>'+intel+
       (logRows?'<h4>Last turn</h4>'+logRows:'')+rollSummary(s,true)+'</details>';
     if(!p){
       const cue=order?crewButton('focus','Review '+first(order.p)+' → '+coords(order.to),order.p.id):'';
@@ -39041,9 +39124,10 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       }
     }else if(order?.p===p){
       const goal=order.to,known=me.air.seen.includes(goal);
+      const ride=truckRoutes(s,me,p).has(goal);
       const place=!known?'Fog':goal===me.id?'Home':workerMine(s,goal)?'Mine':unsure(s,me,goal)?'Uncertain ground':knownHazard(s,me,goal)||'Valley';
-      info='<div class="routePlan"><small>Planned move</small><strong>'+pos+' → '+coords(goal)+' · '+place+'</strong></div>';
-      controls=readyNow?crewButton('send','Move to '+coords(goal),p.id,true):
+      info='<div class="routePlan"><small>'+(ride?'Mine truck · one turn':'Planned move')+'</small><strong>'+pos+' → '+coords(goal)+' · '+place+'</strong></div>';
+      controls=readyNow?crewButton('send',(ride?'Ride to ':'Move to ')+coords(goal),p.id,true):
         '<button class="crewAct waiting" disabled>Ready in <b data-time>'+roundTime(s)+'</b></button>';
       controls+=crewButton('undo','Cancel');
       if(known&&(knownHazard(s,me,goal)==='Bandits'||s.sides.slice(1).some(t=>t.pos===goal&&airVisible(s,me,t))))
@@ -39052,13 +39136,13 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     }else if(!p.ore&&workerMine(s,p.pos)){
       const why=workerMineReason(p);
       controls=why?crewButton('shop','Mags’ shop'):crewButton('dig','Start mining',p.id,true);
-      line=why||'Mine in real time for '+oreText(workerTotal(p))+(jobWage(p,'dig')?' · '+jobWage(p,'dig')+' credits in wages':'')+'. Leave early with finished ingots or stay for the full load.';
+      line=why||'Mine in real time for '+oreText(workerTotal(p))+(jobWage(p,'dig')?' · '+jobWage(p,'dig')+' credits in wages':'')+(s.hunt?.cleared?'. One load, then this mine closes for 10 turns.':'. Leave early with finished ingots or stay for the full load.');
     }else{
       line=minerHelp(s,p);
       if(!p.ore&&!drillFor())controls+=crewButton('shop','Buy a pickaxe');
     }
     if(!p.job&&p.pos===me.id&&!p.ore&&!order)controls+=crewButton('homeJobs','Home jobs',p.id);
-    if(linked)pair='<div class="pairLine"><i style="background-image:url('+unitPhoto(me.id)+')"></i><span>'+squadTitle(linked)+' escort</span>'+crewButton('detach','Detach',p.id)+'</div>';
+    if(linked)pair='<div class="pairLine"><span>'+squadTitle(linked)+' escort</span>'+crewButton('detach','Detach',p.id)+'</div>';
     else if(available&&workerIsExposed(p))pair='<div class="pairLine"><span>'+squadTitle(available)+' available</span>'+crewButton('attach','Attach escort',p.id)+'</div>';
     if(!linked&&!buddy(me)&&!available&&p.pos!==me.pos&&p.pos!==me.id&&readyNow&&!groundLegal(s,me,p.pos)&&!order){
       controls+=crewButton('cover','Send militia to cover',p.id);
@@ -39069,6 +39153,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     const status=[order?.p===p?'':pos,pack,linked?'':workerThreat(s,p)].filter(Boolean).join(' · ');
     const single=!!linked&&crew.length===1&&escortUnits(s).length===1&&!shift;
     const intro='<div class="workerIntro"><i style="background-image:'+faceUrl(p)+'"></i><div><h2>'+p.name+'</h2>'+(status?'<span>'+status+'</span>':'')+'</div></div>';
+    if(!order&&!p.job&&!p.ore&&p.pos===me.id)info=truckMenu(s,p);
     const head=single?'<nav class="valleyTabs soloCrew"><button data-miner="focus" data-person="'+p.id+'" data-uid="m1" aria-pressed="true">'+intro+'</button>'+crewButton('hireSquad','+ Hire')+'</nav>':tabs;
     const patrol=sideEl.querySelector('.missionBrief');
     const tools=patrol?[...patrol.querySelectorAll('button[data-a]')].filter(b=>b.dataset.a!=='hint').map(b=>b.outerHTML).join(''):'';
@@ -39090,6 +39175,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     if(a==='undo'){delete s.minerOrder;save();renderFront();return}
     if(!p)return;
     if(a==='focus'){openMiner(p);return}
+    if(a==='truck'){const stop=Number(b.dataset.stop);if(truckRoutes(s,me,p).has(stop))chosenWorker(s,p,stop);return}
     if(a==='send'&&crewOrder(s)?.p===p&&roundReady(s)){resolveRound(me.pos,true);return}
     if(a==='cover'&&roundReady(s)&&!crewOrder(s)&&!groundLegal(s,me,p.pos)){resolveRound(p.pos);return}
     if(a==='homeJobs'&&me.id===p.pos&&!p.ore){
@@ -39127,9 +39213,10 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     }
   }
   function crewReach(s,p){
+    const trucks=truckRoutes(s,s.sides[0],p);
     const map=!p.job&&p.hurtUntil<=now()?workerRoutes(s,s.sides[0],p).steps:new Map();
     boardEl.querySelectorAll('.o2-sq').forEach((node,i)=>{
-      const yes=map.get(i)<=2&&i!==p.pos&&bridgePass(s,i);
+      const yes=trucks.has(i)||map.get(i)<=2&&i!==p.pos&&bridgePass(s,i);
       node.classList.toggle('walkHere',yes);
       node.classList.toggle('fogEdge',yes&&node.classList.contains('unseen'));
       node.classList.remove('guideDrop');
@@ -39192,14 +39279,27 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     for(const i of me.air.seen){
       if(!airSquare(i)||s.sides.some(t=>t.pos===i&&airVisible(s,me,t))||all.some(q=>q.w.pos===i)||knownHazard(s,me,i))continue;
       const ore=s.oreDrops?.[i];
+      if(escortUnits(s).some(u=>u.pos===i)||s.sites.includes(i)||i===s.radio?.family||i===s.radio?.panels){if(!ore)continue}
       if(ore)mark(i,'+'+ore,'orePile','Recover '+oreText(ore)+' with a miner');
-      else if(p&&!p.ore&&!p.job&&workerMine(s,i)&&distance(p.pos,i)<=3&&!s.camp.plots.some(q=>q.sq===i)&&s.hunt?.base!==i&&s.mission.yard!==i){
-        mark(i,'<svg viewBox="0 0 30 30"><path fill="currentColor" d="M2 6Q14 -1 28 14L18 11L6 26L3 23L15 9Z"/></svg>','oreMine','Mine at '+coords(i));
+      else if(p&&!p.ore&&!p.job&&seamWait(s,i))mark(i,seamWait(s,i)+'t','orePile','Mined out · '+seamWait(s,i)+' turns');
+      else if(p&&!p.ore&&!p.job&&workerMine(s,i)&&!s.camp.plots.some(q=>q.sq===i)&&s.hunt?.base!==i&&s.mission.yard!==i){
+        mark(i,'<svg viewBox="0 0 30 30"><path fill="currentColor" d="M2 6Q14 -1 28 14L18 11L6 26L3 23L15 9Z"/></svg>','oreMine'+(canDigHere(s,p,i)?'':' lockedMine'),(canDigHere(s,p,i)?'Mine at ':'Needs power '+ringOf(i)+' · ')+coords(i));
       }
     }
     if(p&&!aux){
       crewReach(s,p);
       boardEl.classList.toggle('minerFocus',!order&&!p.job&&!!workerPath(s,me,p,me.pos).length);
+    }
+    if(order&&!aux){
+      const ride=truckRoutes(s,me,order.p).get(order.to);
+      if(ride){
+        const trail=document.createElementNS('http://www.w3.org/2000/svg','svg');
+        trail.setAttribute('viewBox','0 0 110 110');trail.setAttribute('aria-hidden','true');
+        trail.setAttribute('class','mineOrder truckTrail');
+        const points=[order.p.pos,...ride].map(i=>[BOARD[i].col*10+5,BOARD[i].row*10+5].join(',')).join(' ');
+        trail.innerHTML='<polyline fill="none" stroke="#0a151b" stroke-width="1.2" points="'+points+'"/><polyline fill="none" stroke="#ffe09c" stroke-width=".65" stroke-dasharray="1.4 1" points="'+points+'"/>';
+        boardEl.append(trail);
+      }
     }
     if(order&&!aux)mark(order.to,first(order.p),'mineOrder','Planned: '+first(order.p)+' to '+coords(order.to));
     const groups=new Map();
@@ -39208,15 +39308,25 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       const group=groups.get(w.pos)||[];group.push(rec);groups.set(w.pos,group);
     }
     for(const [i,items] of groups){
-      const shared=escortUnits(s).some(u=>u.pos===i)||s.sides.some(t=>t.pos===i&&airVisible(s,me,t));
-      const selected=items.find(q=>q.w===p)||items[0];
+      const selected=items.find(q=>q.w===p)||items.find(q=>q.mine&&escortFor(s,q.w))||items[0];
+      const paired=!aux&&selected.mine&&escortFor(s,selected.w);
+      const shared=aux||!selected.mine?escortUnits(s).some(u=>u.pos===i)||s.sides.some(t=>t.pos===i&&airVisible(s,me,t)):
+        !!looseSquad(s,i)||s.sides.some(t=>t!==me&&t.pos===i&&airVisible(s,me,t));
       const {t,w,mine}=selected,work=w.job,pc=work?Math.floor(workProgress(work)):0;
       if(aux&&mine||!mine&&w.pos===t.id&&!work&&!w.ore)continue;
       const tag=work?pc+'%':w.ore?w.ore+' ore':mine?first(w):initials[t.id-1];
       const label=(mine?w.name:army(t.id).name+' miner')+' · '+coords(i)+' · '+(work?pc+'% mined':w.ore?oreText(w.ore):'Available');
       const n=el(mine?'button':'div','crewPiece '+(mine?'mineWorker':'otherWorker')+(shared?' together':'')+(p===w?' focused':'')+(work?' digging':''),'<i></i><b>'+tag+'</b>');
       if(mine)n.type='button';
-      n.dataset.who=w.id;n.dataset.side=t.id;n.title=label;n.setAttribute('aria-label',label);
+      if(paired){
+        n.dataset.escort=unitKey(paired);
+        n.insertAdjacentHTML('beforeend','<svg class="escortShield" aria-hidden="true" viewBox="0 0 22 25"><path d="M11 1 21 5v7q0 7-10 12Q1 19 1 12V5Z" fill="#14222a" stroke="#ffdc8b" stroke-width="2"/><path d="m5 13 6-5 6 5" stroke="#ffdc8b" stroke-width="3" fill="none"/></svg>');
+      }
+      if(!aux&&BOARD[i].col===BOARD[me.id].col&&(i===me.id||BOARD[i].row===BOARD[me.id].row+1)){
+        const pin=boardEl.querySelector('.homePin');
+        if(pin)pin.style.visibility='hidden';
+      }
+      n.dataset.who=w.id;n.dataset.side=t.id;n.title=label+(paired?' · '+squadTitle(paired)+' escort':'');n.setAttribute('aria-label',n.title);
       n.style.setProperty('--team',army(t.id).color);n.style.setProperty('--pct',pc+'%');
       n.style.setProperty('--face',mine?faceUrl(w):'url(leaders/sci_'+['commonwealth','ncc','oldrepublic','ufa','bloom','ironworks'][t.id-1]+'_primary.webp)');
       if(shared&&!aux){
@@ -39284,12 +39394,41 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     if(!Array.isArray(m.battles))m.battles=[];
   }
 
+  function defendedHideout(s,i){
+    return !!(s.mission?.powered&&airSquare(i)&&s.hunt?.base===i&&!s.hunt.cleared);
+  }
+  function settleHideout(s){
+    const h=s.hunt,m=s.mission;
+    if(!defendedHideout(s,h?.base))return;
+    const clash=m.battles.find(b=>b.hideout&&b.sq===h.base);
+    if(!clash||clash.winner==='bandit')return;
+    // Resolve all simultaneous attacks and trap rolls on the original terrain
+    // first. The surviving garrison changes the valley for every faction.
+    h.cleared=true;h.clearedBy=clash.winner;h.clearedRound=s.round;
+    huntEnd(s);h.alerted=[];
+    const removed=new Set(m.traps.splice(Math.floor(m.traps.length/2)));
+    m.suspects=m.suspects.filter(i=>!removed.has(i));
+    for(const t of s.sides)t.air.checked=(t.air.checked||[]).filter(i=>!removed.has(i));
+    if(m.bandits.length){
+      const idx=m.bandits.findIndex(i=>BOARD[i].row===7);
+      const [retired]=m.bandits.splice(idx<0?m.bandits.length-1:idx,1);
+      if(m.directions)delete m.directions[BOARD[retired].row];
+    }
+    // Preserve progress towards the next find. Already available sites and
+    // dropped cargo are never removed or put on a replacement timer.
+    for(const q of s.camp.replacements)q.turn+=Math.max(0,q.turn-s.round);
+    const who=clash.winner===s.sides[0].id?'You':army(clash.winner).name;
+    h.report=who+' cleared the hideout. No more hunters. '+m.traps.length+' traps and '+m.bandits.length+' patrol'+(m.bandits.length===1?'':'s')+' remain. Salvage takes 16 turns. Each mine needs 10 turns to recover after a load.';
+  }
   function huntInit(s){
     const m=s.mission;
     // Old saves included two additional patrols. Retire those without
     // recreating any patrol that had already been eliminated.
     m.bandits=m.bandits.filter(i=>airSquare(i)&&[2,7].includes(BOARD[i].row));
-    if(s.hunt)return s.hunt;
+    if(s.hunt){
+      if(s.hunt.cleared&&s.hunt.pos!=null)huntEnd(s);
+      return s.hunt;
+    }
     const spots=[];
     for(let row of [6,8,9])for(let col=1;col<=9;col++){
       const i=idxAt(row,col),d=distance(i,m.yard);
@@ -39349,7 +39488,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
   }
   function huntAfter(s,noises=[]){
     const h=s.hunt,m=s.mission,me=s.sides[0];
-    if(!h||!airSquare(h.base)||h.lastRound>=s.round)return;
+    if(!h||h.cleared||!airSquare(h.base)||h.lastRound>=s.round)return;
     h.lastRound=s.round;
     const loaded=t=>m.carrier===t.id||haul(s,t).cargo>0;
     const loud=new Set(noises);
@@ -39530,6 +39669,12 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     const m=s.mission;
     for(const t of s.sides.slice(1)){
       let goal=missionObjective(s,t);
+      // Rival squads only commit to a raid they have scouted and can reach.
+      const den=s.hunt?.base;
+      if(defendedHideout(s,den)&&t.air.seen.includes(den)&&!t.cargo&&
+         s.round-s.mission.start>=10&&(s.round+t.id)%3===0&&squadPath(s,t,den).length){
+        t.order=den;continue;
+      }
       const find=scavengeGoal(s,t);
       if(find!=null){
         t.order=find===t.pos?t.pos:missionStep(s,t,find);
@@ -39697,6 +39842,9 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       if(!group.includes('bandit'))group.push('bandit');
     }
     huntArrive(s,arrivals,forecast);
+    const base=s.hunt?.base,raid=defendedHideout(s,base)&&arrivals[base];
+    // The resident defenders and a returning hunter form one bandit side.
+    if(raid&&raid.some(id=>id!=='bandit')&&!raid.includes('bandit'))raid.push('bandit');
     const clashes=Object.entries(arrivals);
     // A hot meal funds one battle including tiebreaks, not every squad.
     if(extras.length&&s.camp.boost)clashes.sort(([a],[b])=>Number(+b===me.pos)-Number(+a===me.pos));
@@ -39704,6 +39852,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       if(ids.length<2)continue;
       const sq=Number(key);
       const losers=missionBattle(s,sq,ids);
+      if(raid&&sq===base)m.battles.at(-1).hideout=true;
       if(s.hunt?.pos===sq){
         m.battles.at(-1).hunter=true;
         if(losers.includes('bandit')){
@@ -39768,7 +39917,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     const forecast=missionBandits(s);forecast.hunt=huntForecast(s,forecast);
     for(const [k,t] of s.sides.entries()){
       const from=t.pos,seen=new Set(t.air.seen);
-      let path=squadPath(s,t,orders[k]);
+      let path=!k&&escort?.ride?escort.ride:squadPath(s,t,orders[k]);
       // Reject a stale rival order to take the replacement set, never warp home.
       if(k&&onFlags(s,t)&&!m.winner&&path.length&&[m.yard,m.drop].includes(path.at(-1)))path=[];
       const trap=path.findIndex(i=>m.traps.includes(i));
@@ -39787,7 +39936,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
         if(visible){
           inspectGround(s,me,[sq]);
           m.trapRolls.push({sq,die,bonus,pass,id:t.id});
-          m.events.push((k?army(t.id).name:'You')+' rolled '+die+(bonus?' + 1 scout':'')+' at '+coords(sq)+(pass?' and cleared the trap.':' and stopped short. The noise can draw hunters.'));
+          m.events.push((k?army(t.id).name:'You')+' rolled '+die+(bonus?' + 1 scout':'')+' at '+coords(sq)+(pass?' and cleared the trap.':s.hunt?.cleared?' and stopped short.':' and stopped short. The noise can draw hunters.'));
         }
         path=path.slice(0,trap+(pass?1:0));
       }
@@ -39814,6 +39963,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     missionClashes(s,dest,forecast);
     bridgeFinish(s);
     workerResolve(s);
+    settleHideout(s);
     afterEscorts(s);
     const meet=escort?.meet;
     if(meet&&meet.u.pos===meet.goal&&meet.p.pos===meet.goal)assignEscort(s,meet.u,meet.p);
@@ -39865,6 +40015,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
         (m.carrier===rival.id?' with the parts. Catch them before they get home.':m.carrier===me.id?'. Stay ahead or hide.':'.'));
       if(patrol)m.events.push('Bandits moved to '+coords(patrol.path.at(-1))+'. Enter to challenge them.');
     }
+    if(s.hunt?.clearedRound===s.round&&s.hunt.report)m.events.unshift(s.hunt.report);
     for(const msg of m.events)log(msg);
     return result;
   }
@@ -39982,7 +40133,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       const done=state==='landed',rolling=state==='rolling';
       const total=r.die+r.bonus;
       const headline=done?(r.pass?'You cleared the trap':'Your squad stopped short'):rolling?'Rolling…':'Roll 4 or higher';
-      const note=done?(r.pass?'The route is open to everyone. No noise.':r.otherCleared?'Another squad cleared it. Your noise can still draw hunters.':'The trap is still there. The noise can draw hunters.'):'Pass to take the square quietly. Fail and you stop short, making noise.';
+      const note=done?(r.pass?'The route is open to everyone. No noise.':s.hunt?.cleared?(r.otherCleared?'Another squad cleared it.':'The trap is still there.'):r.otherCleared?'Another squad cleared it. Your noise can still draw hunters.':'The trap is still there. The noise can draw hunters.'):'Pass to take the square quietly. Fail and you stop short, making noise.';
       arena.dataset.state=state;
       const score=done?(r.bonus?r.die+' + 1 scout = '+total:'You rolled '+r.die):r.bonus?'Scout +1':'One die';
       arena.innerHTML='<header class="vdHead"><span>'+('Turn '+s.round)+'</span><h2 id="vdTitle">Trap at '+coords(r.sq)+'</h2>'+(done?'<span></span>':btn('skip','Skip to result'))+'</header>'+
@@ -40030,7 +40181,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
       let final=round===b.rounds.length-1,landed=state==='landed',rolling=state==='rolling',many=scores.length>2;
       let max=Math.max(...scores.map(r=>r.total));
       let top=scores.filter(r=>r.total===max);
-      let title=round?'Tiebreak '+round:'Clash at '+coords(b.sq);
+      let title=round?'Tiebreak '+round:(b.hideout?'Hideout at ':'Clash at ')+coords(b.sq);
       let head=rolling?'Rolling…':round?'Only tied squads roll again.':'Highest roll holds the square.';
       let body=rolling?'':scores.some(r=>r.meal)?'A hot meal adds 1 to your roll.':scores.some(r=>r.panel)?'Wall panels add 1 to the rival’s roll.':scores.some(r=>r.bonus)?'Each guard adds 1 to their squad’s roll.':'The losing side returns home.';
       if(landed){
@@ -40041,6 +40192,10 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
           head=b.winner===me.id?'You hold '+coords(b.sq):name(b.winner)+' hold'+(b.winner==='bandit'?'':'s')+' '+coords(b.sq);
           let sent=b.losers.filter(id=>id!=='bandit');
           body=self&&b.winner!==me.id?'Your squad returns home.':sent.length?'Sent home: '+sent.map(name).join(', ')+'.':'The bandits retreat.';
+          if(b.hideout){
+            if(b.winner==='bandit'){head='The hideout held';body='The attacking squads return home. Send militia to try again.'}
+            else{head=b.winner===me.id?'You cleared the hideout':name(b.winner)+' cleared the hideout';body='Hunters are gone. Fewer traps and patrols remain. Salvage takes 16 turns. Mines need 10 turns to recover.'}
+          }
           if(b.dropped)body+=' Generator parts dropped at '+coords(b.sq)+'.';
         }
       }
@@ -40109,6 +40264,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     if(bridgeCost(s,me,i))return 'Repair bridge for 10 carried scrap. Everyone can cross.';
     if(me.air.seen.includes(i)&&knownHazard(s,me,i)==='Trap')return 'Trap. Roll 4+ to cross or stop short and make noise.';
     if(warning!=null)return 'Suspicious ground at '+coords(warning)+'. Scan first or roll 4+ if trapped.';
+    if(me.air.seen.includes(i)&&defendedHideout(s,i))return 'Raid the hideout. Win to end hunts. Lose and retreat home.';
     if(chaseInfo(s)?.next===i||s.hunt.pos===i&&me.air.seen.includes(i))return 'Hunters here. Risk a clash.';
     if(!me.air.seen.includes(i))return 'Into the fog. Hazards unknown.';
     let rival=s.sides.slice(1).find(t=>t.pos===i&&airVisible(s,me,t));
@@ -40198,15 +40354,15 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
         note(i,open?'Open bridge · Cross straight over':i===b.gap?'Broken bridge · Repair from the bank for 10 scrap':'River · Bridges only',true);
         if(open||i===b.gap)deckPin(s,i);
       }else if(i===h.base&&i!==h.pos){
-        pin('lair',i,icon('M3 28L15 5L29 28ZM11 27H21L16 16ZM16 1H29L26 5L29 9H16Z')+'<b>Hideout</b>');
-        note(i,'Bandit hideout · Alert radius 3',true);
+        pin('lair',i,icon('M3 28L15 5L29 28ZM11 27H21L16 16ZM16 1H29L26 5L29 9H16Z')+'<b>'+(h.cleared?'Cleared':m.powered?'Raid':'Hideout')+'</b>');
+        note(i,h.cleared?'Cleared hideout · Hunters gone':m.powered?'Bandit hideout · Move a squad here to fight. Win to end hunts.':'Bandit hideout · Alert radius 3',true);
       }else if(unsure(s,me,i)){
         pin('doubtPin',i,'?');note(i,'Suspicious ground · Scan or risk crossing',true);
       }
     }
     if(h.pos!=null&&seen.has(h.pos)){
-      patrols.set(h.pos,pin('banditPin hunterPin',h.pos,hood+'<b>Hunter</b>'));
-      note(h.pos,'Hunter · Roll for this square',true);
+      patrols.set(h.pos,pin('banditPin hunterPin',h.pos,hood+'<b>'+(defendedHideout(s,h.pos)?'Raid':'Hunter')+'</b>'));
+      note(h.pos,defendedHideout(s,h.pos)?'Hunter at the hideout · Send a squad to end hunts':'Hunter · Roll for this square',true);
     }
     if(chase?.next!=null&&chase.next!==h.pos){
       const j=chase.next;
@@ -40609,7 +40765,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     if(minerOnly&&!plan)return;
     if(plan&&!workerPath(s,t,plan.p,plan.to).length){delete s.minerOrder;save();renderFront();toast('Choose a new route for your miner.');return}
     const escort=s.mission.powered?planEscort(s,unit||t,i,minerOnly,plan):{main:i};
-    if(!escort||cannotDrop(escort.main)||!commitFlights(s,null))return;
+    if(!escort||(!escort.ride&&cannotDrop(escort.main))||!commitFlights(s,null))return;
     i=escort.main;
     if(unit&&unit!==t)minerOnly=true;
     workerPlan(s,plan?.p,plan?.to);
@@ -40741,6 +40897,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     let s=S.season,me=s.sides[0],ready=roundReady(s),last=s.last?.[0],target=idxAt(4,2*(me.id-1));
     aim=null;tapMode=false;boardEl.classList.remove('placing');
     root.querySelector('#mapDay').textContent='Turn '+(s.round+(ready?1:0))+(needFlight(s)?'  /  Drone': '  /  2 steps max');
+    if(s.mission.powered&&crewFocus(s)?.pos===me.id&&truckRoutes(s,me,crewFocus(s)).size&&!needFlight(s))root.querySelector('#mapDay').textContent='Turn '+(s.round+(ready?1:0))+' / Walk 2 · Truck 4';
     root.querySelector('#mapHint').textContent=army(me.id).name;
     boardEl.querySelectorAll('.o2-sq').forEach((tile,i)=>{
       let site=s.sites.includes(i),base=s.sides.some(t=>t.id===i),owner=s.claims[i]?.id;
@@ -40884,7 +41041,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     let wear=d?Math.round((d.kind==='pick'?15:9)*(has(p,'steady')?.7:1)*(has(p,'clumsy')?2:1)*(1-gearStat(d.kind==='pick'?'pick':'drill',1))):0;
     let card='<section class="shift '+(done?'finished':'')+'" data-shift="'+p.id+'" data-begin="'+j.start+'">'+
       '<div class="shiftHead"><button class="shiftFace" data-work="'+(offer?'help':'bio')+'" aria-label="'+(offer?'Encourage ':'Journal: ')+p.name+'" style="--face:'+faceUrl(p)+';--pct:'+pct+'%"><i></i>'+workIcon(p)+'</button>'+
-      '<div class="shiftText"><span>'+workName(p)+' · '+squareInfo(j.sq).name+'</span><strong>'+p.name+'</strong><div class="shiftTimer">'+(done?'Complete':remaining(j.end-now()))+'</div></div>'+
+      '<div class="shiftText"><span>'+workName(p)+' · '+(localEngineer(p)&&shallow(S.season,j.sq)?'Valley mine '+coords(j.sq):squareInfo(j.sq).name)+'</span><strong>'+p.name+'</strong><div class="shiftTimer">'+(done?'Complete':remaining(j.end-now()))+'</div></div>'+
       '<div class="shiftPct">'+Math.floor(pct)+'%</div></div>'+
       '<div class="shiftTrack"><i style="width:'+pct+'%"></i></div>'+
       (d?'<div class="shiftGear"><span>'+toolName(d)+' · <b class="'+(health<=20?'fragile':'')+'">'+health+'% condition</b></span><span>'+(localEngineer(p)?workerTotal(p):(d.kind==='pick'?2:3))+' base ingots'+extra+'</span></div>':'')+
@@ -41115,7 +41272,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
     root.querySelector('#mapHint').textContent=selSq!=null?squareInfo(selSq).name:'Drag a portrait or tap a square';
   }
   function campMaster(){if(S.season&&!S.season.mission?.powered)return patrolHelp();
-    if(front){modal('<section class="hx hx-help"><div class="hx-label">Quartermaster</div><h3>Explore the valley</h3><p>Drag militia onto a miner, then move the miner. The squad stays until you detach it. Hire up to two more squads from Mags for 100 credits each. Tap a squad name to pick it from a stack. Bring packed ore to HOME. A lone miner escapes a clash alive but drops the ore. Work continues offline. Attacks only happen when you submit a turn.</p><p>Your pilot stays home. All squads move up to two squares, including diagonals. End on fog or use a drone to scan ahead. Walking reveals nearby terrain. Bandits and traps block passage.</p><p>When you spot a rival drone, you can guard one friendly location instead of scanning. This hides your unit there, not the terrain.</p><footer><button data-m="close">Got it</button></footer></section>');return;}
+    if(front){modal('<section class="hx hx-help"><div class="hx-label">Quartermaster</div><h3>Explore the valley</h3><p>From HOME, a mine truck carries a miner and escort up to four squares on a clear, scouted route. Walk home with the ore. Grey picks need more power. Drag militia onto a miner, then move the miner. The squad stays until you detach it. Hire up to two more squads from Mags for 100 credits each. Tap a squad name to pick it from a stack. Bring packed ore to HOME. A lone miner escapes a clash alive but drops the ore. Work continues offline. Attacks only happen when you submit a turn.</p><p>Your pilot stays home. All squads move up to two squares, including diagonals. End on fog or use a drone to scan ahead. Walking reveals nearby terrain. Bandits and traps block passage.</p><p>After restoring power, move a squad onto the bandit hideout to fight. A lone miner retreats. The first faction to win ends all hunts, cuts the traps in half and removes one patrol. Salvage takes 16 turns to return instead of 8. Each load closes that mine for 10 turns, for everyone.</p><p>When you spot a rival drone, you can guard one friendly location instead of scanning. This hides your unit there, not the terrain.</p><footer><button data-m="close">Got it</button></footer></section>');return;}
     var p=byId(selPerson),active=!!p&&!p.job,valid=canOpenHatch(),note=valid?'Start by letting someone in. Bram knows the mines and Cole handles danger.':!p?'Bring someone in through Mags’ shop. A Sprint finish pays even if you lose.':ready(p)?first(p)+' is waiting. Collect the haul, then give the next order.':p.job?first(p)+' is busy. You can check the battlefield or race while you wait.':p.hurtUntil>now()?'Get a med kit from Mags, or give your survivor time to heal.':fuel()<10?'Rest a while, or finish Sprint for 30 more points. Your crew stays put.':!S.tf.scav?'Your base has two scrap loads. Gather one, then scout to reveal a rich site.':S.ingots?'Take your ingots to market. Check the route before committing.':p.role==='engineer'&&!drillFor()?'Ask Mags for a pickaxe before mining. You can scout without tools.':'Scout for a find, or stay nearby and save points for the return trip.';
     modal('<section class="hx hx-help"><div class="hx-label">Quartermaster / On duty</div><h3>Field briefing</h3><p>'+note+'</p><p><b>One shared pool.</b> Each square costs 10 points, including diagonals. Working where you stand costs no movement. Get 10 back every 10 minutes or 30 per Sprint, up to 100.</p><p>Drag a portrait or tap a destination to see jobs. Choose a job or Move only to confirm. A pilot escort pays for its own route too.</p><footer><button class="hx-quiet" data-m="close">Dismiss</button><button data-m="'+(valid?'hatch':!p?'campHire':ready(p)?'campClaim':active?'fieldVisit':'race')+'">'+(valid?'Open hatch':!p?'Hire crew':ready(p)?'Collect':active?'See battlefield':'Play Sprint')+'</button></footer></section>');
   }
