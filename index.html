@@ -38462,11 +38462,9 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   }
   function cargoReadout(s){
     const c=s.camp;
-    const me=s.sides[0],near=c.plots.filter(p=>findAt(s,me,p.sq)&&p.sq!==me.pos).sort((a,b)=>distance(a.sq,me.pos)-distance(b.sq,me.pos))[0];
-    const other=near&&s.sides.slice(1).find(t=>t.pos===near.sq&&airVisible(s,me,t));
-    if(s.mission.powered)return c.cargo?'<div class="fieldCargo"><strong>Squad 1 · '+c.cargo+'/'+c.capacity+' scrap</strong><span>Unload at HOME</span></div>':'';
-    const text=c.cargo?'Move onto HOME to unload.':near?(other?army(other.id).name+' at ':'')+findInfo(near).name+' · '+coords(near.sq)+(other?'. Contest it now.':near.kind==='van'?' · 10 scrap':near.kind==='depot'?' · Guarded':near.kind==='shed'?' · Search for 20':''):'Explore for rare salvage.';
-    return '<div class="fieldCargo"><strong>Scrap '+c.cargo+'/'+c.capacity+'</strong><span>'+text+'</span></div>';
+    if(!c.cargo)return '';
+    const hint=s.mission.powered?'Return Squad 1 to HOME to unload.':'Move onto HOME to unload.';
+    return '<div class="fieldCargo"><strong>Carrying '+c.cargo+'/'+c.capacity+' scrap</strong><span>'+hint+'</span></div>';
   }
 
   // Race honours are permanent. Recovering lost parts cannot pay a second prize.
