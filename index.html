@@ -35587,7 +35587,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
 #saOp2Modal .hx .hx-label,#saOp2Modal .hx-photo span{font:700 11px/1.3 ui-monospace,monospace;letter-spacing:.13em;text-transform:uppercase;color:#efbd64}
 #saOp2Modal .hx>.hx-label:before{content:"";display:inline-block;width:28px;height:9px;margin-right:10px;background:repeating-linear-gradient(-60deg,#efbd64 0 3px,transparent 3px 6px)}
 #saOp2Modal .hx h3{font:800 clamp(29px,4vw,43px)/1.08 system-ui,sans-serif;letter-spacing:-.04em;color:#faf2df;margin:8px 0}
-#saOp2Modal .hx-lineup{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:20px 0 16px}
+#saOp2Modal .hx-lineup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:20px 0 16px}
 #saOp2Modal .hx article{display:flex;flex-direction:column;overflow:hidden;background:#192122;border:1px solid #414b49;border-radius:5px}
 #saOp2Modal .hx article.hx-rec,#saOp2Modal .hx article:focus-within{border-color:#efbd64}
 #saOp2Modal .hx-photo{height:clamp(155px,29vh,306px);background-size:cover;background-position:50% 20%;position:relative}
@@ -35850,6 +35850,38 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
  #saOp2 .shiftActions small{text-align:center;width:100%}
 }
 
+#saOp2.inField #o2Board{background:linear-gradient(#091b2712,#091b2712),url(leaders/valley.webp) center/cover}
+#saOp2.inField #o2Board button.o2-sq.unseen[data-ring]{background:var(--atlas) var(--x) var(--y)/1100% 1100% no-repeat!important;background-origin:border-box!important;opacity:1;outline:0;box-shadow:none;border:1px solid #283b49;border-radius:0}
+#saOp2.inField #o2Board button.o2-sq.unseen>*,
+#saOp2.inField #o2Board button.o2-sq.obstacle>*{display:none!important}
+#saOp2.inField #o2Board button.o2-sq.unseen:after{content:none}
+#saOp2.front #o2Board button.o2-sq.zone[data-ring]{box-shadow:inset 0 0 0 1px #a2eddd,inset 0 0 20px #4bbfa955;cursor:crosshair}
+#saOp2.front #o2Board button.o2-sq.sweep[data-ring]{box-shadow:inset 0 0 0 2px #8dfde8,inset 0 0 35px #51dbc7b0}
+#saOp2.front #o2Board button.o2-sq.guarded{outline:3px solid #91eaff;outline-offset:-3px}
+#saOp2.inField #o2Board button.o2-sq.obstacle[data-ring]{background:repeating-linear-gradient(-45deg,#431d19cf 0px 5px,#673023cc 5px 10px);box-shadow:inset 0 0 0 1px #ffac88}
+#saOp2.inField #o2Board button.o2-sq.obstacle:after{content:attr(data-obstacle);color:#fff4df;font:700 1.95cqw/1 system-ui}
+#saOp2.front #yourUnit.fly{background:#123135!important;display:grid;place-items:center;border-color:#9df2df;box-shadow:0 0 0 2px #092225,0 0 15px #68f8df;transition:none}
+#saOp2.front #yourUnit.fly:not(.lift):after{content:"DRONE";background:#9df2df}
+#saOp2.front #yourUnit.fly svg{stroke:#c1fff5;stroke-width:2.2;fill:none;width:80%;height:80%;pointer-events:none}
+#saOp2 .airChoices{display:flex;gap:10px}
+#saOp2 .airChoices button{flex:1;min-height:44px}
+#saOp2 .airChoices button[aria-pressed=true]{background:#9df2df;color:#102727}
+#saOp2 .radioCall,#saOp2 .airReport{padding:10px 0;margin:8px 0;border-top:1px solid #425053;color:#9df2df;font:14px/1.5 system-ui}
+#saOp2.front .airBrief .unitBadge{background-position:center 20%;border-color:#9df2df}
+#saOp2.front .airBrief .o2-h{color:#9df2df}
+#saOp2.front .fieldUnit[hidden]{display:none!important}
+#saOp2.front #o2Board button.o2-sq.shieldZone{outline:2px solid #9df2df;outline-offset:1px}
+#saOp2.front .fieldUnit.rival{transition:none}
+#saOp2.inField #o2Board .o2-sq.unseen{background-color:#1a2935!important}
+#saOp2 .flightMark{pointer-events:none;position:absolute;z-index:6;width:3%;aspect-ratio:1;border-radius:50%;background:#f1ab78;box-shadow:0 0 0 3px #43271f,0 0 10px #ff9563}
+#saOp2 .flightMark:before,#saOp2 .flightMark:after{content:'';position:absolute;background:#2a1408;top:45%;left:10%;width:80%;height:12%;transform:rotate(45deg)}
+#saOp2 .flightMark:after{transform:rotate(-45deg)}
+@media(max-width:850px){
+ #saOp2.front .airBrief .unitBadge{display:block;float:left;width:48px;height:54px;margin:0 12px 8px 0}
+ #saOp2.front .airBrief p{clear:both}
+ #saOp2.inField #o2Board button.o2-sq.obstacle:after{font-size:2.1cqw}
+}
+
 </style>
 <script>
 (function(){
@@ -35864,7 +35896,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     engineer:{name:"Engineer",cls:"o2-eng",  faces:["sci_ncc_primary","sci_ironworks_reserve","sci_commonwealth_primary","sci_bloom_primary","sci_ufa_reserve","sci_oldrepublic_reserve"]},
     pilot:{name:"Drone Pilot",cls:"o2-pil",  faces:["leader_ufa_secondary","leader_bloom_secondary","leader_ncc_secondary","leader_ironworks_secondary","leader_commonwealth_secondary","leader_oldrepublic_secondary"]}
   };
-  var FIRST=["Mara","Cole","Ines","Dex","Tomas","Rhea","Viktor","Sana","Jonah","Kira","Oren","Lena","Bram","Asha","Nico","Yara","Felix","Mina","Rudy","Tess"];
+  var FIRST=["Mara","Cole","Ines","Dex","Tomas","Rhea","Viktor","Sana","Jonah","Kira","Oren","Lena","Bram","Asha","Nico","Felix","Mina","Rudy","Tess"];
   var LAST=["Hale","Okafor","Varga","Lund","Reyes","Kowal","Sato","Brandt","Moss","Ivers","Drake","Novak","Quinn","Adler","Ruiz","Kerr"];
   // ---------------- CAST (Steele: free players should engage with the characters and feel they are real people) ----------------
   // Every named survivor has a fixed face, age, backstory, voice and one personal want. Faction leader art is NOT used for survivors
@@ -35919,9 +35951,35 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
       hello:"I used to tell a whole city where the jams were. Now I'll tell you where the trouble is.",
       want:{k:"escort3", t:"Fly into the deep: escort a mission in Ring 3 or deeper"}, got:"Deep run, clean flight. Just like the old days, minus the traffic."}
   ];
-  var STARTERS=["bram","cole","yara"];
+  var STARTERS=["bram","cole"];
+  function isYara(p){return !!p&&(p.castId==='yara'||p.face==='s/pil_yara'||p.name==='Yara Sato')}
+  function parkAir(s){
+    if(s.atHatch?.includes('yara'))s.atHatch=s.atHatch.filter(id=>id!=='yara');
+    const p=s.people.find(isYara);
+    if(s.memorials.some(isYara)){
+      delete s.homePilot;
+      if(p)s.people=s.people.filter(q=>!isYara(q));
+      return;
+    }
+    if(p){
+      if(p.job?.escortOf&&!s.people.some(q=>q.id===p.job.escortOf&&q.job))p.job=null;
+      if(p.job)return;
+      s.people=s.people.filter(q=>q!==p);
+      delete p.walkFrom;delete p._repeat;
+      s.homePilot=p;
+      if(!s.people.length&&s.adopted==='yara'&&!s.memorials.length)s.adopted=null;
+    }
+    if(s.homePilot)s.homePilot.pos=s.season?.sides?.[0]?.id??0;
+  }
+  function airRelief(){return S.memorials.some(isYara)||S.people.some(isYara)}
+  function airName(){return airRelief()?'Duty pilot':'Yara'}
+  function airFace(){return airRelief()?'leaders/s/drifter.webp':'leaders/s/pil_yara.webp'}
+  function airCard(){
+    let bio=S.homePilot&&!airRelief(),tag=bio?'button':'span';
+    return '<div class="campRow"><'+tag+' class="campBio" '+(bio?'data-camp="airbio" aria-label="Read Yara’s journal"':'aria-hidden="true"')+' style="background-image:url('+airFace()+');cursor:'+(bio?'pointer':'default')+'"></'+tag+'><div><strong>'+airName()+'</strong><br>Camp flight desk</div><button class="o2-b" data-camp="front">Plan flight</button></div>';
+  }
   function castById(id){ return CAST.filter(function(c){return c.id===id;})[0]; }
-  function castFree(role){ var used=S.castUsed||[]; return CAST.filter(function(c){ return c.role===role && used.indexOf(c.id)<0 && (S.atHatch||[]).indexOf(c.id)<0; }); }
+  function castFree(role){ var used=S.castUsed||[]; return CAST.filter(function(c){ return c.id!=="yara" && c.role===role && used.indexOf(c.id)<0 && (S.atHatch||[]).indexOf(c.id)<0; }); }
   function faceUrl(p){ return "url(leaders/"+(p&&p.face?p.face:"s/drifter")+".webp)"; }
   function first(p){ return p.name.split(" ")[0]; }
   function hisher(p){ var c=p&&(p.g||(castById(p.castId)||{}).g); return c==="m"?"his":c==="f"?"her":"their"; }
@@ -36026,7 +36084,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   // A square's ring is its POWER LEVEL. Ring Entry squares 40, 72, 96, 112 belong to the outer ring. Centre (121) is level 6.
   // PHASE-2 RINGS (canon tcRing): Gathering Zone 1-20 = 0, Ring 1 21-40 (Washington Wasteland), Ring 2 41-72 (Pacific Coast),
   // Ring 3 73-96 (New Warsaw), Ring 4 97-112 (Jericho), Ring 5 113-120 (New Eden), Centre 121 = 6. Ring Entry squares belong to the outer ring.
-  function ringOf(i){ var n=i+1; return n>=121?6: n>112?5: n>96?4: n>72?3: n>40?2: n>20?1: 0; }
+  function ringOf(i){ if(i>=40&&i<=45&&S?.season&&i===39+S.season.sides[0].id)return 0;var n=i+1; return n>=121?6: n>112?5: n>96?4: n>72?3: n>40?2: n>20?1: 0; }
   var RINGS=[
     {name:"Gathering Zone", sub:"Home ground", col:"200,170,110"},
     {name:"Ring 1 \u00b7 Washington Wasteland", col:"64,196,255"},
@@ -36045,6 +36103,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   // Square type -> what the square does in the idle game.
   function squareInfo(i){
     var s=BOARD[i]; var n=i+1; var t=s.type;
+    if(i>=40&&i<=45){let info=crewLocation(i);return {...info,name:info.shop?info.name:'Surface mine '+(i+1),sub:'Shallow ore near the faction homes.',jobs:['dig',...info.jobs]};}
     if(n===1) return {name:"Shelter Hatch",sub:"Start. Your people sat out the collapse huddled in a basement shelter. New survivors climb out here.",jobs:["scavenge","longshift"],teaser:true};
     if(n===37) return {name:"Capitol",sub:"Washington Wasteland's capital. Station a Veteran General here to keep Depot digs running.",jobs:["command","patrol"]};
     if(t==='FACTION')return {name:army(i).name+' base',sub:'Protected launch point. Train or collect scrap here.',jobs:['scrap','train']};
@@ -36129,6 +36188,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     s.v=s.v||1; s.scrapSites=s.scrapSites||{}; if(!Number.isInteger(s.richSite))s.richSite=null;
     // future: if(s.v<2){ ...; s.v=2; }
     s.people=s.people||[]; s.people.forEach(function(p){ if(!p.face||p.face.indexOf("s/")!==0) p.face=""; p.journal=p.journal||[]; p.st=p.st||{}; p.voice=p.voice||"warm"; p.story=p.story||"A drifter who turned up at the hatch."; p.joined=p.joined||Date.now(); }); s.castUsed=s.castUsed||[]; s.atHatch=s.atHatch||[]; s.drills=s.drills||[]; s.memorials=s.memorials||[]; s.log=s.log||[];
+    parkAir(s);
     if(typeof s.drones!=="number") s.drones=0;
     s.gear=s.gear||{}; s.rigs=s.rigs||[]; s.rigSlots=s.rigSlots||1; if(!s.tf){ s.tf={}; if((s.drills||[]).some(function(d){return d.kind!=="pick";})) s.tutDone=true; }
     s.mags=s.mags||{spent:0,visits:0,lastVisit:"",events:[],heard:{}}; s.mags.events=s.mags.events||[]; s.mags.heard=s.mags.heard||{};
@@ -36160,7 +36220,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     S=fresh();
     // Steele: the outpost starts EMPTY. Players race Sprint to save up for their first buy:
     // a win pays most, placing pays less (so you race more).
-    log("Day 1. Three knocks at the hatch. One space in the shelter.");
+    log("Day 1. Two knocks at the hatch. One space in the shelter.");
     save();
   }
 
@@ -36186,7 +36246,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     return !site||(site.until!=null&&site.until<=now())?2:site.left;
   }
   function scoutSite(p,from){
-    var choices=BOARD.map((_,i)=>i).filter(i=>i!==from&&i!==S.richSite&&ringOf(i)<=powerOf(p)&&squareInfo(i).jobs.includes('scrap')&&scrapLeft(i)>0);
+    var choices=BOARD.map((_,i)=>i).filter(i=>i!==from&&!groundStop(p,i)&&i!==S.richSite&&ringOf(i)<=powerOf(p)&&squareInfo(i).jobs.includes('scrap')&&scrapLeft(i)>0);
     choices.sort((a,b)=>distance(from,a)-distance(from,b));
     if(choices.length)S.richSite=rnd(choices.slice(0,3));
     return S.richSite;
@@ -36212,7 +36272,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     var net=gross-wage-fee;
     return out+' <b>Net '+(net>0?'+':'')+net+' credits'+note+'.</b>';
   }
-  function canStart(p,job,sq){ if(sq!==undefined) curSq=sq;
+  function canStart(p,job,sq){ if(sq!=null&&groundStop(p,sq))return groundStop(p,sq); if(isYara(p))return "Yara stays at camp."; if(sq!==undefined) curSq=sq;
     var J=JOBS[job]; if(!J) return "Unknown job";
     if(p.job) return "Busy";
     if(p.hurtUntil>now() && job!=="treat") return "Injured";
@@ -36229,12 +36289,13 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     return "";
   }
   function startJob(p, job, square, pilot){
+    if(isYara(pilot))return;
     var why=canStart(p,job,square); if(why){ toast(why); return; }
     var J=JOBS[job], hours=J.hours*(job==="command"?1:scale(square).time)*(has(p,"scout")?.85:1)*(has(p,"slow")?1.2:1), wage=jobWage(p,job);   // selling is always free, so nobody gets stuck holding ingots
     var d=null;
     if(J.needDrill){ d=drillFor(); if(d.wear>=70) hours*=1.4; }
     if(job==="treat") hours=Math.max(.25,(p.hurtUntil-now())/HOUR*SPEED/2);   // the Hospital heals twice as fast as waiting
-    if(p.hurtUntil>now()&&p.pos!==square)return toast("Rest or use a med kit before moving.");if(!spendMove(fare(p,square,pilot)))return toast("Not enough movement points.");
+    if(p.hurtUntil>now()&&p.pos!==square)return toast("Rest or use a med kit before moving.");if(pilot&&groundStop(pilot,square))return toast("The escort has no clear route.");if(!spendMove(fare(p,square,pilot)))return toast("Not enough movement points.");
     S.credits-=wage; if(job==="scavenge"||job==="longshift") S.tf.scav=1; if(job==="dig") S.tf.dig=1;
     if(job==="scrap"||job==="search")S.tf.scav=1;
     p.job={id:job, sq:square, start:now(), end:now()+H(hours), hours:hours, drill:d?d.id:null, pilot:pilot?pilot.id:null, wage:wage, auto:false};
@@ -36287,7 +36348,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     else if(J.risk){
       var pilot=j.pilot?byId(j.pilot):null;
       var rsk=jobRisk(j.id,p,!!pilot,j.sq), roll=Math.random();
-      if(roll<rsk.die){ if(pilot&&pilot.job){ pilot.job=null; } return die(p, "on a "+J.name+" at square "+(j.sq+1)); }
+      if(roll<rsk.die){ if(pilot&&pilot.job){ if(isYara(pilot))finishJob(pilot);else pilot.job=null; } return die(p, "on a "+J.name+" at square "+(j.sq+1)); }
       if(roll<rsk.die+rsk.hurt){ p.hurtUntil=now()+H(12); msg=p.name+" was injured on the "+J.name+" and needs a med kit or rest.";  }
       else{
         var pay=r10({salvage:30,bigsalvage:50,killzone:100,blacksite:150,centre:500}[j.id]*bonus*(has(p,"oldsoldier")?1.25:1)*(1+gearStat("kit",0)));
@@ -36313,6 +36374,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     if(gearGold("kit") && p.role==="general" && J.roles && j.id!=="command" && S.people.indexOf(p)>=0 && !(p.hurtUntil>now())){ p._repeat={id:j.id, sq:j.sq}; }
     log(msg);
     if(p.age >= p.startAge + p.career) retire(p);
+    else if(isYara(p)){checkWants();parkAir(S);}
   }
   function ageBy(p, hours){ p.startAge=p.startAge||p.age; p.ageHours=(p.ageHours||0)+hours; while(p.ageHours>=24){ p.ageHours-=24; p.age++; if(p.journal) speak(p,"birthday"); } }
   function die(p, where){
@@ -36416,7 +36478,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   function rigCycleMs(){ var sp=gearStat("rig",0)+(gearGold("drone")&&S.drones>0?.2:0); return H(2*(1-Math.min(.6,sp))); }
   function rigReady(r){ if(r.wear>=100) return 0; return Math.min(6, Math.floor((now()-r.since)/rigCycleMs())); }
   function collectRigs(){ var total=0; (S.rigs||[]).forEach(function(r){ var c=rigReady(r); if(!c) return; var per=3*(1+gearStat("rig",1))+(gearGold("rig")?1:0), got=0; for(var i=0;i<c;i++){ got+=sround(per); gearUse("rig"); } r.since=now(); r.wear=Math.min(100,r.wear+10*c); S.ingots+=got; total+=got; if(r.wear>=100){ log("The rig on Depot "+(r.sq+1)+" broke down. Repair it at a Progress Square."); magsEvent("broke"); } }); if(total){ log("Your rigs dug "+total+" ingots."); toast("Rigs: +"+total+" ingots"); } return total; }
-  function placeRig(){ var used=(S.rigs||[]).map(function(r){return r.sq;}); var sq=DEPOTS.filter(function(d){return used.indexOf(d)<0;})[0]; if(sq==null) return null; var r={id:(S.seq++), sq:sq, wear:0, since:now()}; S.rigs.push(r); return r; }
+  function placeRig(){ var used=(S.rigs||[]).map(function(r){return r.sq;}); var sq=DEPOTS.filter(function(d){return used.indexOf(d)<0&&!groundStop(null,d);})[0]; if(sq==null) return null; var r={id:(S.seq++), sq:sq, wear:0, since:now()}; S.rigs.push(r); return r; }
 
   // ---- Trust with Mags ----
   var TRUST=[{name:"Stranger",at:0},{name:"Customer",at:10},{name:"Regular",at:40},{name:"Trusted",at:100},{name:"Family",at:250}];
@@ -36477,6 +36539,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     var G0=GEAR[k], c=priceOf(backPrice(k,G0.price)), ing=G0.ingots||0;
     if(eraOf()<G0.era) return say("Not in stock yet. Come back in "+ERAS[G0.era].name+".");
     if(S.credits<c) return say(line("poor")); if(S.ingots<ing) return say(line("poorIngot"));
+    if(k==="rig"&&!DEPOTS.some(i=>!groundStop(null,i)&&!S.rigs.some(q=>q.sq===i)))return say("Scout a free depot first.");
     if(k==="rig" && (S.rigs||[]).length>=S.rigSlots) return say("One rig per slot. Buy a second slot from the back shelf, or wait till I've got one.");
     spend(c); S.ingots-=ing; sfx("spend");
     if(!S.gear[k]) S.gear[k]={uses:0,cells:[],gold:false};
@@ -36496,6 +36559,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     save(); renderShop(); render();
   }
   function hireAt(role, vet, cost, ashville, castId){
+    if(castId==="yara")return;
     if(S.credits<cost) return say(line("poor"));
     spend(cost); var np=newPerson(role,vet,castId);
     if(castId){ S.atHatch=(S.atHatch||[]).filter(function(x){return x!==castId;}); jot(np,"You came back for me. I won't forget that."); }
@@ -36702,6 +36766,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
       ns.memorials.sort(function(a,b){ return (a.t||0)-(b.t||0); });
       if(S.castUsed) ns.castUsed=(ns.castUsed||[]).concat(S.castUsed.filter(function(c){ return (ns.castUsed||[]).indexOf(c)<0; }));
     }
+    parkAir(ns);
     leaveFront();delete ns.cloud;delete ns._pending;
     ns.atHatch=(ns.atHatch||[]).filter(id=>!ns.castUsed.includes(id));
     ns.people.forEach(p=>{if(p.job?.escortOf&&!ns.people.some(q=>q.id===p.job.escortOf))p.job=null;});
@@ -36815,11 +36880,13 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   function sqRect(i){ var s=BOARD[i], xy=cellXY(s); return {l:xy.x/560*100, t:xy.y/560*100, w:CELL/560*100}; }
   // Walk a survivor along the spiral, square by square, to the target.
   function walk(p, target){
+    if(isYara(p))return;
     p.walkFrom=p.pos; p.pos=target;
     var tok=boardEl && boardEl.querySelector('[data-pid="'+p.id+'"]'); if(!tok){ return; }
     // Free movement (like Phase 2): step straight across the grid, diagonals allowed.
     clearTimeout(tok._step);var path=[], A=BOARD[p.walkFrom], B=BOARD[target], r=A.row, c=A.col;
     while(r!==B.row || c!==B.col){ r+=Math.sign(B.row-r); c+=Math.sign(B.col-c); path.push(idxAt(r,c)); }
+    if(S.season)path=groundPath(S.season,{...S.season.sides[0],pos:p.walkFrom},target);
     var k=0; (function next(){ if(k>=path.length) return; place(tok,path[k],p); k++; tok._step=setTimeout(next,130); })();
   }
   var IDX={}; function idxAt(r,c){ if(!IDX.ready){ BOARD.forEach(function(s,i){ IDX[s.row+","+s.col]=i; }); IDX.ready=true; } return IDX[r+","+c]; }
@@ -36837,7 +36904,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     return '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+path+'"/></svg><span>'+label+'</span>';
   }
   function selectTile(i){
-    if(front)return aimAt(i);selSq=i;usePilot=false;render();
+    if(front)return aimAt(i);let why=groundStop(byId(selPerson),i);if(why)return toast(why);selSq=i;usePilot=false;render();
     var box=document.getElementById('o2SqCard');
     if(box){sideEl.scrollTop=0;if(matchMedia('(max-width: 850px)').matches)box.scrollIntoView({block:'start'});}
   }
@@ -36877,7 +36944,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
       <h4>Real time per round</h4>
       <div class="ssPace" role="group" aria-label="Time per round">${[[1,"Fast","1 minute"],[720,"Relaxed","12 hours"],[1440,"Eternal","24 hours"]].map(([n,title,time])=>option("pace",n,title+"<small>"+time+"</small>")).join("")}</div>
       <p><strong>20 credits per round</strong> + 10 per occupied site.</p>
-      <p>Each faction gets one order. The clock unlocks the next round. Drop your unit to move everyone together. Rounds never stack while you’re away.</p>
+      <p>Each faction gets one flight and one move. The clock unlocks the next round. Scan first, then move your squad. Rounds never stack while you’re away.</p>
       <footer><button type="button" data-m="close">Later</button><button type="button" class="ssStart">Start game</button></footer>
     </section>`);
     const panel=host.querySelector(".seasonSetup");
@@ -36908,6 +36975,171 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   function validSeason(s){
     return s&&[1,720,1440].includes(s.minutes)&&Number.isInteger(s.round)&&Number.isFinite(s.next)&&Array.isArray(s.history)&&Array.isArray(s.sides)&&s.sides.length>=2&&s.sides.length<=6&&s.sides.every(q=>Number.isInteger(q.id)&&army(q.id)&&Number.isInteger(q.pos)&&BOARD[q.pos]&&Number.isFinite(q.ap)&&Number.isFinite(q.score))&&Array.isArray(s.sites)&&s.sites.every(i=>seasonSites().includes(i))&&s.claims&&typeof s.claims==='object';
   }
+  function airSquare(i){return Number.isInteger(i)&&!!BOARD[i]}
+  function airArea(i){
+    let {row,col}=BOARD[i],out=[];
+    for(let r=row-1;r<=row+1;r++)for(let c=col-1;c<=col+1;c++){
+      let j=idxAt(r,c);if(airSquare(j))out.push(j);
+    }
+    return out;
+  }
+  function initAir(s){
+    s.sides.forEach((t,k)=>{
+      const a=t.air??={contact:false,guard:null,last:null,history:[]};
+      const seen=a.seen??(k?[]:s.explored||[]);
+      a.seen=[...new Set([...seen,...airArea(t.id),t.pos].filter(airSquare))];
+    });
+    // Fixed gaps leave all sites connected; preserve migrated crews' starting tiles.
+    s.airSafe??=s.sides.map(t=>t.pos);
+  }
+  function hazardAt(s,i){
+    if(!airSquare(i)||i<=6||s.sites.includes(i)||s.airSafe?.includes(i))return '';
+    const p=BOARD[i].row*11+BOARD[i].col;
+    return [24,29,36,42,60,66,74,92,107].includes(p)?'Trap':
+      [27,32,34,40,57,63,71,78,87,100,116].includes(p)?'Bandits':'';
+  }
+  function airLegal(s,t,o){
+    if(!airSquare(o?.sq))return 'Choose a square on the map.';
+    if(o.mode==='guard'){
+      if(!t.air.contact)return 'Spot a rival drone first.';
+      return o.sq===t.id||o.sq===t.pos||s.claims[o.sq]?.id===t.id?'':'Guard your base, crew or a held site.';
+    }
+    if(o.mode!=='scout')return 'Choose Scout or Guard.';
+    return t.air.seen.some(i=>distance(i,o.sq)<=1)?'':'Scout within one step of revealed ground.';
+  }
+  function airOrder(s,t){
+    const a=t.air,seen=new Set(a.seen),home=BOARD[t.id];
+    if(a.contact&&a.last?.mode!=='guard'&&a.last?.sighting)return {mode:'guard',sq:t.pos};
+    let best=-Infinity,sq=t.pos;
+    // Never enumerate hidden objectives, opponents' positions or unseen hazards.
+    const sites=a.seen.filter(i=>s.sites.includes(i)&&s.claims[i]?.id!==t.id);
+    for(const i of new Set(a.seen.flatMap(airArea))){
+      const area=airArea(i),fresh=area.filter(j=>!seen.has(j)).length;
+      const near=sites.some(j=>distance(i,j)<=1);
+      const value=fresh*4+(near?3:0)+BOARD[i].row*1.4-Math.abs(BOARD[i].col-home.col)*.6;
+      if(value>best){best=value;sq=i}
+    }
+    return {mode:'scout',sq};
+  }
+  function flyAll(s,orders){
+    if(!Array.isArray(orders)||orders.length!==s.sides.length||
+      s.sides.some((t,k)=>airLegal(s,t,orders[k])))return null;
+    return s.sides.map((t,k)=>{
+      const {mode,sq}=orders[k],a=t.air,before=a.seen.length;
+      if(mode==='scout')a.seen=[...new Set([...a.seen,...airArea(sq)])];
+      const sighting=orders.some((o,j)=>j!==k&&(a.seen.includes(o.sq)||distance(sq,o.sq)<=2));
+      a.contact||=sighting;
+      a.guard=mode==='guard'?sq:null;
+      a.last={id:t.id,mode,sq,fresh:a.seen.length-before,sighting,guard:a.guard};
+      a.history.unshift(a.last);a.history.length=Math.min(a.history.length,8);
+      return a.last;
+    });
+  }
+  function airVisible(s,viewer,other,sq=other.pos){
+    return viewer.air.seen.includes(sq)&&(viewer.id===other.id||other.air.guard!==sq);
+  }
+  function groundPath(s,t,i){
+    const seen=new Set(t.air.seen),queue=[t.pos],prev=new Map([[t.pos,null]]);
+    if(!seen.has(i))return [];
+    for(let k=0;k<queue.length;k++){
+      const from=queue[k];
+      if(from===i){
+        const path=[];
+        for(let j=i;j!==t.pos;j=prev.get(j))path.push(j);
+        return path.reverse();
+      }
+      for(const j of airArea(from)){
+        if(prev.has(j)||!seen.has(j)||(j>=1&&j<=6&&j!==t.id)||hazardAt(s,j))continue;
+        prev.set(j,from);queue.push(j);
+      }
+    }
+    return [];
+  }
+  function groundSteps(s,t,i){return i===t.pos?0:groundPath(s,t,i).length||Infinity}
+  function groundLegal(s,t,i){
+    if(!airSquare(i))return 'Choose a square on the map.';
+    if(!t.air.seen.includes(i))return 'Scout this square first.';
+    if(i>=1&&i<=6&&i!==t.id)return 'Protected base.';
+    const h=hazardAt(s,i);
+    if(h)return h+' blocking this square.';
+    return groundSteps(s,t,i)===Infinity?'Scout a clear route first.':'';
+  }
+
+  let airMode='scout',fogAtlas;
+  function fogTexture(){return 'url(leaders/atlas.webp)'}
+  function needFlight(s){return !!s&&roundReady(s)&&!s.flew}
+  function operatorTurn(s){
+    if(!s)return;
+    if(!s.sides.every(t=>Array.isArray(t.air?.seen))){
+      initAir(s);
+      let me=s.sides[0];
+      let oldPositions=[...S.people.map(p=>p.pos),...S.rigs.map(r=>r.sq)];
+      me.air.seen=Array.from(new Set([...me.air.seen,...oldPositions]));
+      s.airSafe=Array.from(new Set([...s.airSafe,...oldPositions]));
+      s.flew=false;
+    }
+    for(let t of s.sides.slice(1))if(!s.flew&&!t.flight)t.flight=airOrder(s,t);
+  }
+  function sendFlight(i){
+    let s=S.season,me=s.sides[0],order={mode:airMode,sq:i};
+    if(!needFlight(s)||airLegal(s,me,order))return;
+    let orders=[order,...s.sides.slice(1).map(t=>t.flight)];
+    let results=flyAll(s,orders);if(!results)return fieldMessage('Choose another square.');
+    s.flew=true;airMode='scout';
+    for(let t of s.sides)t.flight=null;
+    planAI(s);save();render();sfx('tech');
+    boardEl.querySelectorAll('.o2-sq').forEach((cell,k)=>{
+      if(distance(k,i)<=(order.mode==='guard'?0:1)&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        cell.animate([{boxShadow:'inset 0 0 30px #80ffe2'},{boxShadow:'inset 0 0 0 transparent'}],{duration:800});
+    });
+  }
+  function flightPaint(){
+    let s=S.season,me=s?.sides[0],flying=front&&needFlight(s);
+    root.classList.toggle('airborne',flying);
+    if(s&&!boardEl.style.getPropertyValue('--atlas'))boardEl.style.setProperty('--atlas',fogTexture());let seen=new Set(me?.air.seen||[]);
+    boardEl.querySelectorAll('.o2-sq').forEach((tile,i)=>{
+      let hidden=!!s&&!seen.has(i),hazard=!hidden&&s?hazardAt(s,i):'';
+      tile.classList.toggle('unseen',hidden);tile.classList.remove('sweep');
+      tile.classList.toggle('guarded',!!s&&me.air.guard===i);
+      tile.classList.toggle('obstacle',!!hazard);
+      tile.dataset.obstacle=hazard==='Bandits'?'Bandits':hazard==='Trap'?'Trap':hazard?'Closed':'';
+      const choice=flying&&!airLegal(s,me,{mode:airMode,sq:i});
+      tile.classList.toggle('zone',!!choice&&(airMode==='guard'||hidden));
+      tile.classList.toggle('shieldZone',!!choice&&airMode==='guard');
+      if(hidden){
+
+        tile.style.setProperty('--x',BOARD[i].col*10+'%');tile.style.setProperty('--y',BOARD[i].row*10+'%');
+        tile.classList.remove('dest','rich','landmark','hintSite','homeBase','onRoute','o2-target','o2-cap');
+        tile.title=choice?'Scan here':'Unscanned';tile.setAttribute('aria-label',tile.title);
+      }else if(hazard){tile.title=hazard+' · Route blocked';tile.setAttribute('aria-label',tile.title)}
+      else if(!front)tile.title=squareInfo(i).name;
+    });
+  }
+  function groundStop(p,i){
+    let s=S?.season;if(!s||!s.sides[0].air)return '';
+    let t=s.sides[0];
+    if(!t.air.seen.includes(i))return 'Unscanned. Send the drone from the faction map.';
+    if(p?.pos===i)return '';
+    return groundLegal(s,p?{...t,pos:p.pos}:t,i);
+  }
+  function stepsFor(p,i){
+    let s=S.season;if(!s||p.pos===i)return distance(p.pos,i);
+    return groundSteps(s,{...s.sides[0],pos:p.pos},i);
+  }
+  function launchPanel(s){
+    let me=s.sides[0],guard=airMode==='guard',contact=me.air.contact;
+    return '<section class="moveInfo airBrief"><div class="unitBadge" style="background-image:url('+airFace()+')"></div><div class="o2-h">'+airName()+' · At camp</div>'+
+      '<h2>'+(guard?'Cover your crew':'Drag the drone')+'</h2>'+
+      '<p id="dropNote" aria-live="polite">'+(guard?'Drop onto your base, squad or a claimed site. Rival scans reveal terrain there, not your crew.':'Drop onto the glowing edge of the fog. Scan nearby ground before moving your squad.')+'</p>'+
+      (contact?'<div class="radioCall">Rival drone spotted. Choose one flight this turn.</div><div class="airChoices"><button class="o2-b" data-a="scanOrder" aria-pressed="'+!guard+'">Scout</button><button class="o2-b" data-a="guardOrder" aria-pressed="'+guard+'">Guard</button></div>':'')+(guard?'<button class="o2-b" style="margin-top:10px" data-a="guardBase">Guard home base</button>':'')+'</section>';
+  }
+  function flightReport(s){
+    const t=s.sides[0],r=t.air.last;
+    if(!r)return '';
+    let hazards=new Set(t.air.seen.filter(i=>distance(r.sq,i)<=1).map(i=>hazardAt(s,i)).filter(Boolean));
+    return '<div class="airReport">'+(r.mode==='guard'?'Guard active · crew hidden here this turn':r.fresh+' new squares scanned'+(hazards.size?' · '+Array.from(hazards).join(' / ')+' ahead':''))+(r.sighting?'<br>Rival drone spotted. Guard available next turn.':'')+'</div>';
+  }
+
   function beginSeason(id,n,minutes){
     if(S.season||!army(id)||![1,2,3,4,5].includes(n)||![1,720,1440].includes(minutes))return;
     let others=FACTION_DEFAULTS.map(f=>f.id).filter(x=>x!==id), ids=[id];
@@ -36915,7 +37147,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     let tiles=seasonSites(),s=S.season={minutes,round:0,next:0,claims:{},history:[],sides:ids.map(id=>({id,pos:id,ap:100,score:0})),sites:ids.map(i=>tiles[i-1]).sort((a,b)=>BOARD[a].col-BOARD[b].col).concat(tiles[6])};
     S.people.forEach(p=>{if(!p.job&&p.pos===0)p.pos=id});
     boardEl.querySelectorAll('.o2-tok').forEach(t=>t.remove());
-    planAI(s);save();openFront();
+    operatorTurn(s);save();openFront();
   }
   function roundReady(s){return s.next<=now()}
   function roundTime(s){
@@ -36923,15 +37155,22 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     if(sec<=0)return 'Ready';
     return sec<3600?Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'):Math.floor(sec/3600)+'h '+Math.floor(sec%3600/60)+'m';
   }
-  function travelCost(team,i){return 10*distance(team.pos,i)}
+  function travelCost(team,i){return 10*groundSteps(S.season,team,i)}
   function planAI(s){
     // Commit once, before the human can select a target, including on save/reload.
     for(let t of s.sides.slice(1)){
       let best=-Infinity;t.order=t.pos;
-      for(let i of s.sites){
+      for(let i of t.air.seen){
+        if(groundLegal(s,t,i))continue;
+        if(!s.sites.includes(i)){
+          let v=BOARD[i].row*.22-distance(t.pos,i)*.05;
+          if(travelCost(t,i)<=t.ap&&v>best){best=v;t.order=i}
+          continue;
+        }
         let price=travelCost(t,i);if(price>t.ap)continue;
         let own=s.claims[i]?.id===t.id;
-        let value=(own?-3:s.claims[i]?1:0)-price/20+Math.random()*3;
+        let value=(own?3:7)-price/25+Math.random()*2;
+        if(s.sides.some(q=>q!==t&&q.pos===i&&airVisible(s,t,q)))value-=1;
         if(!s.round&&i===idxAt(4,2*(t.id-1)))value+=9;
         if(value>best){best=value;t.order=i}
       }
@@ -36939,10 +37178,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   }
   function resolveRound(i){
     let s=S.season,t=s.sides[0];
-    if(cannotDrop(i))return;
-    let explored=new Set(s.explored||[]);
-    BOARD.forEach((_,j)=>{if(distance(i,j)<=2)explored.add(j)});
-    s.explored=Array.from(explored);
+    if(!s.flew||cannotDrop(i))return;
     let orders=s.sides.map((q,k)=>k?q.order:i),dest={},result=[];
     for(let [j,q] of s.sides.entries()){
       let to=orders[j],cost=travelCost(q,to);
@@ -36963,7 +37199,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     }
     s.last=result;s.history.unshift(result);s.history.length=Math.min(s.history.length,10);
     s.next=now()+s.minutes*60000;aim=null;
-    planAI(s);log('Round '+s.round+': '+army(t.id).name+' earned '+result[0].earned+' credits. '+(result[0].tie?'Contested site.':''));
+    s.flew=false;operatorTurn(s);log('Round '+s.round+': '+army(t.id).name+' earned '+result[0].earned+' credits. '+(result[0].tie?'Contested site.':''));
     save();render();sfx('coin');sideEl.scrollTop=0;root.querySelector('.o2-main').scrollTop=0;
   }
   function roundLink(){return '<button class="o2-b o2-go" data-camp="front">Resume game</button>';}
@@ -36978,7 +37214,8 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     const s=S.season,t=s.sides[0];
     if(!roundReady(s))return 'Next turn in '+roundTime(s);
     if(i==null||!BOARD[i])return 'Drop inside the map.';
-    if(i>=1&&i<=6&&i!==t.id)return 'Protected base. Choose another square.';
+    if(needFlight(s))return airLegal(s,t,{mode:airMode,sq:i});
+    let stop=groundLegal(s,t,i);if(stop)return stop;
     if(travelCost(t,i)>t.ap)return 'Too far. Choose a closer square.';
     return '';
   }
@@ -36993,12 +37230,13 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     if(i===aim)return;
     aim=i;let t=S.season.sides[0],why=cannotDrop(i);
     boardEl.querySelectorAll('.reach,.landing').forEach(c=>c.classList.remove('reach','landing'));
+    boardEl.querySelectorAll('.sweep').forEach(n=>n.classList.remove('sweep'));
     if(i==null||why){fieldMessage(why||'Drop inside the map.');return;}
-    let {row:r,col:c}=BOARD[t.pos],b=BOARD[i];
-    while(r!==b.row||c!==b.col){
-      r+=Math.sign(b.row-r);c+=Math.sign(b.col-c);
-      boardEl.querySelector('[data-sq="'+idxAt(r,c)+'"]').classList.add('reach');
+    if(needFlight(S.season)){
+      for(let k of airMode==='guard'?[i]:airArea(i))boardEl.querySelector('[data-sq="'+k+'"]').classList.add('sweep');
+      fieldMessage(airMode==='guard'?'Release to guard this square.':'Release to scan this area.');return;
     }
+    groundPath(S.season,t,i).forEach(j=>boardEl.querySelector('[data-sq="'+j+'"]').classList.add('reach'));
     boardEl.querySelector('[data-sq="'+i+'"]').classList.add('landing');
     fieldMessage((i===t.pos?'Stay here':siteTitle(i))+' · '+travelCost(t,i)+' points');
   }
@@ -37006,14 +37244,14 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     let why=cannotDrop(i);tapMode=false;aim=null;
     boardEl.classList.remove('placing');
     boardEl.querySelectorAll('.reach,.landing').forEach(c=>c.classList.remove('reach','landing'));
-    if(why){fieldMessage(why);return;}
-    resolveRound(i);
+    boardEl.querySelectorAll('.sweep').forEach(n=>n.classList.remove('sweep'));if(why){fieldMessage(why);return;}
+    if(needFlight(S.season))sendFlight(i);else resolveRound(i);
   }
   function aimAt(i){
     if(!front)return;
     if(!roundReady(S.season)){fieldMessage('Next turn in '+roundTime(S.season));return;}
     if(tapMode){placeOrder(i);return;}
-    fieldMessage('Drag your gold-ringed unit, or tap it first.');
+    fieldMessage(needFlight(S.season)?'Drag the drone or tap it first.':'Drag your gold-ringed unit, or tap it first.');
   }
   function wireUnit(){
     const unit=el('button','fieldUnit mine');unit.type='button';unit.id='yourUnit';
@@ -37022,7 +37260,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
       tapMode=true;boardEl.classList.add('placing');fieldMessage('Tap a square to move.');};
     unit.addEventListener('click',e=>{if(!e.detail&&front)select()});
     unit.onpointerdown=e=>{
-      if(!front||!e.isPrimary||e.button!==0||heldPiece)return;
+      if(front&&needFlight(S.season)&&!unit.classList.contains('fly')){renderFront();return;}if(!front||!e.isPrimary||e.button!==0||heldPiece)return;
       e.preventDefault();
       if(!roundReady(S.season)){fieldMessage('Next turn in '+roundTime(S.season));return;}
       unit.setPointerCapture(e.pointerId);
@@ -37042,7 +37280,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
       if(abort||!front){tapMode=false;aim=null;boardEl.classList.remove('placing');if(front)renderFront();return;}
       if(!d.dragged&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<5){select();return;}
       let i=pointToIndex(e.clientX,e.clientY);
-      if(i===S.season.sides[0].pos){boardEl.classList.remove('placing');aim=null;tapMode=false;renderFront();return;}
+      if(!needFlight(S.season)&&i===S.season.sides[0].pos){boardEl.classList.remove('placing');aim=null;tapMode=false;renderFront();return;}
       placeOrder(i);
     }
     unit.onpointerup=e=>finish(e,false);
@@ -37054,7 +37292,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
       if(e.key==='Enter'&&tapMode&&aim!=null){e.preventDefault();placeOrder(aim);return;}
       const delta={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]}[e.key];if(!delta)return;
       e.preventDefault();tapMode=true;boardEl.classList.add('placing');
-      let b=BOARD[aim??S.season.sides[0].pos];hoverRoute(idxAt(Math.min(10,Math.max(0,b.row+delta[0])),Math.min(10,Math.max(0,b.col+delta[1]))));
+      let b=BOARD[aim??(needFlight(S.season)?S.season.sides[0].id:S.season.sides[0].pos)];hoverRoute(idxAt(Math.min(10,Math.max(0,b.row+delta[0])),Math.min(10,Math.max(0,b.col+delta[1]))));
     };
   }
   function renderFront(){
@@ -37064,7 +37302,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     root.querySelector('#mapHint').textContent=army(me.id).name;
     boardEl.querySelectorAll('.o2-sq').forEach((tile,i)=>{
       let site=s.sites.includes(i),base=s.sides.some(t=>t.id===i),owner=s.claims[i]?.id;
-      let seen=distance(me.pos,i)<=2||s.explored?.includes(i)||site||base;
+      let seen=me.air.seen.includes(i);
       tile.classList.remove('reach','landing','o2-target','o2-sel','rich');
       tile.classList.toggle('haze',!seen);
       tile.classList.toggle('landmark',site);
@@ -37074,28 +37312,50 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
       tile.title=site?siteTitle(i)+(owner?' · '+army(owner).name:''):base?siteTitle(i):'Explore';
       tile.setAttribute('aria-label',tile.title+' · '+travelCost(me,i)+' points');tile.tabIndex=-1;
     });
+    boardEl.querySelectorAll('.parkedUnit').forEach(x=>x.remove());flightPaint();
+    const flight=needFlight(s);
     s.sides.forEach((t,k)=>{
       let piece=k?boardEl.querySelector('#rival'+t.id):boardEl.querySelector('#yourUnit');
       if(!piece){piece=el('div','fieldUnit rival');piece.id='rival'+t.id;boardEl.append(piece)}
+      piece.hidden=!!k&&!airVisible(s,me,t);
+      if(!k){
+        piece.classList.toggle('fly',flight);
+        piece.setAttribute('aria-label',flight?'Drone · drag to '+airMode:'Squad · drag to move');
+        piece.innerHTML=flight?'<svg viewBox="0 0 40 40"><path d="M9 9L31 31M9 31L31 9"/><rect x="15" y="14" width="10" height="12" rx="3"/><circle cx="9" cy="9" r="6"/><circle cx="31" cy="9" r="6"/><circle cx="9" cy="31" r="6"/><circle cx="31" cy="31" r="6"/></svg>':'';
+      }
       piece.style.backgroundImage='url('+unitPhoto(t.id)+')';
       piece.style.setProperty('--team',army(t.id).color);
       piece.title=k?army(t.id).name:'You · '+army(me.id).name;
-      let b=BOARD[t.pos],shift=k&&s.sides.slice(0,k).some(q=>q.pos===t.pos)?(b.col===10?-1:1)*3.5:0;
+      let b=BOARD[!k&&flight?t.id:t.pos],shift=k&&s.sides.slice(0,k).some(q=>q.pos===t.pos)?(b.col===10?-1:1)*3.5:0;
       piece.style.left=((b.col+.5)*100/11+shift)+'%';piece.style.top=((b.row+.5)*100/11)+'%';
       piece.classList.toggle('resting',!ready);
     });
-    let title=ready?'Drag your unit':last?.tie?'Site contested':s.sites.includes(me.pos)?siteTitle(me.pos)+' claimed':me.pos===me.id?'Home base':'Ground scouted';
-    let next=ready?(!s.round?'Drop the gold portrait on a glowing square.':'Move to another gold square, or hold your ground.'):last?.tie?'A rival arrived too. Neither side takes this site.':s.sites.includes(me.pos)?'You keep this site through your next turn. Claim another to earn from both.':me.pos===me.id?'Your squad is at home. Head for a gold square next.':'Nearby terrain revealed. Move onto a gold square for extra income.';
+    boardEl.querySelectorAll('.flightMark').forEach(t=>t.remove());
+    if(!flight)for(let rival of s.sides.slice(1)){
+      let j=rival.air.last?.sq;if(!me.air.seen.includes(j))continue;
+      let dot=el('i','flightMark');dot.style.left=(BOARD[j].col*100/11+5)+'%';dot.style.top=(BOARD[j].row*100/11+.7)+'%';boardEl.append(dot)
+    }
+    if(flight){
+      if(me.pos!==me.id){
+        let marker=el('div','fieldUnit rival');marker.style.backgroundImage='url('+unitPhoto(me.id)+')';
+        marker.style.setProperty('--team','#f8d07d');marker.style.left=((BOARD[me.pos].col+.5)*100/11)+'%';marker.style.top=((BOARD[me.pos].row+.5)*100/11)+'%';
+        marker.classList.add('parkedUnit');boardEl.append(marker);
+      }
+      sideEl.innerHTML=launchPanel(s);lastTick=tickState();return
+    }
+    let title=ready?'Drag your unit':last?.tie?'Site contested':s.sites.includes(me.pos)?siteTitle(me.pos)+' claimed':me.pos===me.id?'Home base':'In position';
+    let next=ready?'Drag the gold portrait across scanned ground. Flags earn credits. Avoid striped squares.':last?.tie?'Both teams arrived together. No claim.':s.sites.includes(me.pos)?'This site pays through your next turn.':'Your squad is in position. The drone can explore farther next turn.';
     let rows=s.sides.slice().sort((x,y)=>y.score-x.score).map(t=>'<div class="standing"><span style="color:'+army(t.id).color+'">'+army(t.id).name+(t===me?' · You':'')+'</span><b>'+t.score+'</b></div>').join('');
     sideEl.innerHTML='<section class="moveInfo"><div class="unitBadge" style="background-image:url('+unitPhoto(me.id)+')"></div><div class="o2-h">'+army(me.id).name+'</div><h2>'+title+'</h2><p id="dropNote" aria-live="polite">'+next+'</p>'+
-      (last?'<div class="turnReward">+'+last.earned+' credits <span>Turn '+s.round+'</span></div>':'')+
-      (!ready?'<div class="nextTime">Next move in <b data-time>'+roundTime(s)+'</b></div>':s.round?'<button class="o2-b" data-a="stay">Hold position</button>':'')+
+      flightReport(s)+(last?'<div class="turnReward">+'+last.earned+' credits <span>Turn '+s.round+'</span></div>':'')+
+      (!ready?'<div class="nextTime">Next move in <b data-time>'+roundTime(s)+'</b></div>':s.flew?'<button class="o2-b" data-a="stay">Hold position</button>':'')+
       (!ready&&canOpenHatch()?'<button class="o2-b" data-a="joinCrew" style="margin-top:14px">Recruit your first survivor</button>':'')+
       '</section>'+(last?'<details class="standings"><summary>Faction standings</summary>'+rows+'</details>':'');
     lastTick=tickState();
   }
   function leaveFront(){
     if(!front)return;
+    boardEl.querySelectorAll('.flightMark').forEach(n=>n.remove());root.classList.remove('airborne');airMode='scout';
     front=false;aim=null;heldPiece=null;tapMode=false;root.classList.remove('front');boardEl.classList.remove('placing');
     boardEl.querySelectorAll('.rival').forEach(t=>t.remove());
     let u=boardEl.querySelector('#yourUnit');u.classList.remove('lift');u.style.translate='';
@@ -37117,10 +37377,10 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     return Math.max(Math.abs(BOARD[a].row-BOARD[b].row),Math.abs(BOARD[a].col-BOARD[b].col));
   }
   function wing(p){return usePilot&&S.drones?S.people.find(q=>q!==p&&q.role==='pilot'&&!q.job&&q.hurtUntil<=now()):null}
-  function fare(p,i,pilot){return 10*(distance(p.pos,i)+(pilot?distance(pilot.pos,i):0))}
+  function fare(p,i,pilot){return 10*(stepsFor(p,i)+(pilot?stepsFor(pilot,i):0))}
   function spendMove(n){if(fuel()<n)return false;if(S.moves===100&&n)S.moveStamp=now();S.moves-=n;return true}
   function travel(p,i){
-    if(!p||p.job||i===p.pos||ringOf(i)>powerOf(p)||p.hurtUntil>now()||!spendMove(fare(p,i)))return;
+    if(!p||groundStop(p,i)||p.job||i===p.pos||ringOf(i)>powerOf(p)||p.hurtUntil>now()||!spendMove(fare(p,i)))return;
     walk(p,i);usePilot=false;save();render();sfx('click');
   }
   function campSwitch(show,filter='near'){
@@ -37242,12 +37502,12 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     root.classList.toggle('introCamp',!S.season&&!S.people.length&&!fieldOpen&&!S.memorials.length);
     let p=byId(selPerson),room=root.querySelector('#campRoom'),done=S.people.find(q=>ready(q)&&!q.job.escortOf),fresh=canOpenHatch();
     let target=fresh?'hatch':done?'claim':p?'field':'hire',cta=fresh?'Open the hatch':done?'Collect '+first(done)+'’s haul':p?'Send a crew':'Hire a survivor';
-    let heading=fresh?'Three knocks at the hatch.':!p?'The shelter is quiet.':done?first(done)+' has news.':p.job?first(p)+' is in the field.':'Where to, Commander?';
-    let line=fresh?'Three survivors need shelter. You have food for one.':!p?'Race for credits to bring in a new crew.':done?'Your crew keeps its position after you collect.':p.job?'Your crew is working. You can race while you wait.':'Crew jobs gather supplies. Open the faction map to compete for sites.';
+    let heading=fresh?'Two knocks at the hatch.':!p?'The shelter is quiet.':done?first(done)+' has news.':p.job?first(p)+' is in the field.':'Where to, Commander?';
+    let line=fresh?'Two survivors need shelter. You have food for one.':!p?'Race for credits to bring in a new crew.':done?'Your crew keeps its position after you collect.':p.job?'Your crew is working. You can race while you wait.':'Crew jobs gather supplies. Open the faction map to compete for sites.';
     if(!S.season){target='season';cta='Set up factions';heading='Your outpost.';line='Choose a faction, your rivals and how often you want to play. Nobody advances without you.';}
     if(S.season&&p?.job&&!done)cta='Check the field';
     room.innerHTML='<section class="campHero"><div><small>Day '+dayNo()+' &nbsp; / &nbsp; Shelter hatch</small><h1>'+heading+'</h1><p>'+line+'</p><div class="campBtns"><button class="o2-b o2-go" data-camp="'+target+'">'+cta+'</button><button class="o2-b" data-camp="master">Call camp master</button></div></div></section>'+
-      '<section class="campCrew"><div class="fieldTop"><strong>Your crew</strong><button class="o2-b" data-camp="field">'+(p?'View battlefield':'View terrain')+'</button></div>'+
+      '<section class="campCrew">'+(S.season?airCard():'')+'<div class="fieldTop"><strong>Your crew</strong><button class="o2-b" data-camp="field">'+(p?'View battlefield':'View terrain')+'</button></div>'+
       (S.people.length?S.people.map(q=>q.job?workCard(q):'<div class="campRow"><button class="campBio" data-camp="bio" data-member="'+q.id+'" style="background-image:'+faceUrl(q)+'" aria-label="Read '+q.name+'’s journal"></button><div><strong>'+q.name+'</strong> · '+ROLES[q.role].name+'<br><span data-clock="'+q.id+'">'+crewState(q)+'</span></div><button class="o2-b" data-camp="follow" data-member="'+q.id+'">'+(q.job?'Locate':'Orders')+'</button></div>').join(''):'<p>Your first survivor joins for free. No race required.</p>')+
       '<div class="campLinks"><button data-camp="reports">Camp log</button><button data-camp="guide">Field guide</button>'+(!window.G?.started?'<button data-camp="setup">Local race setup</button>':'')+'</div></section>';
     if(!S.season){
@@ -37267,24 +37527,25 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     if(front)return renderFront();
     let pts=fuel();
     root.querySelector('#mapDay').textContent=pts+' / 100 move points';
-    let allowed=i=>!p||ringOf(i)<=powerOf(p);
+    let allowed=i=>!groundStop(p,i)&&(!p||ringOf(i)<=powerOf(p));
     let at=i=>squareInfo(i).jobs, near=(key)=>BOARD.map((_,i)=>i).filter(i=>allowed(i)&&at(i).includes(key)&&(key!=='scrap'||scrapLeft(i)>0)).sort((a,b)=>p?distance(p.pos,a)-distance(p.pos,b):a-b);
     routes=filterJob==='near'?['scrap','search','dig'].map(k=>near(k)[0]).filter(i=>i!=null):near(filterJob).slice(0,4);
-    if(S.richSite!=null&&!routes.includes(S.richSite)&&['near','scrap'].includes(filterJob))routes.unshift(S.richSite);
+    if(S.richSite!=null&&allowed(S.richSite)&&!routes.includes(S.richSite)&&['near','scrap'].includes(filterJob))routes.unshift(S.richSite);
     let cells=boardEl.querySelectorAll('.o2-sq'),path=new Set();
     if(p&&selSq!=null){let a=BOARD[p.pos],b=BOARD[selSq],r=a.row,c=a.col;while(r!==b.row||c!==b.col){r+=Math.sign(b.row-r);c+=Math.sign(b.col-c);path.add(idxAt(r,c))}}
+    if(p&&selSq!=null&&S.season)path=new Set(groundPath(S.season,{...S.season.sides[0],pos:p.pos},selSq));
     cells.forEach((cell,i)=>{
       cell.classList.toggle('rich',i===S.richSite);
       cell.classList.toggle('dest',routes.includes(i)||i===selSq||i===0);
       cell.classList.toggle('onRoute',path.has(i));cell.classList.toggle('controlled',i===p?.pos);
       cell.classList.remove('o2-target');cell.setAttribute('aria-label',squareInfo(i).name+(p?' · '+fare(p,i)+' points':''));
     });
-    boardEl.querySelectorAll('.o2-tok').forEach(t=>t.classList.toggle('lead',+t.dataset.pid===p?.id));
+    flightPaint();boardEl.querySelectorAll('.o2-tok').forEach(t=>t.classList.toggle('lead',+t.dataset.pid===p?.id));
     root.querySelector('#mapHint').textContent=selSq!=null?squareInfo(selSq).name:'Drag a portrait or tap a square';
   }
   function campMaster(){
-    if(front){modal('<section class="hx hx-help"><div class="hx-label">Camp master / Faction orders</div><h3>Take a site</h3><p>Drag your portrait onto a flag to claim it. Other squares reveal nearby ground. The squad moves separately from workers back at camp.</p><p>Each step costs 10 squad points. Hold to recover 30. Income is 20 plus 10 per claim. Move to another site next round to earn from both.</p><p>If two squads arrive together, neither earns that site. Rivals choose before you do. No turns happen while you are away.</p><footer><button data-m="close">Got it</button></footer></section>');return;}
-    var p=byId(selPerson),active=!!p&&!p.job,valid=canOpenHatch(),note=valid?'Start by letting someone in. Bram knows the mines, Cole handles danger, and Yara can scout ahead.':!p?'Bring someone in through Mags’ shop. A Sprint finish pays even if you lose.':ready(p)?first(p)+' is waiting. Collect the haul, then give the next order.':p.job?first(p)+' is busy. You can check the battlefield or race while you wait.':p.hurtUntil>now()?'Get a med kit from Mags, or give your survivor time to heal.':fuel()<10?'Rest a while, or finish Sprint for 30 more points. Your crew stays put.':!S.tf.scav?'Your base has two scrap loads. Gather one, then scout to reveal a rich site.':S.ingots?'Take your ingots to market. Check the route before committing.':p.role==='engineer'&&!drillFor()?'Ask Mags for a pickaxe before mining. You can scout without tools.':'Scout for a find, or stay nearby and save points for the return trip.';
+    if(front){modal('<section class="hx hx-help"><div class="hx-label">Camp master</div><h3>Explore the valley</h3><p>Your pilot stays home. Drag the drone to the fog’s edge to scan, then move the squad along a clear route. Walking reveals nothing. Bandits and traps block passage.</p><p>When you spot a rival drone, you can guard one friendly location instead of scanning. This hides your unit there, not the terrain.</p><footer><button data-m="close">Got it</button></footer></section>');return;}
+    var p=byId(selPerson),active=!!p&&!p.job,valid=canOpenHatch(),note=valid?'Start by letting someone in. Bram knows the mines and Cole handles danger.':!p?'Bring someone in through Mags’ shop. A Sprint finish pays even if you lose.':ready(p)?first(p)+' is waiting. Collect the haul, then give the next order.':p.job?first(p)+' is busy. You can check the battlefield or race while you wait.':p.hurtUntil>now()?'Get a med kit from Mags, or give your survivor time to heal.':fuel()<10?'Rest a while, or finish Sprint for 30 more points. Your crew stays put.':!S.tf.scav?'Your base has two scrap loads. Gather one, then scout to reveal a rich site.':S.ingots?'Take your ingots to market. Check the route before committing.':p.role==='engineer'&&!drillFor()?'Ask Mags for a pickaxe before mining. You can scout without tools.':'Scout for a find, or stay nearby and save points for the return trip.';
     modal('<section class="hx hx-help"><div class="hx-label">Camp master / On duty</div><h3>Field briefing</h3><p>'+note+'</p><p><b>One shared pool.</b> Each square costs 10 points, including diagonals. Working where you stand costs no movement. Get 10 back every 10 minutes or 30 per Sprint, up to 100.</p><p>Drag a portrait or tap a destination to see jobs. Choose a job or Move only to confirm. A pilot escort pays for its own route too.</p><footer><button class="hx-quiet" data-m="close">Dismiss</button><button data-m="'+(valid?'hatch':!p?'campHire':ready(p)?'campClaim':active?'fieldVisit':'race')+'">'+(valid?'Open hatch':!p?'Hire crew':ready(p)?'Collect':active?'See battlefield':'Play Sprint')+'</button></footer></section>');
   }
   function planner(){
@@ -37311,6 +37572,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
       if(a==='guide')showBriefing();
       if(a==='hire')openShop('hire');
       if(a==='setup')root.querySelector('#o2Setup').click();
+      if(a==='airbio')openSheet(S.homePilot);
       if(a==='bio')openSheet(byId(+b.dataset.member));
       if(a==='follow')selPerson=+b.dataset.member;
       if(a==='field'||a==='follow'||a==='reports'){campSwitch(true);if(a==='reports'){let logBox=sideEl.querySelector('details:last-of-type:not(.o2-card)');if(logBox){logBox.open=true;logBox.scrollIntoView({block:'center'})}}}
@@ -37346,7 +37608,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
       let sq=dropSquare(e);
       if(d.over===sq)return;
       d.over?.classList.remove('crewHover');d.over=sq;sq?.classList.add('crewHover');
-      root.querySelector('#mapHint').textContent=sq?squareInfo(+sq.dataset.sq).name+' · '+fare(byId(d.id),+sq.dataset.sq)+' pts':'Release to cancel';
+      root.querySelector('#mapHint').textContent=sq?.classList.contains('unseen')?'Unscanned':sq?squareInfo(+sq.dataset.sq).name+' · '+fare(byId(d.id),+sq.dataset.sq)+' pts':'Release to cancel';
     });
     function endCrewDrag(e){
       let d=mapDrag;if(!d||d.pid!==e.pointerId)return;
@@ -37375,7 +37637,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
       boardEl.appendChild(d);
     }
     boardEl.addEventListener("click",function(e){var d=e.target.closest('.o2-sq');if(d){sfx('click');selectTile(+d.dataset.sq)}});
-    boardEl.addEventListener("mouseover",function(e){if(front)return;var d=e.target.closest('.o2-sq');if(d)root.querySelector('#mapHint').textContent=squareInfo(+d.dataset.sq).name+' · '+(+d.dataset.sq+1);});
+    boardEl.addEventListener("mouseover",function(e){if(front)return;var d=e.target.closest('.o2-sq');if(d)root.querySelector('#mapHint').textContent=d.classList.contains('unseen')?'Unscanned':squareInfo(+d.dataset.sq).name+' · '+(+d.dataset.sq+1);});
     boardEl.onmouseleave=function(){if(front)return;root.querySelector('#mapHint').textContent='Select a location'};
     sideEl.addEventListener("pointercancel",function(){busy=false});
     var tm=el("div"); tm.id="saOp2Talent"; document.body.appendChild(tm);
@@ -37401,7 +37663,9 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     var a=b.getAttribute("data-a"), id=+b.getAttribute("data-id")||0;
     if(a==='front'){openFront();return;}
     if(a==='crewMap'){leaveFront();campSwitch(true);return;}
-    if(a==='stay'){if(front&&S.season.round)placeOrder(S.season.sides[0].pos);return;}
+    if(a==='guardBase'&&front&&needFlight(S.season)&&airMode==='guard'){sendFlight(S.season.sides[0].id);return;}
+    if(a==='scanOrder'||a==='guardOrder'){if(front&&needFlight(S.season)&&S.season.sides[0].air.contact){airMode=a==='guardOrder'?'guard':'scout';renderFront()}return;}
+    if(a==='stay'){if(front&&S.season.flew)placeOrder(S.season.sides[0].pos);return;}
     if(a==="joinCrew"){campSwitch(false);showHatch();return;}
     if(a==="camp"){campSwitch(false);return;}
     if(a==="relocate"){travel(byId(selPerson),selSq);return;}
@@ -37457,7 +37721,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     var skill={engineer:"Digs for ingots with a pickaxe.",general:"Faces less risk on missions.",pilot:"Halves mission risk with a drone."};
     var m=modal('<section class="hx hx-pick" role="dialog" aria-labelledby="hx-title">'+
       '<div class="hx-label">Day 01 / Shelter hatch</div><h3 id="hx-title">Choose your first survivor</h3>'+
-      '<div class="hx-intro">Three knocks at the hatch. You have food for one. The others will head to Ashville.</div>'+
+      '<div class="hx-intro">Two knocks at the hatch. You have food for one. The other will head to Ashville.</div>'+
       '<div class="hx-lineup">'+STARTERS.map(castById).map(function(c){
         var rec=c.role==="engineer";
         return '<article'+(rec?' class="hx-rec"':'')+'><div class="hx-photo" style="background-image:url(leaders/'+c.face+'.webp)">'+
@@ -37478,7 +37742,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     S.atHatch=STARTERS.filter(function(x){return x!==cid;});
     S.adopted=cid; S.seenBrief=true;
     selPerson=p.id;log(p.name+" joins the crew at the shelter.");
-    log("The other two head for Ashville (square 42).");
+    log("The other survivor heads for Ashville (square 42).");
     save(); render(); sfx("sparkle");
 
   }
@@ -37531,7 +37795,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     var info=squareInfo(selSq), p=byId(selPerson), L=ringOf(selSq), html='<div class="o2-card" id="o2SqCard"><button style="float:right" class="o2-b" data-a="clear">Close</button><div class="o2-sqtitle">'+info.name+' <small style="font-size:12px;color:#8c93a0">sq '+(selSq+1)+' \u00b7 '+RINGS[L].name+(L?' \u00b7 needs Power '+L:'')+'</small></div><div class="o2-sqsub">'+info.sub+(L>1?' Pay \u00d7'+scale(selSq).pay.toFixed(1)+', risk \u00d7'+scale(selSq).risk.toFixed(2)+'.':'')+'</div>';
     if(p&&!p.job){
       var cost=fare(p,selSq),whyMove=p.hurtUntil>now()?'Injured':L>powerOf(p)?'Needs Power '+L:cost>fuel()?'Not enough points':'';
-      html+='<div class="fare">'+first(p)+' · '+(cost?distance(p.pos,selSq)+' squares · '+cost+' pts'+(whyMove?' · '+whyMove:' · '+(fuel()-cost)+' left'):'Already here · no move cost')+'</div>';
+      html+='<div class="fare">'+first(p)+' · '+(cost?stepsFor(p,selSq)+' squares · '+cost+' pts'+(whyMove?' · '+whyMove:' · '+(fuel()-cost)+' left'):'Already here · no move cost')+'</div>';
       if(cost&&!whyMove)html+='<button class="o2-b" data-a="relocate">Move only · '+cost+' pts</button>';
     }
     if(info.mags){ html+='<div class="o2-job"><div><div class="o2-jt">Mags Calder</div><div class="o2-jd">Gear, upgrades, hiring and supplies. Trust: '+TRUST[trustLvl()].name+'.</div></div><button class="o2-b o2-go" data-a="shop">Enter the shop</button></div>'; }
@@ -37560,7 +37824,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     return html+'</div>';
   }
   function render(){
-    if(S) checkWants();
+    if(S){operatorTurn(S.season);checkWants();}
     if(!root || !root.classList.contains("op2-open")) return;
     fuel();tutCheck();var day=dayNo();root.querySelector('#mapDay').textContent='Day '+day+' / Power '+teamPower();
     var collectBtn=root.querySelector('#o2Collect'),hasJob=S.people.some(p=>ready(p)&&!p.job.escortOf)||S.rigs.some(r=>rigReady(r)>0);
