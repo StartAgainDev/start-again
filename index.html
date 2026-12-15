@@ -36551,6 +36551,24 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
  #valleyDuel .prizeButtons small{text-align:right;font-size:13px;margin:0}
 }
 
+#saOp2.front #o2Board .valleyMark.doubtPin.identifiedSite{width:auto;height:auto;aspect-ratio:auto;padding:3px 4px;border-radius:4px;font:700 clamp(8px,1.7cqw,13px) system-ui;background:#202f2c;color:#ddf3da;border:1px solid #bcd9b6}
+#saOp2.front #o2Board .valleyMark.doubtPin.identifiedSite.risk{color:#ffc187;background:#402516;border-color:#ffb765}
+#saOp2.front #o2Board .valleyMark.doubtPin.identifiedSite.explore{color:#bbd8ff;background:#173145;border-color:#a8d1ff}
+#saOp2.front #o2Board.sitePending :is(.fieldUnit,.crewPiece,.o2-sq){pointer-events:none!important}
+#saOp2 .siteChoice{font:16px/1.5 system-ui;color:#dce7e4;text-align:left;width:100%}
+#saOp2 .siteChoice small{color:#eac989;font:700 12px system-ui;letter-spacing:.1em;text-transform:uppercase}
+#saOp2 .siteChoice h2{font:700 30px/1.14 Georgia,serif;color:#fff0d5;margin:6px 0 12px;text-transform:none;letter-spacing:0}
+#saOp2 .siteChoice p{margin:0 0 18px}
+#saOp2 .siteChoice button{display:flex;align-items:center;justify-content:space-between;width:100%;padding:15px 12px;gap:8px;margin:9px 0;background:#21343a;color:#ffe3ae;border:1px solid #577276;border-radius:7px;text-transform:none;font:600 15px system-ui;letter-spacing:0;cursor:pointer;text-align:left}
+#saOp2 .siteChoice button span{color:#c3d6d6;font:13px/1.3 system-ui;text-align:right}
+#saOp2 .siteChoice button[data-site=roll]{border-color:#bc8e55;background:#362a20}
+#saOp2 .siteChoice button[data-site=skip]{background:none;border-color:transparent;color:#d3dedb}
+#saOp2 .siteChoice button:disabled{opacity:.55;cursor:default}
+#saOp2 .siteChoice button:enabled:hover{border-color:#ffc673}
+#saOp2 .siteChoice .siteHint{color:#a3b8bd;font-size:13px}
+#saOp2 .siteResult{display:flex;gap:12px;align-items:center;background:#253639;border-left:3px solid #f5ca83;color:#deebe6;padding:12px 14px;margin:12px 0;font:14px/1.5 system-ui}
+#saOp2 .siteResult strong{display:block;color:#ffda99;font:700 16px/1.5 system-ui}
+#saOp2 .siteDie{display:grid;place-items:center;min-width:40px;height:40px;background:#f6d697;color:#211a11;border-radius:7px;font:800 22px system-ui}
 </style>
 <script>
 (function(){
@@ -37082,7 +37100,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       if(path.length===4)continue;
       for(const i of airArea(from)){
         if(visited.has(i)||!known.has(i)||!alongDeck(from,i)||!bridgePass(s,i)||i<=6||
-           blocked.has(i)||unsure(s,t,i)||knownHazard(s,t,i)||i===s.hunt?.base||i===s.mission.yard)continue;
+           blocked.has(i)||s.mission.suspects.includes(i)||knownHazard(s,t,i)||i===s.hunt?.base||i===s.mission.yard)continue;
         visited.add(i);
         const next=[...path,i];queue.push([i,next]);
         if(next.length>2&&workerMine(s,i)&&(t!==s.sides[0]||canDigHere(s,w,i)))routes.set(i,next);
@@ -38465,7 +38483,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     }
     const blocked=new Set([...s.sides,...escortUnits(s),...fieldPeople(s).map(v=>v.w)].map(q=>q.pos));
     const open=i=>i>6&&seen.has(i)&&!blocked.has(i)&&bridgePass(s,i)&&i!==m.guard&&
-      !knownHazard(s,t,i)&&!unsure(s,t,i)&&i!==s.hunt?.base&&i!==m.yard&&i!==m.drop&&
+      !knownHazard(s,t,i)&&!s.mission.suspects.includes(i)&&i!==s.hunt?.base&&i!==m.yard&&i!==m.drop&&
       !s.camp.plots.some(p=>p.sq===i)&&!s.oreDrops?.[i]&&i!==s.radio?.family&&i!==s.radio?.panels&&
       !S.rigs.some(r=>r.sq===i)&&!S.people.some(p=>p.job?.sq===i);
     const queue=[b.sq],steps=new Map([[b.sq,0]]);
@@ -38815,42 +38833,195 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   }
 
   // Each faction remembers its own inspections. A warning is not a verdict.
+  function pendingSite(s){return s?.mission?.siteQueue?.[0]}
+  function siteName(kind){
+    return ({find:'Lost wallet',explore:'Ranger station',risk:'Locked stash'})[kind]||'Tripwire';
+  }
+  function sitePath(s,path){
+    const n=path.findIndex(i=>s.mission.suspects.includes(i));
+    return n<0?path:path.slice(0,n+1);
+  }
+  function lookoutTiles(t,sq){
+    return BOARD.map(v=>v.idx).filter(i=>distance(sq,i)<=2&&!t.air.seen.includes(i));
+  }
+  function settleSite(s,t,site,key){
+    if(!site||site.choice)return false;
+    const mine=t===s.sides[0],{sq,kind}=site;
+    let credits=0,die=null,body='';
+    if(kind==='find'&&key==='find'){
+      credits=10;body='Found 10 credits in an abandoned pack.';
+    }else if(kind==='explore'&&key==='lookout'){
+      const found=lookoutTiles(t,sq);if(!found.length)return false;
+      t.air.seen.push(...found);
+      body='The lookout revealed '+found.length+' new square'+(found.length===1?'':'s')+'.';
+      if(found.includes(s.mission.yard))body+=' Scrapyard spotted!';
+    }else if(kind==='explore'&&key==='supplies'){
+      credits=10;body='Found 10 credits in the supply locker.';
+    }else if(kind==='risk'&&key==='safe'){
+      credits=10;body='Took the loose 10 credits. Left the lock alone.';
+    }else if(kind==='risk'&&key==='roll'){
+      die=missionDie();credits=die>=4?30:0;
+      body='Rolled '+die+'. '+(credits?'The lock opened. +30 credits.':'The lock jammed. No payout.');
+    }else if(key==='skip'&&kind==='explore'){
+      body='Left the station behind.';
+    }else return false;
+    Object.assign(site,{choice:key,credits,die,body});
+    if(mine||airVisible(s,s.sides[0],t,sq)){
+      const text=mine?siteName(kind)+' · '+coords(sq)+': '+body:army(t.id).name+' searched '+coords(sq)+'.';
+      s.mission.events.unshift(text);
+    }
+    return true;
+  }
+  function resolveSites(s){
+    const m=s.mission,me=s.sides[0],income={};
+    m.siteQueue=[];m.siteResults=[];
+    // Only survivors at the destination can claim a discovery. Removing it
+    // here makes an escort and its miner a single party, even after a reload.
+    const trips=[...m.moves.filter(v=>Number.isInteger(v.id)),
+      ...(m.extraMoves||[]).map(v=>({...v,id:me.id})),...(m.powered?m.workerMoves||[]:[])];
+    for(const mv of trips){
+      if(mv.retreat!=null||mv.path.length<2)continue;
+      const sq=mv.path.at(-1),kind=m.encounters?.[sq],t=s.sides.find(q=>q.id===mv.id);
+      if(!kind||!t||!m.suspects.includes(sq))continue;
+      delete m.encounters[sq];m.suspects=m.suspects.filter(j=>j!==sq);
+      const site={sq,kind,id:t.id,turn:s.round};
+      if(t===me&&kind!=='find'){m.siteQueue.push(site);continue}
+      const key=kind==='find'?'find':kind==='explore'?(lookoutTiles(t,sq).length>=3?'lookout':'supplies'):
+        (m.carrier===t.id||t.cargo?'safe':'roll');
+      if(settleSite(s,t,site,key)){
+        m.siteResults.push(site);income[t.id]=(income[t.id]||0)+site.credits;
+      }
+    }
+    return income;
+  }
+  function chooseSite(e){
+    const btn=e.target.closest('[data-site]');
+    if(!btn||btn.disabled||!front||!sideEl.contains(btn))return;
+    const s=S.season,m=s.mission,me=s.sides[0],site=pendingSite(s);
+    if(!site||site.turn!==s.round||site.sq!==Number(btn.dataset.tile)||pendingPrize(s))return;
+    if(!settleSite(s,me,site,btn.dataset.site))return;
+    m.siteQueue.shift();m.siteResults.push(site);
+    S.credits+=site.credits;me.score+=site.credits;
+    const result=s.last?.[0];if(result)result.earned+=site.credits;
+    const history=s.history?.[0]?.[0];if(history&&history!==result)history.earned+=site.credits;
+    log(m.events[0]);save();render();sideEl.scrollTop=0;
+    sfx(site.credits?'coin':'click');
+  }
+  function sitePanel(s){
+    const m=s.mission,me=s.sides[0],q=pendingSite(s);
+    boardEl.classList.toggle('sitePending',!!q);
+    const results=(m.siteResults||[]).filter(r=>r.id===me.id&&r.turn===s.round);
+    const feedback=results.map(r=>'<div class="siteResult" role="status">'+
+      (r.die?'<b class="siteDie" aria-hidden="true">'+r.die+'</b>':'')+
+      '<div><strong>'+siteName(r.kind)+' · '+coords(r.sq)+'</strong><span>'+r.body+'</span></div></div>').join('');
+    if(!q){
+      if(feedback){
+        const dest=sideEl.querySelector('.missionBrief #dropNote');
+        if(dest&&!m.powered&&!roundReady(s)){
+          dest.textContent=m.events.filter(text=>!results.some(r=>text.includes(r.body))).slice(0,1).join('');
+          dest.insertAdjacentHTML('beforebegin',feedback);
+        }else sideEl.insertAdjacentHTML('afterbegin',feedback);
+      }
+      return false;
+    }
+    const risk=q.kind==='risk',count=lookoutTiles(me,q.sq).length;
+    const btn=(key,name,hint,disabled=false)=>'<button type="button" data-site="'+key+'" data-tile="'+q.sq+'" '+(disabled?'disabled':'')+'><b>'+name+'</b><span>'+hint+'</span></button>';
+    root.querySelector('#mapDay').textContent='Discovery · '+coords(q.sq);
+    boardEl.querySelectorAll('.walkHere,.guideDrop,.reach,.landing,.fogEdge').forEach(n=>n.classList.remove('walkHere','guideDrop','reach','landing','fogEdge'));
+    sideEl.innerHTML='<section class="siteChoice"><small>Discovery · '+coords(q.sq)+'</small><h2>'+siteName(q.kind)+'</h2><p>'+
+      (risk?'Ten credits sit beside a locked case. Try the lock and you risk losing the lot.':'You have time to climb the lookout or search the supply locker.')+'</p>'+
+      (risk?btn('safe','Take 10 credits','Skip the risk')+btn('roll','Roll for 30 credits','4–6 wins · 1–3 pays nothing'):
+      btn('lookout','Climb the lookout',count?'Reveal '+count+' nearby square'+(count===1?'':'s'):'Area already explored',!count)+
+      btn('supplies','Search the locker','Take 10 credits')+btn('skip','Move on','Leave both behind'))+
+      '<p class="siteHint">No extra turn. One choice.</p></section>'+feedback;
+    return true;
+  }
   function wildInit(s,fresh){
     const m=s.mission;
-    if(m.suspects){
-      for(const t of s.sides)t.air.checked??=[];
-      return;
+    for(const t of s.sides)t.air.checked??=[];
+    // An empty encounter table means all discoveries were spent.
+    if(m.encounters!=null)return;
+    const known=Array.isArray(m.suspects);
+    // Stable legacy conversion even if the browser can't write its first save.
+    let seed=[m.yard,...m.traps,...(m.suspects||[])].reduce((h,i)=>Math.imul(h^i,16777619),2166136261);
+    function random(){
+      if(fresh)return Math.random();
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      return seed/4294967296;
+    }
+    function shuffle(a){
+      for(let i=a.length-1;i>0;i--){
+        const j=Math.floor(random()*(i+1));
+        [a[i],a[j]]=[a[j],a[i]];
+      }
+      return a;
     }
     const pool=[];
-    for(let i=0;i<BOARD.length;i++){
+    if(!known)for(let i=0;i<BOARD.length;i++){
       const {row,col}=BOARD[i];
       if(row<2||row>9||row===5||([4,6].includes(row)&&[1,5,9].includes(col))||col===0||col===10||row===2&&col>=6||row===7&&col>=4&&col<=9)continue;
       if(i===m.yard||i===m.drop||i===s.hunt.base||i===s.hunt.pos||s.sides.some(t=>t.pos===i)||
         s.sites.includes(i)||s.camp.plots.some(p=>p.sq===i)||m.bandits.includes(i)||!bridgePass(s,i)||
-        i===s.radio?.family||i===s.radio?.panels||S.people.some(p=>p.pos===i||p.job?.sq===i)||S.rigs.some(r=>r.sq===i))continue;
+        i===s.radio?.family||i===s.radio?.panels||S.people.some(p=>p.pos===i||p.job?.sq===i)||S.rigs.some(r=>r.sq===i)||
+        s.seams?.includes(i)||s.oreDrops?.[i]||m.traps.includes(i))continue;
       pool.push(i);
     }
-    for(let i=pool.length-1;i>0;i--){
-      const j=Math.floor(Math.random()*(i+1));
-      [pool[i],pool[j]]=[pool[j],pool[i]];
+    m.encounters={};
+    if(!fresh){
+      // Pre-fog saves had no blanks. Preserve every old trap and inspection.
+      if(!known)m.suspects=[...m.traps,...shuffle(pool).slice(0,7)].sort((a,b)=>a-b);
+      const blanks=shuffle(m.suspects.filter(i=>!m.traps.includes(i)));
+      let deck=[];
+      for(const i of blanks){
+        if(!deck.length)deck=shuffle(['find','find','find','explore','explore','risk','risk']);
+        m.encounters[i]=deck.pop();
+      }
+      return;
     }
-    // Leave all bridge approaches and all six starting exits open.
-    // Reject layouts that would isolate any objective even without a repair.
-    function connected(traps){
-      const open=i=>!(i>=1&&i<=6)&&bridgePass(s,i)&&!traps.includes(i);
+    // Even if every ? is avoided, the default bridges and all objectives
+    // must remain accessible. Don't rely on a repaired middle bridge.
+    function connected(blocked){
+      const open=i=>!(i>=1&&i<=6)&&bridgePass(s,i)&&i!==s.bridge.gap&&!blocked.includes(i);
       const group=new Set([idxAt(1,1)]);
       for(const i of group)for(const j of airArea(i))if(alongDeck(i,j)&&open(j))group.add(j);
       return BOARD.every((_,j)=>!open(j)||group.has(j));
     }
-    const old=fresh?[]:m.traps.filter(i=>bridgePass(s,i)&&i!==s.hunt.base);
-    m.traps=old.slice();
-    if(fresh)for(const i of pool){
-      if(m.traps.length===7)break;
-      if(connected([...m.traps,i]))m.traps.push(i);
+    // Choose the positions first, without giving away outcomes by spacing.
+    // Two west, two east and a flex tile on each bank.
+    const north=i=>BOARD[i].row<5;
+    function bank(top,prior){
+      const order=shuffle(pool.filter(i=>north(i)===top));
+      function pick(a,k,spacing,balanced){
+        if(a.length===5){
+          if(balanced&&(a.filter(i=>BOARD[i].col<5).length<2||a.filter(i=>BOARD[i].col>5).length<2))return;
+          return connected([...prior,...a])?a:null;
+        }
+        for(let j=k;j<=order.length-(5-a.length);j++){
+          const i=order[j];
+          if(spacing&&a.some(v=>distance(v,i)<2))continue;
+          const result=pick([...a,i],j+1,spacing,balanced);
+          if(result)return result;
+        }
+      }
+      return pick([],0,true,true)||pick([],0,true,false)||pick([],0,false,true)||pick([],0,false,false)||order.slice(0,5);
     }
-    const blanks=pool.filter(i=>!m.traps.includes(i)).slice(0,7);
-    m.suspects=[...m.traps,...blanks].sort((a,b)=>a-b);
-    for(const t of s.sides)t.air.checked=fresh?[]:t.air.seen.filter(i=>m.suspects.includes(i));
+    const top=bank(true,[]),bottom=bank(false,top);
+    // Defensive fallback for a nonstandard start with a crowded bank.
+    const rest=shuffle(pool.filter(i=>!top.includes(i)&&!bottom.includes(i)));
+    for(const a of [top,bottom])while(a.length<5&&rest.length)a.push(rest.pop());
+    const extra=shuffle(['trap','find']);
+    m.traps=[];
+    for(const a of [top,bottom]){
+      const deck=shuffle(['trap','find','explore','risk',extra.pop()]);
+      for(const i of a){
+        const kind=deck.pop();
+        if(kind==='trap')m.traps.push(i);
+        else m.encounters[i]=kind;
+      }
+    }
+    shuffle(m.traps);
+    m.suspects=[...top,...bottom].sort((a,b)=>a-b);
+    for(const t of s.sides)t.air.checked=[];
   }
   function unsure(s,t,i){
     return s.mission.suspects?.includes(i)&&t.air.seen.includes(i)&&!t.air.checked?.includes(i);
@@ -38896,7 +39067,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       if(s.mission.powered)return 'Send militia to the hideout at '+coords(h.base)+'. Win to end hunts, halve traps and remove a patrol. Salvage will take twice as long to return.';
       if(distance(t.pos,h.base)<=3)return 'Hideout nearby. Hauling scrap or parts, or hitting a trap, can draw hunters.';
     }
-    if(seen.some(i=>unsure(s,t,i)&&distance(t.pos,i)<=2))return t.air.stock?'A ? marks suspicious ground. Scan it or risk crossing.':'A ? could be a trap. Risk it or go around.';
+    if(seen.some(i=>unsure(s,t,i)&&distance(t.pos,i)<=2))return t.air.stock?'A ? can be a find, ruins, a stash or a trap. Scan first or step onto it.':'A ? stops your move. Investigate it or go around.';
     return '';
   }
 
@@ -38957,7 +39128,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     if(!m.powered)return;
     for(const u of s.militia||[]){
       const from=u.pos;
-      let path=orders?.[u.uid]||[];
+      let path=sitePath(s,orders?.[u.uid]||[]);
       const trap=path.findIndex(i=>m.traps.includes(i));
       const move={uid:u.uid,path:[from]};
       if(trap>=0){
@@ -39187,7 +39358,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     for(const r of roster){
       const {t,w}=r;
       const plan=t===me?{path:w===p?workerPath(s,t,w,target):[]}:workerChoice(s,t,w,roster,time);
-      r.from=w.pos;r.take=plan.take;r.path=plan.path;
+      r.from=w.pos;r.take=plan.take;r.path=sitePath(s,plan.path);
       // Preserve the original trap even if a squad clears it this same turn.
       r.trap=r.path.find(i=>s.mission.traps.includes(i));
     }
@@ -39404,7 +39575,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     }else if(order?.p===p){
       const goal=order.to,known=me.air.seen.includes(goal);
       const ride=truckRoutes(s,me,p).has(goal);
-      const place=!known?'Fog':goal===me.id?'Home':workerMine(s,goal)?gradeAt(s,goal).name+' mine':unsure(s,me,goal)?'Uncertain ground':knownHazard(s,me,goal)||'Valley';
+      const place=!known?'Fog':goal===me.id?'Home':workerMine(s,goal)?gradeAt(s,goal).name+' mine':unsure(s,me,goal)?'Unknown encounter':s.mission.encounters?.[goal]?siteName(s.mission.encounters[goal]):knownHazard(s,me,goal)||'Valley';
       info='<div class="routePlan"><small>'+(ride?'Mine truck · one turn':'Planned move')+'</small><strong>'+pos+' → '+coords(goal)+' · '+place+'</strong></div>';
       if(known&&workerMine(s,goal)){
         info=info.replace(' · '+place+'</strong>','</strong>').replace('</strong></div>','</strong>'+minePreview(s,p,goal)+'</div>');
@@ -39695,6 +39866,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     // first. The surviving garrison changes the valley for every faction.
     h.cleared=true;h.clearedBy=clash.winner;h.clearedRound=s.round;
     huntEnd(s);h.alerted=[];
+    // Only actual traps retire (3 to 1). Keep all unclaimed encounters and their inspections.
     const removed=new Set(m.traps.splice(Math.floor(m.traps.length/2)));
     m.suspects=m.suspects.filter(i=>!removed.has(i));
     for(const t of s.sides)t.air.checked=(t.air.checked||[]).filter(i=>!removed.has(i));
@@ -40231,7 +40403,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
         const h=known?knownHazard(s,t,j):'';
         if(!squad&&h)continue;
         prev.set(j,from);steps.set(j,steps.get(from)+1);
-        if(known&&h!=='Trap'&&h!=='Bandits'&&avoidBlock!==j)queue.push(j);
+        if(known&&!s.mission.suspects.includes(j)&&h!=='Trap'&&h!=='Bandits'&&avoidBlock!==j)queue.push(j);
       }
     }
     return {steps,path(i){
@@ -40436,7 +40608,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     const forecast=missionBandits(s);forecast.trail=huntRoute(s,forecast);
     const plans=cutOffPaths(s,s.sides.map((t,k)=>{
       const path=!k&&escort?.ride?escort.ride:squadPath(s,t,orders[k]);
-      const stop=path.findIndex(i=>m.traps.includes(i)||k&&i===m.guard);
+      const stop=path.findIndex(i=>m.suspects.includes(i)||m.traps.includes(i)||k&&i===m.guard);
       return stop<0?path:path.slice(0,stop+1);
     }),forecast);
     for(const [k,t] of s.sides.entries()){
@@ -40517,6 +40689,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
         if(m.race.homeTurn!==s.round)m.events.push(army(won).name+' delivered parts. Another set is available at the scrapyard.');
       }
     }
+    const siteIncome=resolveSites(s);
     const winnerRush=settleRush(s);
     collectFinds(s);
     if(m.powered)for(const {t,w} of fieldPeople(s))if(w.pos===t.id||(!w.ore&&!w.job))w.huntAlert=false;
@@ -40525,7 +40698,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     minerHunt(s);
     for(const t of s.sides){
       if(!t.yardReward&&t.air.seen.includes(m.yard)){t.yardReward=true;if(t===me)m.events.push("Scrapyard spotted at "+coords(m.yard)+".")}
-      const earned=raceAward(s,t,won,salvage)+(winnerRush===t.id?100:0)+(m.moves.find(q=>q.id===t.id)?.depotBonus||0);
+      const earned=(siteIncome[t.id]||0)+raceAward(s,t,won,salvage)+(winnerRush===t.id?100:0)+(m.moves.find(q=>q.id===t.id)?.depotBonus||0);
       t.score+=earned;if(t===me)S.credits+=earned;
       const battle=m.battles.find(b=>(t!==me||!b.extraOnly)&&(b.winner===t.id||b.losers.includes(t.id)));
       result.push({id:t.id,pos:t.pos,earned,tie:false,battle:battle?.sq??null,retreated:!!battle&&battle.winner!==t.id});
@@ -40805,7 +40978,8 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     if(path.some(j=>BOARD[j].row===5&&bridgePass(s,j)))return 'Cross via the '+({1:'west',5:'middle',9:'east'})[BOARD[path.find(j=>BOARD[j].row===5)].col]+' bridge.';
     if(bridgeCost(s,me,i))return 'Repair bridge for 10 carried scrap. Everyone can cross.';
     if(me.air.seen.includes(i)&&knownHazard(s,me,i)==='Trap')return 'Trap. Roll 4+ to cross or stop short and make noise.';
-    if(warning!=null)return 'Suspicious ground at '+coords(warning)+'. Scan first or roll 4+ if trapped.';
+    if(warning!=null)return 'Unknown encounter at '+coords(warning)+'. Stop here or scout first.';
+    if(me.air.seen.includes(i)&&m.encounters?.[i])return siteName(m.encounters[i])+' · Enter to investigate.';
     if(me.air.seen.includes(i)&&defendedHideout(s,i))return 'Raid the hideout. Win to end hunts. Lose and retreat home.';
     if(chaseInfo(s)?.next===i||s.hunt.pos===i&&me.air.seen.includes(i))return 'Hunters here. Risk a clash.';
     if(!me.air.seen.includes(i))return 'Into the fog. Hazards unknown.';
@@ -40904,7 +41078,11 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
         pin('lair',i,icon('M3 28L15 5L29 28ZM11 27H21L16 16ZM16 1H29L26 5L29 9H16Z')+'<b>'+(h.cleared?'Cleared':m.powered?'Raid':'Hideout')+'</b>');
         note(i,h.cleared?'Cleared hideout · Hunters gone':m.powered?'Bandit hideout · Move a squad here to fight. Win to end hunts.':'Bandit hideout · Alert radius 3',true);
       }else if(unsure(s,me,i)){
-        pin('doubtPin',i,'?');note(i,'Suspicious ground · Scan or risk crossing',true);
+        pin('doubtPin',i,'?');note(i,'Unknown encounter · Enter or scan first',true);
+      }else if(m.encounters?.[i]&&!hazardAt(s,i)){
+        const kind=m.encounters[i];
+        pin('doubtPin identifiedSite '+kind,i,({find:'Find',explore:'Ruins',risk:'Stash'})[kind]);
+        note(i,siteName(kind)+' · Enter to investigate',true);
       }
     }
     if(h.pos!=null&&seen.has(h.pos)){
@@ -40999,7 +41177,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
 
 
   function patrolHelp(){
-    modal('<section class="hx hx-help"><h3>Search the southern valley</h3><p>All factions move up to two squares each turn. Diagonals count as one. Unused steps expire. You can end on fog, but cannot cross it. A safe landing reveals nearby ground. A ? might be a trap. Drones check it safely. Roll 4 or higher to take the square and clear the trap. A lower roll stops you short and can alert hunters. Scouts add 1. Bandits and rival squads roll for the square. Defeat bandits to redirect them up to two steps for one turn, scout nearby fog or carry 10 scrap home. Redirected bandits do not give another reward.</p><p>Cross only on bridges. Line up directly above or below a deck. West and east are open. Drag onto the broken middle bridge with 10 carried scrap to open it for everyone. Loading alerts a hunter. It moves up to two squares for three turns. Spend one drone to hold it for a move. Meeting on a step or swapping squares triggers a clash.</p><p>Wrecks give 10 scrap on arrival. Search a workshop for 20, or fight for a depot with 20 scrap and 10 credits. Rivals can beat you to all three. Unload at HOME. Tap an outpost building to use the scrap.</p><p>You have two single-use drones. Each reveals a 3 × 3 area anywhere on the map. Mags charges 500 credits to replace one.</p><p>Radio reports tell you who spotted the scrapyard or picked up the parts. Only your own scouts and drones reveal the yard. Once a convoy leaves, you hear which side of the river it is on. Intercept the carrier and win to take the parts. If bandits win, the parts drop on the road. If another team delivers first, collect the next set at the same yard.</p><footer><button data-m="close">Back</button></footer></section>');
+    modal('<section class="hx hx-help"><h3>Search the southern valley</h3><p>All factions move up to two squares each turn. Diagonals count as one. Unused steps expire. You can end on fog, but cannot cross it. A safe landing reveals nearby ground. Each new valley has 10 unknown sites: 3 traps, 3 guaranteed finds, 2 ranger stations and 2 locked stashes. Entering one ends your move. A drone reveals the type without claiming it.</p><p>Finds give 10 credits. Explore a station or leave it. Take 10 at a stash or risk it for 30 on a roll of 4 or higher. No second chance.</p><p>Traps trigger automatically. Roll 4 or higher to take the square and clear the trap. A lower roll stops you short and can alert hunters. Scouts add 1. Bandits and rival squads roll for the square. Defeat bandits to redirect them up to two steps for one turn, scout nearby fog or carry 10 scrap home. Redirected bandits do not give another reward.</p><p>Cross only on bridges. Line up directly above or below a deck. West and east are open. Drag onto the broken middle bridge with 10 carried scrap to open it for everyone. Loading alerts a hunter. It moves up to two squares for three turns. Spend one drone to hold it for a move. Meeting on a step or swapping squares triggers a clash.</p><p>Wrecks give 10 scrap on arrival. Search a workshop for 20, or fight for a depot with 20 scrap and 10 credits. Rivals can beat you to all three. Unload at HOME. Tap an outpost building to use the scrap.</p><p>You have two single-use drones. Each reveals a 3 × 3 area anywhere on the map. Mags charges 500 credits to replace one.</p><p>Radio reports tell you who spotted the scrapyard or picked up the parts. Only your own scouts and drones reveal the yard. Once a convoy leaves, you hear which side of the river it is on. Intercept the carrier and win to take the parts. If bandits win, the parts drop on the road. If another team delivers first, collect the next set at the same yard.</p><footer><button data-m="close">Back</button></footer></section>');
   }
   let patrolHint=false;
   function resetSelection(){tapMode=false;aim=null;patrolHint=false}
@@ -41061,7 +41239,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       }else guide=null;
       if(flight){
         h=airMode==='guard'?'Shield a position':'Drag the drone';
-        note=airMode==='guard'?'Drop on your base, squad or miner. This uses one drone.':'Scan a 3 × 3 area to reveal fog and check suspicious ground. You can still move this turn.';
+        note=airMode==='guard'?'Drop on your base, squad or miner. This uses one drone.':'Scan a 3 × 3 area to reveal fog and identify question marks. You can still move this turn.';
         actions=mbtn('cancelFlight','Walk instead')+(me.air.contact?mbtn(airMode==='guard'?'scanOrder':'guardOrder',airMode==='guard'?'Scout instead':'Hide from drones'):'');
         badge=airName()+' · '+me.air.stock+' of 2 drones';
       }else{
@@ -41069,7 +41247,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
         note='Drag to a highlighted square. Move one or two steps, including diagonals.'+(guide!=null?' Gold shows a suggested move.':'');
         if(m.carrier===me.id)note='Head home. You still get two steps per turn with the parts.';
         if(s.flew&&me.air.last?.mode==='decoy')note='Hunter distracted. Move now.';
-        if(s.flew&&me.air.last?.mode==='scout')note=me.air.last.checked?me.air.last.trapped?'Scan complete. Traps are marked in red. You still have two steps.':'The ground is clear. You still have two steps.':'Scanned '+me.air.last.fresh+' new squares. You still have two steps.';
+        if(s.flew&&me.air.last?.mode==='scout')note=me.air.last.checked?me.air.last.trapped?'Scan complete. Traps are marked in red. You still have two steps.':'Sites identified. Move onto one to claim it.':'Scanned '+me.air.last.fresh+' new squares. You still have two steps.';
         controls=fogControls(s,me);
         badge=army(me.id).name+(s.camp.boost?' · Meal +1':'');
       }
@@ -41173,6 +41351,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     // Migrate claimed sites without resetting existing balances or scores.
     const oldSites=s.sites?.length||Object.keys(s.claims||{}).length;
     if(oldSites){s.sites=[];s.claims={}}
+    const terrainUpgrade=s.mission?.encounters==null;
     const legacy=!s.fogEdition,newCamp=!s.camp?.rare||!s.bridge?.ends||!s.hunt||!s.mission?.suspects;
     missionInit(s);
     const workUpgrade=s.mission.powered&&(!s.oreDrops||!s.mineEdition);
@@ -41186,7 +41365,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     }
     for(let t of s.sides.slice(1))if(!s.flew&&t.flight===undefined)t.flight=missionFlight(s,t);
     patrolRoster(s);
-    if(openRush(s)||oldSites||workUpgrade||legacy||newCamp||firstRace||firstRadio)save();
+    if(openRush(s)||oldSites||workUpgrade||terrainUpgrade||legacy||newCamp||firstRace||firstRadio)save();
   }
   function flyAll(s,orders){
     if(orders.length!==s.sides.length||s.sides.some((t,k)=>orders[k]&&(!t.air.stock||airLegal(s,t,orders[k]))))return false;
@@ -41195,7 +41374,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       a.guard=null;a.last=null;
       if(!o)return;
       a.stock--;
-      const {mode,sq}=o,before=a.seen.length,checked=airArea(sq).filter(i=>unsure(s,t,i));
+      const {mode,sq}=o,before=a.seen.length,checked=airArea(sq).filter(i=>s.mission.suspects.includes(i)&&!a.checked?.includes(i));
       if(mode==='decoy')s.hunt.bait=s.hunt.pos;
       if(mode==='scout'){
         inspectGround(s,t,airArea(sq));
@@ -41323,7 +41502,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     boardEl.querySelectorAll('.o2-tok').forEach(t=>t.remove());
     s.intro='orders';operatorTurn(s);save();campSwitch(false);
   }
-  function roundReady(s){return !pendingPrize(s)&&!s.mission?.pause&&s.next<=now()}
+  function roundReady(s){return !pendingPrize(s)&&!pendingSite(s)&&!s.mission?.pause&&s.next<=now()}
   function roundTime(s){if(s.mission?.pause)return "Ready";
     let sec=Math.ceil((s.next-now())/1000);
     if(sec<=0)return 'Ready';
@@ -41405,6 +41584,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   }
   function aimAt(i){
     if(!front)return;
+    if(pendingSite(S.season)&&!pendingPrize(S.season))return;
     const win=pendingPrize(S.season);
     if(win){
       if(prizeMode)choosePrize(S.season,win,prizeMode,i);
@@ -41540,7 +41720,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     boardEl.querySelector('#yourUnit').style.visibility='';
     if(!crewFocus(s)&&s.mission.powered&&!needFlight(s)&&buddy(activeUnit(s)))crewChoice=activeUnit(s).workerId;
     patrolPanel(s);paintMiners(s);showSquads(s);workerPanel(s);
-    prizePanel(s);if(pendingPrize(s))return;
+    prizePanel(s);if(pendingPrize(s)||sitePanel(s))return;
     if(s.mission.powered&&s.mission.ack) {
       const rows=s.sides.slice().sort((x,y)=>y.score-x.score).map(t=>'<div class="standing"><span style="color:'+army(t.id).color+'">'+army(t.id).name+(t===me?' · You':'')+'</span><b>'+t.score+' pts · '+(t===me?s.camp.scrap:t.scrap)+' scrap · '+(t===me?S.ingots:t.worker?.banked||0)+' ingots</b></div>').join('');
       (sideEl.querySelector('.fieldReport')||sideEl).insertAdjacentHTML('beforeend','<details class="standings"><summary>Faction standings</summary>'+rows+'</details>');
@@ -41548,7 +41728,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   }
   function leaveFront(){
     if(!front)return;
-    boardEl.classList.remove('minerFocus','prizeBoard');prizeMode='';prizeDrag=null;
+    boardEl.classList.remove('minerFocus','prizeBoard','sitePending');prizeMode='';prizeDrag=null;
     boardEl.querySelectorAll('.prizeTarget,.prizeFrom,.prizeHover').forEach(c=>c.classList.remove('prizeTarget','prizeFrom','prizeHover'));
     boardEl.querySelectorAll('.extraMilitia').forEach(n=>n.remove());
     boardEl.querySelector('#yourUnit').style.visibility='';extraDrag=null;
@@ -41961,7 +42141,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     var shp=el("div"); shp.id="saOp2Shop"; document.body.appendChild(shp); shp.addEventListener("click",function(e){ if(e.target===shp){ closeShop(); return; } onShop(e); });
     var back=el("button"); back.id="saOp2Back"; back.type="button"; back.textContent="\u26CF Outpost"; back.onclick=openOutpost; document.body.appendChild(back);
     root.addEventListener('click',workAction);
-    sideEl.addEventListener('click',crewClick);
+    sideEl.addEventListener('click',crewClick);sideEl.addEventListener('click',chooseSite);
     boardEl.addEventListener('click',e=>{if(front)return;let token=e.target.closest('.o2-tok.working');if(token)showWork(byId(+token.dataset.pid))});
     boardEl.addEventListener('keydown',e=>{if(!front&&e.target.matches('.o2-tok.working')&&['Enter',' '].includes(e.key)){e.preventDefault();e.target.click()}});
     wireCamp();wireUnit();patrolTouch();wirePrizes();window.render_game_to_text=()=>JSON.stringify({screen:root.classList.contains("op2-open")?"outpost":"sprint",square:selSq==null?null:selSq+1,crew:S?.people.map(p=>[p.name,p.job?.id]),credits:S?.credits});window.saOutpost2={settleRace:checkRaceEnd,open:openOutpost, state:function(){return S;}, addCredits:function(n){ S.credits+=n; save(); render(); }, addIngots:function(n){ S.ingots+=n; save(); render(); renderShop(); }, shop:openShop};
