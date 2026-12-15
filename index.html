@@ -35149,6 +35149,31 @@ var SA_TUT_AVATARS = {
   #saOp2Modal{position:fixed;inset:0;z-index:100115;display:none;align-items:center;justify-content:center;background:rgba(8,6,4,.84);padding:16px;}
   #saOp2Modal.o2-show{display:flex;}
   #saOp2Modal .o2-mbox{width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto;background:linear-gradient(180deg,#1c1712,#141009);border:1px solid #7a6428;border-radius:12px;padding:20px 20px 16px;color:#e9e1cf;font-family:inherit;}
+  #saOp2Modal.o2-wide .o2-mbox{width:min(920px,100%);}
+  #saOp2Modal .o2-hsay{display:flex;gap:10px;align-items:center;background:#231c11;border:1px solid #5a4a28;border-radius:10px;padding:8px 10px;margin:8px 0 12px;font-size:13px;color:#e9e1cf;}
+  #saOp2Modal .o2-hsay b{color:#d0a94e;font-weight:600;}
+  #saOp2Modal .o2-tutface{flex:0 0 44px;height:44px;border-radius:50%;background:url(leaders/shop_mags.webp) center 18%/cover;border:2px solid #e7c778;}
+  #saOp2Modal .o2-hcards{display:flex;gap:12px;}
+  #saOp2Modal .o2-hcard{flex:1;min-width:0;background:#191510;border:1px solid #4a3d22;border-radius:10px;overflow:hidden;display:flex;flex-direction:column;}
+  #saOp2Modal .o2-hcard.o2-rec{border-color:#e7c778;box-shadow:0 0 0 1px #e7c778,0 0 18px rgba(231,199,120,.2);}
+  #saOp2Modal .o2-hface{aspect-ratio:4/3;background-size:cover;background-position:center 18%;position:relative;}
+  #saOp2Modal .o2-htag,#saOp2Modal .o2-hrec{position:absolute;top:8px;font-size:10px;letter-spacing:.1em;font-weight:700;padding:3px 7px;border-radius:5px;}
+  #saOp2Modal .o2-htag{left:8px;background:rgba(0,0,0,.65);color:#e7c778;border:1px solid rgba(231,199,120,.4);} #saOp2Modal .o2-hrec{right:8px;background:#e7c778;color:#1a1408;}
+  #saOp2Modal .o2-hb{padding:10px 12px 12px;display:flex;flex-direction:column;gap:5px;flex:1;}
+  #saOp2Modal .o2-hn{font-weight:700;font-size:15.5px;} #saOp2Modal .o2-hm{color:#9aa3b0;font-size:12px;}
+  #saOp2Modal .o2-hs{font-size:12.5px;color:#c9bfa8;line-height:1.4;} #saOp2Modal .o2-hcard .o2-hs{flex:1;}
+  #saOp2Modal .o2-hq{font-size:12.5px;color:#e7d6a8;line-height:1.4;font-family:Georgia,serif;}
+  #saOp2Modal .o2-hw{font-size:12px;color:#b7d07a;} #saOp2Modal .o2-hw.o2-done{color:#e7c778;}
+  #saOp2Modal .o2-hcard button{margin-top:6px;}
+  #saOp2Modal .o2-sheet{display:flex;gap:14px;align-items:flex-start;} #saOp2Modal .o2-sinfo{flex:1;min-width:0;}
+  #saOp2Modal .o2-sface{flex:0 0 130px;width:130px;aspect-ratio:3/4;border-radius:10px;background-size:cover;background-position:center 18%;border:2px solid #8a6d2c;}
+  #saOp2Modal .o2-h{font-size:11px;letter-spacing:.18em;color:#d0a94e;font-weight:700;}
+  #saOp2Modal .o2-journal{margin-top:6px;display:flex;flex-direction:column;gap:5px;max-height:190px;overflow:auto;}
+  #saOp2Modal .o2-journal div{font-size:13px;color:#e7d6a8;font-family:Georgia,serif;line-height:1.35;} #saOp2Modal .o2-journal span{display:inline-block;min-width:52px;color:#8c93a0;font-family:inherit;font-size:11.5px;}
+  @media (max-width:760px){ #saOp2Modal .o2-hcards{flex-direction:column;} #saOp2Modal .o2-hface{aspect-ratio:16/9;} #saOp2Modal .o2-sface{flex-basis:96px;width:96px;} }
+  #saOp2 .o2-quote{font-size:11.5px;color:#cdbb8e;font-family:Georgia,serif;margin:2px 0 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #saOp2 .o2-mem{display:flex;gap:8px;align-items:flex-start;margin-bottom:6px;} #saOp2 .o2-mem i{flex:0 0 28px;height:28px;border-radius:50%;background-size:cover;background-position:center 18%;filter:grayscale(.85);border:1px solid #6b5a35;}
+  #saOp2 .o2-mem em{display:block;color:#cdbb8e;font-family:Georgia,serif;font-style:normal;font-size:11.5px;}
   #saOp2Modal .o2-kick{font-size:11px;letter-spacing:.22em;color:#d0a94e;font-weight:700;}
   #saOp2Modal h3{margin:4px 0 10px;font-family:Georgia,serif;color:#ffe8b8;font-size:24px;}
   #saOp2Modal ul{margin:0 0 12px;padding-left:18px;line-height:1.6;font-size:14px;color:#d8ccb4;}
@@ -35276,6 +35301,141 @@ var SA_TUT_AVATARS = {
   };
   var FIRST=["Mara","Cole","Ines","Dex","Tomas","Rhea","Viktor","Sana","Jonah","Kira","Oren","Lena","Bram","Asha","Nico","Yara","Felix","Mina","Rudy","Tess"];
   var LAST=["Hale","Okafor","Varga","Lund","Reyes","Kowal","Sato","Brandt","Moss","Ivers","Drake","Novak","Quinn","Adler","Ruiz","Kerr"];
+  // ---------------- CAST (Steele: free players should engage with the characters and feel they are real people) ----------------
+  // Every named survivor has a fixed face, age, backstory, voice and one personal want. Faction leader art is NOT used for survivors
+  // (those are canon leaders); unknown drifters wear the hooded drifter portrait until they earn a story.
+  var CAST=[
+    {id:"bram", g:"m", role:"engineer", name:"Bram Varga", age:52, face:"s/eng_bram", voice:"dry",
+      story:"Kept the water pumps running in a flooded car park for two winters. Says he can fix anything with a motor and most things without.",
+      hello:"Dry floor, a roof and a real shovel. That's all I ask. The shovel's not negotiable.",
+      want:{k:"drill", t:"A real shovel: own a drill"}, got:"A proper drill. I could cry. I won't. But I could."},
+    {id:"ines", g:"f", role:"engineer", name:"Ines Okafor", age:27, face:"s/eng_ines", voice:"quick",
+      story:"Hospital electrician. Kept the emergency ward lit on car batteries until the last patient walked out.",
+      hello:"I talk when I'm nervous. I'm always nervous. I'm also very good with wire.",
+      want:{k:"repair3", t:"Keep the lights on: repair 3 things"}, got:"Three fixes and nothing's on fire. That's a personal best."},
+    {id:"tomas", g:"m", role:"engineer", name:"Tomas Lund", age:34, face:"s/eng_tomas", voice:"warm",
+      story:"Quarry hand from the north. Walked south with a hard hat and a photo of his sister he won't show anyone.",
+      hello:"Point me at rock. I'll do the rest.",
+      want:{k:"dig10", t:"Dig deep: finish 10 digs"}, got:"Ten digs. My dad worked the same seam for thirty years. He'd laugh at me. Then he'd buy me a drink."},
+    {id:"rhea", g:"f", role:"engineer", name:"Rhea Kowal", age:45, face:"s/eng_rhea", voice:"dry",
+      story:"Bridge engineer. Watched half her life's work fall into the river the week the grid went down.",
+      hello:"I build things that are meant to outlast me. Let's see if anything still does.",
+      want:{k:"rig", t:"Build something that lasts: own a mining rig"}, got:"A rig that digs by itself. Finally, something here that'll outlast all of us."},
+    {id:"cole", g:"m", role:"general", name:"Cole Brandt", age:41, face:"s/gen_cole", voice:"dry",
+      story:"Army reservist. Walked a convoy out of Capitol 37 when the lights went out. Doesn't talk about the ones who didn't make it.",
+      hello:"I'll keep your people breathing. That's the only promise I make anymore.",
+      want:{k:"missions5", t:"Bring everyone home: 5 missions without an injury"}, got:"Five runs. Everybody came home. Write that down somewhere."},
+    {id:"sana", g:"f", role:"general", name:"Sana Reyes", age:38, face:"s/gen_sana", voice:"warm",
+      story:"Police sergeant who kept a checkpoint open for refugees after her own station was abandoned.",
+      hello:"I ran a checkpoint for six months. Nobody got through who shouldn't, and nobody got left who shouldn't.",
+      want:{k:"killzone", t:"Take back the Killing Ground: finish one run there"}, got:"The Killing Ground. I lost friends there. Now it's ours."},
+    {id:"viktor", g:"m", role:"general", name:"Viktor Adler", age:58, face:"s/gen_viktor", voice:"dry",
+      story:"Retired drill instructor. Trained three generations of soldiers and outlived most of them.",
+      hello:"I don't need to be liked. I need you to stand up straight.",
+      want:{k:"veteran", t:"One more good soldier: reach Veteran"}, got:"Veteran. At my age. Don't tell anyone I smiled."},
+    {id:"kira", g:"f", role:"general", name:"Kira Moss", age:24, face:"s/gen_kira", voice:"brash",
+      story:"Bike courier turned pit fighter. Won her scrap-metal armour in a bet she still says was fair.",
+      hello:"Hire me and I'll make you famous. Don't hire me and I'll still make you famous. Worse, though.",
+      want:{k:"regular", t:"Earn a name: reach Regular"}, got:"Regular! Say it with me. Kira Moss, Regular. It's got a ring."},
+    {id:"yara", g:"f", role:"pilot", name:"Yara Sato", age:34, face:"s/pil_yara", voice:"quick",
+      story:"Flew news drones before the Collapse. Now she trades the feed for food and a safe bed.",
+      hello:"I've seen your hatch from three hundred metres. It needs paint. I can help with everything else.",
+      want:{k:"port", t:"See the coast again: work a job at Port 68"}, got:"The sea. I filmed it every morning for six years. I forgot it was still there."},
+    {id:"nico", g:"m", role:"pilot", name:"Nico Ruiz", age:21, face:"s/pil_nico", voice:"brash",
+      story:"Drone racer from a junkyard league. Built his first quad from a toy and a dead phone.",
+      hello:"I'm the fastest pilot you'll ever meet. Also the only one who'll work for snacks.",
+      want:{k:"droneup", t:"Faster: buy a drone upgrade at Mags'"}, got:"New parts! It hums different. Can you hear it? It hums different."},
+    {id:"mina", g:"f", role:"pilot", name:"Mina Ivers", age:29, face:"s/pil_mina", voice:"warm",
+      story:"Crop-survey pilot. Still flies over dead farmland every week, looking for anything green.",
+      hello:"I'm looking for green. Grass, weeds, anything. If it grows, I'll find it.",
+      want:{k:"deathvalley", t:"Find green: work a job at Death Valley 56"}, got:"There's a patch of green out past Death Valley. Small. Real. I'm not telling anyone where."},
+    {id:"dex", g:"m", role:"pilot", name:"Dex Hale", age:47, face:"s/pil_dex", voice:"warm",
+      story:"Traffic-chopper camera operator. His helicopter is still on the hospital roof where it ran out of fuel.",
+      hello:"I used to tell a whole city where the jams were. Now I'll tell you where the trouble is.",
+      want:{k:"escort3", t:"Fly into the deep: escort a mission in Ring 3 or deeper"}, got:"Deep run, clean flight. Just like the old days, minus the traffic."}
+  ];
+  var STARTERS=["bram","cole","yara"];
+  function castById(id){ return CAST.filter(function(c){return c.id===id;})[0]; }
+  function castFree(role){ var used=S.castUsed||[]; return CAST.filter(function(c){ return c.role===role && used.indexOf(c.id)<0 && (S.atHatch||[]).indexOf(c.id)<0; }); }
+  function faceUrl(p){ return "url(leaders/"+(p&&p.face?p.face:"s/drifter")+".webp)"; }
+  function first(p){ return p.name.split(" ")[0]; }
+  function hisher(p){ var c=p&&(p.g||(castById(p.castId)||{}).g); return c==="m"?"his":c==="f"?"her":"their"; }
+  function heshe(p){ var c=p&&(p.g||(castById(p.castId)||{}).g); return c==="m"?"he":c==="f"?"she":"they"; }
+  // Voices: first-person lines for the journal. {x}=amount, {n}=someone's name.
+  var VOICE={
+    dry:{dig:["{x} ingots. The rock didn't argue.","Dug {x}. My back has opinions.","{x} ingots. Honest work."],
+      scav:["Found scraps. Called it a living.","Picked through what's left. Again.","Salvage. Same as yesterday. Same as tomorrow."],
+      mission:["Back with {x} credits. Everyone else can stop worrying.","{x} credits. Didn't enjoy it. Did it anyway.","Came home. That's the job."],
+      hurt:["Took a hit. I've had worse. Not much worse.","Hospital. Don't make a fuss.","I'm fine. The doctor disagrees."],
+      promo:["Promoted. Means more work and the same coffee.","New rank. Nobody salute, please.","Promoted. Fine. Good. Fine."],
+      grief:["{n} is gone. I keep looking at their spot by the hatch.","Lost {n}. I'm not good at this part.","{n} should have been the one to bury me."],
+      birthday:["Another year. Didn't plan on this many.","Birthday. Don't sing.","One year older. Still here. Somehow."],
+      haul:["Sold the lot. Mags smiled. That's never good.","Ingots to credits. Credits to Mags. Circle of life."],
+      shift:["Long night. Quiet night. Best kind.","Worked till the lamps died."],
+      retire:["That's me done. Look after the place. Fix the pump."]},
+    warm:{dig:["{x} ingots today. Felt good to swing again.","Brought up {x}. The others cheered. I pretended not to notice.","{x} ingots. Tired in the good way."],
+      scav:["Found a few useful things. And a kid's drawing. Kept that.","Scavenged. Someone lived here once. I said thank you.","A bit of salvage. Every bit helps."],
+      mission:["Home with {x} credits and everyone in one piece.","{x} credits. Shared a can of peaches on the way back.","Made it back. Hugged the door frame. Don't laugh."],
+      hurt:["Hurt my leg. The others are carrying me, literally.","Hospital again. They've started saving me a bed.","Banged up. I'll heal. Promise."],
+      promo:["Promoted! I called my sister. She didn't answer. I told her anyway.","New rank. I'll try to deserve it.","They promoted me. Bought everyone tea."],
+      grief:["We lost {n} today. I lit a candle by the hatch.","{n} used to hum while they worked. It's too quiet.","I keep setting a place for {n}."],
+      birthday:["Birthday! Mags gave me a bolt with a bow on it.","Another year. Good people. Good year.","Older, but in good company."],
+      haul:["Sold our ingots. Put a little aside for rations.","Market day. Haggled a bit. Felt normal."],
+      shift:["Long shift. Watched the sun come up over the ruins. Still beautiful.","Worked through the night. Someone left me soup."],
+      retire:["Time to rest. Thank you for letting me be part of this."]},
+    brash:{dig:["{x} ingots. You're welcome.","Dug {x}. Should've been more. Rock was cheating.","{x}! Somebody write a song."],
+      scav:["Junk. Treasure. Same thing if you squint.","Scavenged. Found a helmet. It's mine now.","Salvage run. Nailed it. Obviously."],
+      mission:["{x} credits and a story you won't believe.","Back with {x}. Didn't even break a sweat. Okay, a little sweat.","They should name that road after me."],
+      hurt:["I'm fine! Ow. Not fine.","Hospital. The other guy looks worse. Probably.","Bit of blood. Builds character."],
+      promo:["PROMOTED. Told you. I told everyone.","New rank. I'm getting a cape.","Promotion. Finally someone noticed."],
+      grief:["{n}'s gone. I punched a wall. The wall won.","Nobody jokes like {n} did. I'll try. It won't be the same.","Lost {n}. I'm not crying. It's dust."],
+      birthday:["Birthday! I demand cake. Or a can of beans. I'm flexible.","Another year of being amazing.","Older, faster, better."],
+      haul:["Sold everything. Even haggled Mags. Barely.","Market. Made it rain credits. Small rain."],
+      shift:["Long shift. Nobody died of boredom. Close though.","Worked all night. Legend behaviour."],
+      retire:["Retiring undefeated. Mostly undefeated. Tell the stories right."]},
+    quick:{dig:["{x} ingots! Is that good? That feels good.","Dug {x}. Nobody got electrocuted. Big day.","{x} ingots and only one small incident."],
+      scav:["Found wire, two batteries and a rubber duck. Keeping the duck.","Scavenged. Everything's slightly damp. Everything.","Salvage! Mostly useful. Some of it's a mystery."],
+      mission:["{x} credits! I only screamed twice.","Back. {x} credits. Heart's still going. Fast, but going.","Made it! Don't send me there again. Unless you have to. Then fine."],
+      hurt:["Hurt. Not badly. Okay, a bit badly.","I'm in the hospital and the lights flicker and I know how to fix them and they won't let me.","Injured. Talking a lot. That's how you know I'm okay."],
+      promo:["Promoted? Me? Really? Okay. Okay!","New rank. I wrote it on my hand so I remember it.","They promoted me and I said thank you four times."],
+      grief:["{n} is gone. I keep almost telling them things.","I can't stop thinking about {n}.","Lost {n}. I don't have a joke for this."],
+      birthday:["Birthday! I'm not old. I'm vintage.","Another year! Didn't expect that, honestly.","Birthday. Someone found a candle. It's a real candle."],
+      haul:["Sold the ingots. Mags called me sweetheart. I think it was a threat.","Market run. Counted the credits three times."],
+      shift:["Long shift. Rewired the hatch light. It's brighter now. You're welcome.","Worked all night. Saw an owl!"],
+      retire:["Retiring! Keep the lights on for me."]}
+  };
+  function speak(p, ev, vars, loud){
+    if(!p) return; var V=VOICE[p.voice||"warm"]||VOICE.warm, L=V[ev]; if(!L) return;
+    var m=rnd(L).replace("{x}",(vars&&vars.x!=null)?vars.x:"").replace("{n}",(vars&&vars.n)||"");
+    jot(p, m); if(loud) toast(first(p)+": \u201c"+m+"\u201d");
+  }
+  function jot(p, m){ p.journal=p.journal||[]; p.journal.unshift({d:dayNo(), m:m}); if(p.journal.length>12) p.journal.length=12; }
+  function dayNo(){ return 1+Math.floor((now()-S.day0)*SPEED/(24*HOUR)); }
+  function wantMet(p){
+    var w=p.want; if(!w||p.wantDone) return false; var st=p.st||{};
+    switch(w.k){
+      case "drill": return S.drills.some(function(d){return d.kind!=="pick";});
+      case "repair3": return (st.repair||0)>=3;
+      case "dig10": return (st.dig||0)>=10;
+      case "rig": return (S.rigs||[]).length>0;
+      case "missions5": return (st.cleanRuns||0)>=5;
+      case "killzone": return (st.killzone||0)>=1;
+      case "veteran": return rankOf(p)>=2;
+      case "regular": return rankOf(p)>=1;
+      case "port": return (st.port||0)>=1;
+      case "droneup": return !!(S.gear.drone&&S.gear.drone.cells&&S.gear.drone.cells.length);
+      case "deathvalley": return (st.dv||0)>=1;
+      case "escort3": return (st.deepEscort||0)>=1;
+    } return false;
+  }
+  function checkWants(){
+    if(!S) return; var any=false;
+    S.people.forEach(function(p){ if(wantMet(p)){ p.wantDone=true; p.pick=(p.pick||0)+1; any=true;
+      var c=castById(p.castId); jot(p, c?c.got:"Got what I wanted. Didn't think I would.");
+      log(p.name+" got what "+heshe(p)+" wanted: "+p.want.t.split(":")[0]+". Pick a talent for them.");
+      toast(first(p)+": \u201c"+(c?c.got:"Thank you.")+"\u201d"); sfx("sparkle"); } });
+    if(any) save();
+  }
   // ECON_V1 (Steele: free game = simple, every number a player sees is a multiple of 10).
   // Wages are per job. Pay multiplier applies to everything the survivor earns.
   var RANKS=[{name:"Recruit",xp:0,wage:0,mult:1},{name:"Regular",xp:10,wage:10,mult:1.5},{name:"Veteran",xp:30,wage:20,mult:2},{name:"Elite",xp:60,wage:40,mult:3}];
@@ -35395,7 +35555,7 @@ var SA_TUT_AVATARS = {
     if(!s || typeof s!=="object") return fresh();
     s.v=s.v||1;
     // future: if(s.v<2){ ...; s.v=2; }
-    s.people=s.people||[]; s.drills=s.drills||[]; s.memorials=s.memorials||[]; s.log=s.log||[];
+    s.people=s.people||[]; s.people.forEach(function(p){ if(!p.face||p.face.indexOf("s/")!==0) p.face=""; p.journal=p.journal||[]; p.st=p.st||{}; p.voice=p.voice||"warm"; p.story=p.story||"A drifter who turned up at the hatch."; p.joined=p.joined||Date.now(); }); s.castUsed=s.castUsed||[]; s.atHatch=s.atHatch||[]; s.drills=s.drills||[]; s.memorials=s.memorials||[]; s.log=s.log||[];
     if(typeof s.drones!=="number") s.drones=0;
     s.gear=s.gear||{}; s.rigs=s.rigs||[]; s.rigSlots=s.rigSlots||1; if(!s.tf){ s.tf={}; if((s.drills||[]).some(function(d){return d.kind!=="pick";})) s.tutDone=true; }
     s.mags=s.mags||{spent:0,visits:0,lastVisit:"",events:[],heard:{}}; s.mags.events=s.mags.events||[]; s.mags.heard=s.mags.heard||{};
@@ -35407,10 +35567,14 @@ var SA_TUT_AVATARS = {
   var _bakT=0;
   function save(){ if(!S) return; S.lastSeen=now(); try{ if(window.SA_LS) SA_LS.setItem(KEY, JSON.stringify(S)); }catch(e){} if(now()-_bakT>60000){ _bakT=now(); try{ if(window.SA_LS) SA_LS.setItem(KEY+"_bak", JSON.stringify({t:now(), s:S})); }catch(e){} } }
   function rnd(a){ return a[Math.floor(Math.random()*a.length)]; }
-  function newPerson(role, veteran){
-    var r=ROLES[role];
-    var p={id:S.seq++, role:role, name:rnd(FIRST)+" "+rnd(LAST), face:rnd(r.faces), age:veteran?(38+Math.floor(Math.random()*6)):(19+Math.floor(Math.random()*6)),
-      xp:veteran?30:0, traits:[], pos:0, job:null, hurtUntil:0, career:30+Math.floor(Math.random()*11), worked:0};
+  function newPerson(role, veteran, castId){
+    var r=ROLES[role], c=castId?castById(castId):(castFree(role)[0]||null);
+    var p={id:S.seq++, role:role, name:rnd(FIRST)+" "+rnd(LAST), face:"", age:veteran?(38+Math.floor(Math.random()*6)):(19+Math.floor(Math.random()*6)),
+      xp:veteran?30:0, traits:[], pos:0, job:null, hurtUntil:0, career:30+Math.floor(Math.random()*11), worked:0, journal:[], st:{}, voice:rnd(["dry","warm","brash","quick"]),
+      story:"A drifter who turned up at the hatch. Doesn't say much about before.", want:null, joined:now()};
+    if(c){ p.castId=c.id; p.name=c.name; p.face=c.face; p.age=c.age+(veteran?2:0); p.voice=c.voice; p.story=c.story; p.want={k:c.want.k,t:c.want.t}; p.career=Math.max(12, Math.min(30, 70-c.age)+Math.floor(Math.random()*6));
+      S.castUsed=S.castUsed||[]; if(S.castUsed.indexOf(c.id)<0) S.castUsed.push(c.id); jot(p, c.hello); }
+    else jot(p, "Needed a roof. This'll do.");
     if(Math.random()<.5 || veteran) p.traits.push(rnd(Object.keys(TRAITS)));
     return p;
   }
@@ -35474,7 +35638,8 @@ var SA_TUT_AVATARS = {
   function finishJob(p){
     var j=p.job; if(!j) return; var J=JOBS[j.id]||{name:"Escort"};
     p.job=null;
-    var rk0=rankOf(p), worked=j.hours; p.xp+=worked; p.worked+=worked;
+    var rk0=rankOf(p), worked=j.hours; p.xp+=worked; p.worked+=worked; p.st=p.st||{}; var c0=S.credits, i0=S.ingots, hurt0=p.hurtUntil;
+    if(j.sq===67) p.st.port=(p.st.port||0)+1; if(j.sq===55) p.st.dv=(p.st.dv||0)+1;
     ageBy(p, worked);
     if(j.sq!=null) S.deepest=Math.max(S.deepest||1, ringOf(j.sq));
     var rk=rankOf(p), sc=scale(j.sq), bonus=RANKS[rk].mult*sc.pay, msg="";
@@ -35519,21 +35684,33 @@ var SA_TUT_AVATARS = {
     }
     else if(j.id==="command"){ msg=p.name+" finished a day in command."; }
     var nr=rankOf(p); if(nr>rk0){ msg+=" Promoted to "+RANKS[nr].name+": pick a talent."; p.pick=(p.pick||0)+1; }
+    // personal journal + stats (people, not multipliers)
+    var dc=S.credits-c0, di=S.ingots-i0;
+    if(j.id==="dig"){ p.st.dig=(p.st.dig||0)+1; speak(p,"dig",{x:di}); }
+    else if(j.id==="repair"){ p.st.repair=(p.st.repair||0)+1; }
+    else if(j.id==="scavenge"||j.id==="search"){ speak(p,"scav"); }
+    else if(j.id==="haul"){ speak(p,"haul"); }
+    else if(j.id==="longshift"){ speak(p,"shift"); }
+    else if(j.id==="escort"){ if(ringOf(j.sq)>=3) p.st.deepEscort=(p.st.deepEscort||0)+1; }
+    else if(J.risk && S.people.indexOf(p)>=0){ if(p.hurtUntil>now() && p.hurtUntil!==hurt0){ p.st.cleanRuns=0; speak(p,"hurt",null,true); } else { p.st.cleanRuns=(p.st.cleanRuns||0)+1; if(j.id==="killzone") p.st.killzone=(p.st.killzone||0)+1; speak(p,"mission",{x:dc},true); } }
+    if(nr>rk0) speak(p,"promo",null,true);
     if(gearGold("kit") && p.role==="general" && J.roles && j.id!=="command" && S.people.indexOf(p)>=0 && !(p.hurtUntil>now())){ p._repeat={id:j.id, sq:j.sq}; }
     log(msg);
     if(p.age >= p.startAge + p.career) retire(p);
   }
-  function ageBy(p, hours){ p.startAge=p.startAge||p.age; p.ageHours=(p.ageHours||0)+hours; while(p.ageHours>=24){ p.ageHours-=24; p.age++; } }
+  function ageBy(p, hours){ p.startAge=p.startAge||p.age; p.ageHours=(p.ageHours||0)+hours; while(p.ageHours>=24){ p.ageHours-=24; p.age++; if(p.journal) speak(p,"birthday"); } }
   function die(p, where){
     S.people=S.people.filter(function(x){return x!==p;});
-    S.memorials.push({name:p.name, role:p.role, age:p.age, how:"died "+where, t:now()}); magsEvent("death",p.name);
+    S.memorials.push({name:p.name, role:p.role, age:p.age, how:"died "+where, t:now(), face:p.face, last:(p.journal&&p.journal[0]?p.journal[0].m:""), days:Math.max(1,Math.round((now()-(p.joined||now()))*SPEED/(24*HOUR)))}); magsEvent("death",p.name);
+    S.people.forEach(function(o){ speak(o,"grief",{n:first(p)}); });
     log("\u2020 "+p.name+" ("+ROLES[p.role].name+", "+p.age+") died "+where+".");
     toast(p.name+" died "+where+"."); sfx("death");
   }
   function retire(p){
     S.people=S.people.filter(function(x){return x!==p;});
-    S.memorials.push({name:p.name, role:p.role, age:p.age, how:"retired", t:now()}); magsEvent("retire",p.name);
-    var ap=newPerson(p.role); ap.xp=8; ap.traits=p.traits.slice(0,1); ap.pos=p.pos; S.people.push(ap);
+    speak(p,"retire");
+    S.memorials.push({name:p.name, role:p.role, age:p.age, how:"retired", t:now(), face:p.face, last:(p.journal&&p.journal[0]?p.journal[0].m:""), days:Math.max(1,Math.round((now()-(p.joined||now()))*SPEED/(24*HOUR)))}); magsEvent("retire",p.name);
+    var ap=newPerson(p.role); ap.xp=8; jot(ap, "Learned everything from "+first(p)+". Trying to live up to it."); ap.traits=p.traits.slice(0,1); ap.pos=p.pos; S.people.push(ap);
     log(p.name+" retired at "+p.age+" after a long career. Their apprentice "+ap.name+" takes over.");
   }
   function byId(id){ return S.people.filter(function(p){return p.id===id;})[0]; }
@@ -35701,10 +35878,11 @@ var SA_TUT_AVATARS = {
     else say(line("cell"));
     save(); renderShop(); render();
   }
-  function hireAt(role, vet, cost, ashville){
+  function hireAt(role, vet, cost, ashville, castId){
     if(S.credits<cost) return say(line("poor"));
-    spend(cost); var np=newPerson(role,vet);
-    if(ashville && Math.random()<.3){ var bt=rnd(Object.keys(BAD)); np.traits.push(bt); }
+    spend(cost); var np=newPerson(role,vet,castId);
+    if(castId){ S.atHatch=(S.atHatch||[]).filter(function(x){return x!==castId;}); jot(np,"You came back for me. I won't forget that."); }
+    if(ashville && !castId && Math.random()<.3){ var bt=rnd(Object.keys(BAD)); np.traits.push(bt); }
     S.people.push(np);
     if(!ashville) S.mags.deathDiscount=false;
     if(S.people.length===1){ log(np.name+" climbs out of the shelter with bare hands. Scavenge at the Shelter Hatch (sq 1) to start."); }
@@ -35780,7 +35958,7 @@ var SA_TUT_AVATARS = {
       body='<div class="mg-up"><div class="mg-ups">'+GEAR_ORDER.map(function(k){ var o=gearHas(k); return '<button class="mg-upb'+(shopSel===k?' mg-on':'')+'" data-g="usel" data-k="'+k+'" '+(o?'':'disabled')+'>'+GEAR[k].icon+' '+GEAR[k].name+(o?' <em>Mk '+MKN[gearMk(k)]+'</em>':'')+'</button>'; }).join("")+'</div><div class="mg-upg">'+gridFor(shopSel)+'</div></div>';
     }
     if(shopTab==="hire"){
-      body='<div class="mg-list">'+["engineer","general","pilot"].map(function(r){ var c=priceOf(COST.recruit)-(S.mags.deathDiscount?10:0); return '<div class="mg-item"><div class="mg-icon mg-face" style="background-image:url(leaders/'+ROLES[r].faces[0]+'.webp)"></div><div class="mg-inf"><b>'+ROLES[r].name+' contract</b><span>'+({engineer:"Digs, repairs, runs rigs.",general:"Patrols, missions, command. Safer on dangerous ground.",pilot:"Flies drones that halve mission risk."}[r])+' Vetted by Mags: no bad habits.</span>'+(r==="engineer"&&!S.people.some(function(p){return p.role==="engineer";})?'<span class="mg-own">\u2605 Mags recommends this for your first hire.</span>':'')+'</div><div class="mg-pr">'+c+'<button data-g="hire" data-r="'+r+'">Hire</button></div></div>'; }).join("")+
+      body='<div class="mg-list">'+["engineer","general","pilot"].map(function(r){ var c=priceOf(COST.recruit)-(S.mags.deathDiscount?10:0), nx=castFree(r)[0]; return '<div class="mg-item"><div class="mg-icon mg-face" style="background-image:'+faceUrl(nx)+'"></div><div class="mg-inf"><b>'+(nx?nx.name+' \u00b7 '+ROLES[r].name+', '+nx.age:ROLES[r].name+' contract (a drifter)')+'</b><span>'+(nx?nx.story+' <i style="color:#c9b37a">Wants: '+nx.want.t.split(":")[0]+'.</i>':({engineer:"Digs, repairs, runs rigs.",general:"Patrols, missions, command.",pilot:"Flies drones that halve mission risk."}[r])+' Vetted by Mags: no bad habits.')+'</span>'+(r==="engineer"&&!S.people.some(function(p){return p.role==="engineer";})?'<span class="mg-own">\u2605 Mags recommends this for your first hire.</span>':'')+'</div><div class="mg-pr">'+c+'<button data-g="hire" data-r="'+r+'">Hire</button></div></div>'; }).join("")+
         '<div class="mg-item"><div class="mg-icon">\u2605</div><div class="mg-inf"><b>Veteran contract</b><span>Ready-made Veteran with a trait. Wage 20 a job. Pick the role:</span><span class="mg-roles">'+["engineer","general","pilot"].map(function(r){return '<button data-g="hirev" data-r="'+r+'">'+ROLES[r].name+'</button>';}).join("")+'</span></div><div class="mg-pr">'+priceOf(COST.veteran)+'</div></div></div>';
     }
     if(shopTab==="supplies"){
@@ -35819,8 +35997,8 @@ var SA_TUT_AVATARS = {
   // ---- Guided first hour: Mags' orders. Condition-based, so any order works; +10 credits per step. ----
   var TRADE_SQ=24;   // printed sq 25, the first Trade square on Ring 1
   var STEPS=[
-    {t:"Race Sprint until you have 100 credits.", sq:null, done:function(){ return S.people.length>0||S.credits>=COST.recruit; }, btn:["race","\u2691 Race"]},
-    {t:"Hire an Engineer at Mags\u2019 Exchange. Engineers are the only ones who can dig.", sq:13, done:function(){ return S.people.some(function(p){return p.role==="engineer";}); }, btn:["shop","Open the shop","hire"]},
+    {t:"Open the hatch and let your first survivor in.", sq:null, done:function(){ return S.people.length>0||!!S.adopted||S.credits>=COST.recruit; }, btn:["hatch","Open the hatch"]},
+    {t:"Race Sprint for credits, then hire an Engineer at Mags\u2019 Exchange (100). Engineers are the only ones who can dig.", sq:13, done:function(){ return S.people.some(function(p){return p.role==="engineer";}); }, btn:["shop","Open the shop","hire"]},
     {t:"Send your survivor to Scavenge at the Shelter Hatch (square 1).", sq:0, done:function(){ return !!S.tf.scav; }},
     {t:"When the job is done, press Collect all.", sq:null, done:function(){ return !!S.tf.collected; }},
     {t:"Buy a pickaxe from Mags (20 credits).", sq:13, done:function(){ return S.drills.length>0; }, btn:["shop","Open the shop","gear"]},
@@ -35968,6 +36146,9 @@ var SA_TUT_AVATARS = {
     if(a==="race"){ root.querySelector("#o2Race").click(); return; }
     if(a==="brief"){ showBriefing(); return; }
     if(a==="talent"){ openTalent(byId(id)); return; }
+    if(a==="sheet"){ openSheet(byId(id)); return; }
+    if(a==="hatch"){ if(!S.adopted&&!S.people.length) showHatch(); return; }
+    if(a==="hatchhire"){ var cid=b.getAttribute("data-c"), cc=castById(cid); if(cc){ if(S.credits<COST.ashville) return toast("Not enough credits"); hireAt(cc.role,false,COST.ashville,true,cid); } return; }
     if(a==="job"){ var p=byId(selPerson); if(!p) return; var pil=null; if(usePilot){ pil=S.people.filter(function(x){return x.role==="pilot"&&!x.job&&!(x.hurtUntil>now());})[0]; if(S.drones<1) pil=null; } startJob(p,b.getAttribute("data-job"),selSq,pil); return; }
     if(a==="collect"){ collect(byId(id)); return; }
     if(a==="fullgame"){ try{ if(typeof window.saOpenTerminal==="function") window.saOpenTerminal(); }catch(e){} return; }
@@ -35986,18 +36167,51 @@ var SA_TUT_AVATARS = {
       opts.map(function(t){ return '<button type="button" data-t="'+t+'"><b>'+TRAITS[t].name+'</b>'+TRAITS[t].desc+'</button>'; }).join("")+'</div></div>';
     tm.classList.add("o2-show");
   }
-  function modal(html){ var m=document.getElementById("saOp2Modal"); if(!m){ m=el("div"); m.id="saOp2Modal"; document.body.appendChild(m); m.addEventListener("click",function(e){ var b=e.target.closest("[data-m]"); if(!b) return; var a=b.getAttribute("data-m"); if(a==="copycode"){ copyCode(); return; } m.classList.remove("o2-show"); if(a==="race") root.querySelector("#o2Race").click(); if(a==="collectall") collectEverything(); if(a==="loadcode") loadCode(); }); } m.innerHTML='<div class="o2-mbox">'+html+'</div>'; m.classList.add("o2-show"); return m; }
+  function modal(html){ var m=document.getElementById("saOp2Modal"); if(!m){ m=el("div"); m.id="saOp2Modal"; document.body.appendChild(m); m.addEventListener("click",function(e){ var b=e.target.closest("[data-m]"); if(!b) return; var a=b.getAttribute("data-m"); if(a==="copycode"){ copyCode(); return; } m.classList.remove("o2-show"); if(a==="race") root.querySelector("#o2Race").click(); if(a==="hatch") setTimeout(showHatch,60); if(a==="adopt") adopt(b.getAttribute("data-c")); if(a==="collectall") collectEverything(); if(a==="loadcode") loadCode(); }); } m.classList.remove("o2-wide"); m.innerHTML='<div class="o2-mbox">'+html+'</div>'; m.classList.add("o2-show"); return m; }
   function nextGoal(){ if(!S.people.length) return {label:"First survivor", cost:COST.recruit}; if(!S.drills.length) return {label:"First pickaxe", cost:COST.pick}; if(!S.drills.some(function(d){return d.kind!=="pick";})) return {label:"First drill", cost:COST.drill}; if(!(S.rigs||[]).length) return {label:"First mining rig", cost:COST.rig}; return {label:"Next survivor", cost:COST.recruit}; }
   function showBriefing(){
     S.seenBrief=true; save();
     modal('<div class="o2-kick">BEFORE YOU START</div><h3>Your civilisation starts in a shelter</h3><ul>'+
-      '<li><b>You start with nothing.</b> No people, no tools, no credits.</li>'+
+      '<li><b>You start with almost nothing:</b> a basement shelter, no tools, no credits, and three people knocking at the hatch.</li>'+
       '<li><b>Race Sprint to earn credits.</b> A win pays most and can drop a supply crate. Placing pays a little, so you race more.</li>'+
       '<li><b>Spend it at Mags\u2019 Exchange.</b> One shop for everything: hire survivors, buy pickaxes, drills, drones and mining rigs, and upgrade your gear with ingots.</li>'+
       '<li><b>They grow old, get hurt, and can die</b> on dangerous missions. Tools break. Wages eat into your income.</li>'+
       '<li><b>It never ends, and it never punishes you for leaving.</b> Jobs finish while you\u2019re away and wait for you.</li>'+
       '</ul><div class="o2-jd" style="color:#c9b37a;font-size:12.5px;margin-bottom:6px">Somewhere out there, the powerful sat out the end in real bunkers: reactors, clean air, satellite feeds. That story is the full game.</div><div class="o2-jd" style="color:#9aa3b0;font-size:12.5px">Free to play. The Outpost is saved in this browser; use Save code to back it up.</div>'+
-      '<div class="o2-mfoot"><button class="o2-sec" data-m="close">Look around</button><button data-m="race">\u2691 Race for your first credits</button></div>');
+      '<div class="o2-mfoot"><button class="o2-sec" data-m="close">Look around</button><button data-m="hatch">Open the hatch</button></div>');
+  }
+  function showHatch(){
+    var picks=STARTERS.map(castById);
+    var m=modal('<div class="o2-hatch"><div class="o2-kick">DAY 1 \u00b7 SHELTER HATCH</div><h3>Three people are knocking at the hatch</h3>'+
+      '<div class="o2-hsay"><div class="o2-tutface"></div><div>\u201cFound these three on the road. You\u2019ve got food for one. First one\u2019s on the house. After that, I\u2019m a businesswoman.\u201d <b>\u2014 Mags</b></div></div>'+
+      '<div class="o2-hcards">'+picks.map(function(c){ return '<div class="o2-hcard'+(c.role==="engineer"?' o2-rec':'')+'"><div class="o2-hface" style="background-image:url(leaders/'+c.face+'.webp)"><span class="o2-htag">'+ROLES[c.role].name.toUpperCase()+'</span>'+(c.role==="engineer"?'<span class="o2-hrec">MAGS RECOMMENDS</span>':'')+'</div><div class="o2-hb"><div class="o2-hn">'+c.name+'</div><div class="o2-hm">Age '+c.age+' \u00b7 '+({engineer:"Can dig for ingots",general:"Safer on missions",pilot:"Flies drones, halves risk"}[c.role])+'</div><div class="o2-hs">'+c.story+'</div><div class="o2-hq">\u201c'+c.hello+'\u201d</div><div class="o2-hw">Wants: '+c.want.t.split(":")[0]+'</div><button data-m="adopt" data-c="'+c.id+'">Let '+c.name.split(" ")[0]+' in</button></div></div>'; }).join("")+'</div>'+
+      '<div class="o2-jd" style="margin-top:10px">Whoever you let in starts scavenging straight away. It takes about 10 minutes, so it\u2019s done when your first race ends. The other two head for Ashville. You may meet them again.</div></div>');
+    m.classList.add("o2-wide");
+  }
+  function adopt(cid){
+    var c=castById(cid); if(!c||S.people.length) return;
+    var p=newPerson(c.role,false,cid); p.traits=[]; S.people.push(p);
+    S.atHatch=STARTERS.filter(function(x){return x!==cid;});
+    S.adopted=cid;
+    // first job: a short scavenge so something is waiting after race 1
+    p.job={id:"scavenge", sq:0, start:now(), end:now()+Math.min(H(2), 10*60000), hours:2, drill:null, pilot:null, wage:0, auto:false}; S.tf.scav=1;
+    log(p.name+" climbs down into the shelter. "+first(p)+" is scavenging at the Shelter Hatch.");
+    log("The other two head for Ashville (square 42).");
+    save(); render(); sfx("sparkle");
+    modal('<div class="o2-kick">YOUR FIRST SURVIVOR</div><h3>'+p.name+' is in</h3><div style="display:flex;gap:14px;align-items:flex-start"><div class="o2-sface" style="background-image:'+faceUrl(p)+'"></div><div><div class="o2-hq" style="font-size:14px">\u201c'+c.hello+'\u201d</div><div class="o2-jd" style="margin-top:8px">'+first(p)+' is scavenging at the Shelter Hatch. Tap '+hisher(c)+' portrait any time to read '+hisher(c)+' story and journal.</div><div class="o2-jd" style="margin-top:6px;color:#c9b37a">Now race Sprint for credits. You\u2019ll have something to collect when you get back.</div></div></div>'+
+      '<div class="o2-mfoot"><button class="o2-sec" data-m="close">Look around</button><button data-m="race">\u2691 Race for credits</button></div>');
+  }
+  function openSheet(p){
+    if(!p) return; var c=castById(p.castId), rk=rankOf(p), st=p.st||{};
+    var days=Math.max(1,Math.round((now()-(p.joined||now()))*SPEED/(24*HOUR)));
+    var m=modal('<div class="o2-kick">'+ROLES[p.role].name.toUpperCase()+' \u00b7 '+RANKS[rk].name.toUpperCase()+' \u00b7 POWER '+powerOf(p)+'</div><h3>'+p.name+'</h3>'+
+      '<div class="o2-sheet"><div class="o2-sface" style="background-image:'+faceUrl(p)+'"></div><div class="o2-sinfo">'+
+      '<div class="o2-jd">Age '+p.age+' \u00b7 with you '+days+' day'+(days>1?'s':'')+' \u00b7 '+(st.dig||0)+' digs \u00b7 '+((st.cleanRuns||0)+(st.killzone||0))+' missions</div>'+
+      '<div class="o2-hs" style="margin:8px 0">'+p.story+'</div>'+
+      (p.want?'<div class="o2-hw'+(p.wantDone?' o2-done':'')+'">'+(p.wantDone?'\u2714 Got what '+heshe(p)+' wanted: ':'Wants: ')+p.want.t+(p.wantDone?'':' <span style="color:#9aa3b0">(reward: a free talent)</span>')+'</div>':'')+
+      (p.traits.length?'<div class="o2-jd" style="margin-top:6px">Traits: '+p.traits.map(traitName).join(", ")+'</div>':'')+
+      '</div></div><div class="o2-h" style="margin-top:12px">'+first(p).toUpperCase()+'\u2019S JOURNAL</div><div class="o2-journal">'+(p.journal||[]).slice(0,8).map(function(e){ return '<div><span>Day '+e.d+'</span>\u201c'+e.m+'\u201d</div>'; }).join("")+'</div>'+
+      '<div class="o2-mfoot"><button data-m="close">Close</button></div>');
   }
   function showSpoils(){
     var sp=S.pendingSpoils; if(!sp) return; S.pendingSpoils=null; save();
@@ -36019,7 +36233,7 @@ var SA_TUT_AVATARS = {
       '<div class="o2-bar" style="height:8px"><i style="width:'+pct+'%;background:#d0a94e"></i></div>'+
       '<div class="o2-jd" style="margin:4px 0 10px">'+S.credits+' / '+need+' credits'+(S.races?' \u00b7 '+S.races+' races, '+S.wins+' wins':'')+'</div>'+
       (can? '<div class="o2-jd" style="margin-bottom:6px">You can afford your first survivor.</div><button class="o2-b o2-go" data-a="shop" data-tab="hire">Hire at Mags\u2019 Exchange</button>'
-           : '<button class="o2-b o2-go" data-a="race">\u2691 Race (Sprint)</button>')+
+           : (first&&!S.adopted?'<button class="o2-b o2-go" data-a="hatch">Open the hatch</button> ':'')+'<button class="o2-b o2-go" data-a="race">\u2691 Race (Sprint)</button>')+
       '</div>';
   }
   function personRow(p){
@@ -36029,9 +36243,10 @@ var SA_TUT_AVATARS = {
     else st="Idle at square "+(p.pos+1);
     var nextXp=RANKS[rk+1]?RANKS[rk+1].xp:null;
     return '<div class="o2-person'+(selPerson===p.id?' o2-sel':'')+'" data-a="sel" data-id="'+p.id+'">'+
-      '<div class="o2-face" style="background-image:url(leaders/'+p.face+'.webp);border-color:'+(p.role==="engineer"?"#7fb0d0":p.role==="pilot"?"#b7d07a":"#d0a94e")+'"></div>'+
+      '<div class="o2-face" data-a="sheet" data-id="'+p.id+'" title="Open '+first(p)+'\u2019s story" style="cursor:pointer;background-image:'+faceUrl(p)+';border-color:'+(p.role==="engineer"?"#7fb0d0":p.role==="pilot"?"#b7d07a":"#d0a94e")+'"></div>'+
       '<div class="o2-pinfo"><div class="o2-pname">'+p.name+'</div>'+
       '<div class="o2-pmeta">'+R.name+' \u00b7 '+RANKS[rk].name+' \u00b7 Power '+powerOf(p)+' \u00b7 age '+p.age+' \u00b7 wage '+wageOf(p)+'/job'+(p.traits.length?' \u00b7 '+p.traits.map(traitName).join(", "):"")+'</div>'+
+      (p.journal&&p.journal[0]?'<div class="o2-quote">\u201c'+p.journal[0].m+'\u201d</div>':'')+
       '<div class="o2-pstat'+(warn?' o2-warn':'')+'">'+st+'</div>'+
       (p.job&&!ready(p)?'<div class="o2-bar"><i style="width:'+pct+'%"></i></div>':(nextXp?'<div class="o2-bar" title="Experience to '+RANKS[rk+1].name+'"><i style="width:'+Math.min(100,Math.round(p.xp/nextXp*100))+'%;background:#d0a94e"></i></div>':''))+
       '</div>'+(p.pick?'<button class="o2-b o2-go" data-a="talent" data-id="'+p.id+'">Pick talent</button>':'')+(ready(p)&&!p.job.escortOf?'<button class="o2-b o2-go" data-a="collect" data-id="'+p.id+'">Collect</button>':'')+'</div>';
@@ -36046,6 +36261,7 @@ var SA_TUT_AVATARS = {
     var info=squareInfo(selSq), p=byId(selPerson), L=ringOf(selSq), html='<div class="o2-card" id="o2SqCard"><div class="o2-sqtitle">'+info.name+' <small style="font-size:12px;color:#8c93a0">sq '+(selSq+1)+' \u00b7 '+RINGS[L].name+(L?' \u00b7 needs Power '+L:'')+'</small></div><div class="o2-sqsub">'+info.sub+(L>1?' Pay \u00d7'+scale(selSq).pay.toFixed(1)+', risk \u00d7'+scale(selSq).risk.toFixed(2)+'.':'')+'</div>';
     if(info.mags){ html+='<div class="o2-job"><div><div class="o2-jt">Mags Calder</div><div class="o2-jd">Gear, upgrades, hiring and supplies. Trust: '+TRUST[trustLvl()].name+'.</div></div><button class="o2-b o2-go" data-a="shop">Enter the shop</button></div>'; }
     if(info.shop==="hire"){
+      (S.atHatch||[]).forEach(function(cid){ var cc=castById(cid); if(!cc) return; html+='<div class="o2-job"><div style="display:flex;gap:10px;align-items:center"><div class="o2-face" style="background-image:url(leaders/'+cc.face+'.webp)"></div><div><div class="o2-jt">'+cc.name+' is in Ashville \u00b7 '+COST.ashville+'</div><div class="o2-jd">'+ROLES[cc.role].name+'. You turned '+(cc.g==="m"?"him":"her")+' away on Day 1. \u201cStill need a hand? No hard feelings. Mostly.\u201d No bad habits.</div></div></div><button class="o2-b o2-go" data-a="hatchhire" data-c="'+cid+'" '+(S.credits<COST.ashville?'disabled':'')+'>Bring '+(cc.g==="m"?"him":"her")+' home</button></div>'; });
       html+='<div class="o2-job"><div><div class="o2-jt">Ashville recruit \u00b7 '+COST.ashville+'</div><div class="o2-jd">Cheaper than Mags, but 30% come with a bad habit (Slow, Clumsy or Greedy).</div><div class="o2-pick">'+
         ["engineer","general","pilot"].map(function(r){return '<button class="o2-b" data-a="hire" data-role="'+r+'" '+(S.credits<COST.ashville?'disabled':'')+'>'+ROLES[r].name+'</button>';}).join("")+'</div></div></div>';
     }
@@ -36065,6 +36281,7 @@ var SA_TUT_AVATARS = {
     return html+'</div>';
   }
   function render(){
+    if(S) checkWants();
     if(!root || !root.classList.contains("op2-open")) return;
     var day=Math.floor((now()-S.day0)/(24*HOUR))+1;
     root.querySelector("#o2Res").innerHTML='<span class="o2-pill">Credits <b>'+S.credits+'</b></span><span class="o2-pill">Ingots <b>'+S.ingots+'</b></span><span class="o2-pill">Tools <b>'+S.drills.filter(function(d){return d.wear<100;}).length+'/'+S.drills.length+'</b></span><span class="o2-pill">Drones <b>'+S.drones+'</b></span><span class="o2-pill">Day <b>'+day+'</b></span><span class="o2-pill" title="Your strongest survivor\u2019s Power. Greyed squares need more.">Power <b>'+teamPower()+'</b></span>';
@@ -36072,7 +36289,7 @@ var SA_TUT_AVATARS = {
     // tokens
     S.people.forEach(function(p){
       var t=boardEl.querySelector('[data-pid="'+p.id+'"]');
-      if(!t){ t=el("div","o2-tok "+ROLES[p.role].cls,"<i></i>"); t.setAttribute("data-pid",p.id); t.style.backgroundImage="url(leaders/"+p.face+".webp)"; boardEl.appendChild(t); place(t,p.pos,p); }
+      if(!t){ t=el("div","o2-tok "+ROLES[p.role].cls,"<i></i>"); t.setAttribute("data-pid",p.id); t.style.backgroundImage=faceUrl(p); boardEl.appendChild(t); place(t,p.pos,p); }
       t.classList.toggle("o2-ready", ready(p)); t.classList.toggle("o2-hurt", p.hurtUntil>now()); t.title=p.name;
     });
     [].slice.call(boardEl.querySelectorAll(".o2-tok")).forEach(function(t){ if(!byId(+t.getAttribute("data-pid"))) t.remove(); });
@@ -36091,7 +36308,7 @@ var SA_TUT_AVATARS = {
     if((S.rigs||[]).length){ var rdy=S.rigs.reduce(function(m,r){return m+rigReady(r);},0); html+='<div class="o2-card"><div class="o2-h"><span>MINING RIGS \u00b7 '+S.rigs.length+'/'+S.rigSlots+'</span>'+(rdy?'<button class="o2-b o2-go" data-a="rigs" style="padding:3px 10px;font-size:11px">Collect '+rdy+' load'+(rdy>1?'s':'')+'</button>':'')+'</div>'+S.rigs.map(function(r){ var c=rigReady(r); return '<div class="o2-jd">Depot '+(r.sq+1)+': '+(r.wear>=100?'<span class="o2-risk">broken</span>':(c?c+' ready':'digging, next in '+fmt(rigCycleMs()-(now()-r.since)%rigCycleMs()))+' \u00b7 condition '+(100-r.wear)+'%')+(c>=6?' \u00b7 storage full':'')+'</div>'; }).join("")+'</div>'; }
     html+=squarePanel()+ringsCard();
     html+='<div class="o2-card"><div class="o2-h">REPORTS</div><div class="o2-log">'+S.log.slice(0,25).map(function(l){return '<div>'+l.m+'</div>';}).join("")+'</div>'+
-      (S.memorials.length?'<div class="o2-h" style="margin-top:10px">MEMORIAL</div><div class="o2-log">'+S.memorials.slice(-8).reverse().map(function(m){return '<div>'+m.name+', '+ROLES[m.role].name+', '+m.how+' at '+m.age+'</div>';}).join("")+'</div>':'')+'</div>';
+      (S.memorials.length?'<div class="o2-h" style="margin-top:10px">MEMORIAL</div><div class="o2-log">'+S.memorials.slice(-8).reverse().map(function(m){return '<div class="o2-mem">'+(m.face!=null?'<i style="background-image:url(leaders/'+(m.face||"s/drifter")+'.webp)"></i>':'')+'<span><b>'+m.name+'</b>, '+ROLES[m.role].name+', '+m.how+' at '+m.age+(m.days?' after '+m.days+' day'+(m.days>1?'s':'')+' with you':'')+(m.last?'<em>\u201c'+m.last+'\u201d</em>':'')+'</span></div>';}).join("")+'</div>':'')+'</div>';
     sideEl.innerHTML=html;
   }
   function saveCodeDialog(){
