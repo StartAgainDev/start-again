@@ -36010,6 +36010,50 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
 #saOp2.front #o2Board .valleyMark.replayPin{z-index:9;filter:drop-shadow(0 0 1cqw #fff3b5aa)}
 #saOp2.front #o2Board .valleyMark.yardPin.occupiedYard b{top:121%}
 
+#saOp2 .contractRoom{box-sizing:border-box;min-height:100%;display:flex;align-items:center;padding:32px 7vw;color:#fff0d2;background:linear-gradient(90deg,#0a1115 0%,#0a1115ee 35%,#0a111567 74%,#10151955),url(leaders/camp-room.webp) 68% center/cover;font:16px/1.4 system-ui}
+.contractList{width:min(100%,610px)}
+#campRoom .contractRoom h1{font:bold clamp(32px,4vw,50px)/1.05 Georgia,serif;color:#fff0d2;letter-spacing:-.025em;margin:0}
+.contractRoom header,.contractRoom footer,.contractOptions button{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.contractRoom header>span{color:#ffd285;font-weight:700;white-space:nowrap}
+#campRoom .contractRoom p{color:#d5dedb;margin:12px 0 18px;font:17px/1.45 system-ui}
+#saOp2 .contractRoom button{font:inherit;color:inherit;padding:9px 15px;border-radius:4px;border:1px solid #596463;background:#142024f5;cursor:pointer;text-align:left}
+#saOp2 .contractOptions button{width:100%;margin-bottom:8px;min-height:52px}
+#saOp2 .contractRoom button:is(:hover,:focus-visible){border-color:#fff1ba;background:#233238}
+#saOp2 .contractRoom button:focus-visible{outline:2px solid #ffcf71;outline-offset:2px}
+#saOp2 .contractOptions button[aria-pressed=true]{border-color:#e3b66b;background:#312a1e}
+.contractOptions img{object-fit:cover;object-position:center 18%;width:68px;height:76px;border-radius:2px}
+.contractOptions button>span{flex:1}
+.contractOptions strong{font-size:18px}
+.contractOptions b{font-weight:600;color:#ebc787;margin-left:12px}
+.contractOptions span span{display:block;font-size:15px;color:#d3deda;margin-top:3px}
+.contractOptions i{box-sizing:border-box;width:18px;height:18px;border:2px solid #adbcba;border-radius:50%;flex:none}
+.contractOptions button[aria-pressed=true] i{background:#ffcc78;box-shadow:inset 0 0 0 3px #312a1e;border-color:#ffcc78}
+.contractRoom footer{margin-top:18px}
+#saOp2 .contractRoom footer button{min-height:48px;text-align:center;font-weight:700}
+#saOp2 .contractRoom footer button:last-child{color:#231b0c;background:#fac874;border-color:#ffd891;flex:1}
+#saOp2 .contractRoom footer button:last-child:hover{background:#ffdf98}
+#saOp2.front #o2Board .valleyMark.scoutPin{width:7.7%;height:7.7%;color:#fff5dc;background:#8f322ac9;box-shadow:inset 0 0 0 2px #f6a37c;border-radius:4px;font:bold 5cqw/1 system-ui;z-index:3}
+.rollSheet{margin:10px 0;border-block:1px solid #6b614d;padding:8px 0;font:15px/1.4 system-ui;color:#f6e8c9}
+.rollSheet summary{font-weight:700;color:#fed18b;cursor:pointer;padding:4px 0}
+.rollCaption,.rollOutcome{color:#c5d0d5;font-size:14px;margin:5px 0}
+.rollRow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0}
+.rollRow b{display:inline-block;background:#31414c;color:white;min-width:26px;text-align:center;padding:2px 0;border-radius:4px}
+.wonRoll{color:#ffdb8d;font-weight:700}.wonRoll b{color:#241b0f;background:#ffdb8d}
+#saOp2.front .missionBrief:has(.rollSheet[open]) h2{font-size:27px;margin:12px 0 5px}
+#saOp2.front .missionBrief:has(.rollSheet[open]) p{font-size:15px;min-height:0;margin:6px 0}
+@media(max-width:740px){
+#saOp2 .contractRoom{padding:24px 4vw;background-position:77% top;background-image:linear-gradient(#11191c9c,#10171afb 67%),url(leaders/camp-room.webp)}
+#campRoom .contractRoom h1{font-size:30px}
+#campRoom .contractRoom p{font-size:15px}
+.contractRoom header>span{font-size:14px}
+.contractRoom header,.contractRoom footer,.contractOptions button{gap:9px}
+#saOp2 .contractRoom button{padding:10px}
+.contractOptions strong{font-size:16px}.contractOptions b{display:block;font-size:14px;margin:0}
+.contractOptions img{width:54px;height:72px}
+.contractOptions span span{font-size:14px}
+.contractRoom footer{position:sticky;bottom:0;background:#11191c;padding:7px 0}
+}
+
 </style>
 <script>
 (function(){
@@ -36107,7 +36151,9 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     return '<div class="campRow"><'+tag+' class="campBio" '+(bio?'data-camp="airbio" aria-label="Read Yara’s journal"':'aria-hidden="true"')+' style="background-image:url('+airFace()+');cursor:'+(bio?'pointer':'default')+'"></'+tag+'><div><strong>'+airName()+'</strong><br>Camp flight desk</div><button class="o2-b" data-camp="front">Plan flight</button></div>';
   }
   function castById(id){ return CAST.filter(function(c){return c.id===id;})[0]; }
-  function castFree(role){ var used=S.castUsed||[]; return CAST.filter(function(c){ return c.id!=="yara" && c.role===role && used.indexOf(c.id)<0 && (S.atHatch||[]).indexOf(c.id)<0; }); }
+  function castFree(role){ var used=S.castUsed||[];
+    const h=S.season?.sides[0]?.helper;
+    if(h&&!S.season.mission?.winner&&contracts[h])used=used.concat(contracts[h].id); return CAST.filter(function(c){ return c.id!=="yara" && c.role===role && used.indexOf(c.id)<0 && (S.atHatch||[]).indexOf(c.id)<0; }); }
   function faceUrl(p){ return "url(leaders/"+(p&&p.face?p.face:"s/drifter")+".webp)"; }
   function first(p){ return p.name.split(" ")[0]; }
   function hisher(p){ var c=p&&(p.g||(castById(p.castId)||{}).g); return c==="m"?"his":c==="f"?"her":"their"; }
@@ -36366,9 +36412,11 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     let task=pilot?''+airName()+' stays at camp. On the map, drag the drone to the edge of the fog. It reveals safe ground and hazards before your squad moves.':'The generator has failed. Bring the parts from the scrapyard back here before another faction does. Without power we can’t hear anyone calling for help.';
     room.innerHTML='<section class="campHero threshold briefing"><div><div class="speaker"><img src="'+image+'" alt=""><div><h1>'+title+'</h1><span>'+(pilot?'Drone pilot · Based at camp':army(me.id).name+' · Your squad')+'</span></div></div><p>'+copy+'</p><p>'+task+'</p>'+
      (!pilot?'<details><summary>Who are my rivals?</summary><p>'+rivals.join(', ')+'. These rival factions move when you do, never while you’re away.</p></details>':'')+
-     '<nav><button class="mainPath" data-camp="'+(pilot?'patrol':'meet')+'">'+(pilot?'Open the valley map':'Meet '+airName())+'</button><button data-camp="'+(pilot?'orders':'menu')+'">'+(pilot?'Back to patrol briefing':'Main menu')+'</button></nav></div></section>';
+     '<nav><button class="mainPath" data-camp="'+(pilot?'patrol':'meet')+'">'+(pilot?(!s.mission.hired?'Choose a helper':'Open the valley map'):'Meet '+airName())+'</button><button data-camp="'+(pilot?'orders':'menu')+'">'+(pilot?'Back to patrol briefing':'Main menu')+'</button></nav></div></section>';
   }
   function openPage(a,b){
+    if(chooseContract(a,b))return true;
+    if(a==='patrol'&&!S.season.mission.hired){S.season.intro='hire';save();campSwitch(false);return true}
     if(a==='resumeCamp'){S.season.mission.ack=true;save();campSwitch(false);return true}
     if(a==='saves'){saveCodeModal();return true}
     if(a==='season'){showSetup();return true}
@@ -37180,7 +37228,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     // Fixed gaps leave all sites connected; preserve migrated crews' starting tiles.
     s.airSafe??=s.sides.map(t=>t.pos);
   }
-  // Season-only patrol. No clock reads or random rolls in mission simulation.
+  // Season-only patrol. Movement and battles advance on submitted ground orders only.
   function missionRoad(s,i){
     if(!airSquare(i)||i===s.mission?.yard)return false;
     const {row,col}=BOARD[i];
@@ -37250,19 +37298,112 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   function missionStride(s,t){
     return Math.min(Math.floor(t.ap/10),s.mission.carrier===t.id?4:10);
   }
-  function missionStep(s,t,goal){
-    if(goal===t.pos)return goal;
-    const stride=missionStride(s,t),path=groundPath(s,t,goal);
-    if(path.length&&stride>0)return path[Math.min(path.length,stride)-1];
-    let best=Infinity,sq=t.pos;
-    for(const i of t.air.seen){
-      if(!airSquare(i))continue;
-      const d=groundSteps(s,t,i);
-      if(d>stride)continue;
-      const value=distance(i,goal)*100+Math.abs(BOARD[i].col-BOARD[goal].col)*5+d;
-      if(value<best){best=value;sq=i}
+  // Search scanned ground only. A bandit is a possible destination, never
+  // a stepping stone. The resolver stops a trapped route on its last safe tile.
+  function patrolRoutes(s,t,start=t.pos,crossTraps=false){
+    const seen=new Set(t.air.seen),queue=[start],prev=new Map([[start,null]]),steps=new Map([[start,0]]);
+    const squad=s.sides.includes(t),avoidBlock=squad&&t!==s.sides[0]&&
+      s.mission.guardUntil===s.round+1&&s.mission.guard;
+    for(let k=0;k<queue.length;k++){
+      const from=queue[k];
+      for(const j of airArea(from)){
+        if(prev.has(j)||!seen.has(j)||(j>=1&&j<=6&&j!==t.id))continue;
+        const h=missionHazard(s,j);
+        if(!squad&&h)continue;
+        prev.set(j,from);steps.set(j,steps.get(from)+1);
+        if(h!=='Bandits'&&(crossTraps||h!=='Trap')&&avoidBlock!==j)queue.push(j);
+      }
     }
-    return sq;
+    return {steps,path(i){
+      const path=[];
+      if(prev.has(i))for(let j=i;j!==start;j=prev.get(j))path.push(j);
+      return path.reverse();
+    }};
+  }
+  function groundPath(s,t,i){
+    if(i===t.pos||!t.air.seen.includes(i))return [];
+    const safe=patrolRoutes(s,t).path(i);
+    if(t!==s.sides[0]||safe.length===distance(t.pos,i))return safe;
+    const direct=patrolRoutes(s,t,t.pos,true).path(i);
+    return !safe.length||direct.length&&direct.length<safe.length?direct:safe;
+  }
+  function groundSteps(s,t,i){return i===t.pos?0:groundPath(s,t,i).length||Infinity}
+  function groundLegal(s,t,i){
+    if(!airSquare(i))return 'Choose a square on the map.';
+    if(!t.air.seen.includes(i))return 'Scout this square first.';
+    if(i>=1&&i<=6&&i!==t.id)return 'Protected base.';
+    const h=missionHazard(s,i);
+    if(!s.sides.includes(t)&&h)return h+' blocking this square.';
+    return groundSteps(s,t,i)===Infinity?'Scout a clear route first.':'';
+  }
+  function missionStep(s,t,goal){
+    const m=s.mission,hint=t===s.sides[0],stride=missionStride(s,t);
+    if(!stride||t.pos===goal)return t.pos;
+    const seen=new Set(t.air.seen),routes=patrolRoutes(s,t);
+    const visible=s.sides.filter(q=>q!==t&&airVisible(s,t,q));
+    const occupied=new Set(visible.map(q=>q.pos));
+    const patrols=m.bandits.filter(i=>seen.has(i));
+    const forecast=new Set();
+    if(!m.winner&&t.helper==='scout'){
+      const next=missionBandits(s);
+      m.bandits.forEach((i,k)=>{if(seen.has(i)&&seen.has(next[k]))forecast.add(next[k])});
+    }
+    // A known destination gives a true distance-to-go, including detours.
+    // In fog, approach its nearest reachable frontier instead.
+    const back=goal!=null&&seen.has(goal)?patrolRoutes(s,t,goal).steps:null;
+    const carrying=m.carrier===t.id;
+    const yardRace=!m.winner&&!m.carrier&&!m.loaded&&goal===m.yard;
+    const crowd=yardRace?visible.filter(q=>distance(q.pos,goal)<=2):[];
+    // If other squads have a better run at the yard, cover a return
+    // lane for a turn rather than joining a pile-up. Never inspect orders.
+    const flank=!hint&&crowd.length&&t.helper!=='guard'&&
+      (t.id+s.round)%3!==0&&crowd.some(q=>q.pos!==goal&&
+        (distance(q.pos,goal)<distance(t.pos,goal)||
+        distance(q.pos,goal)===distance(t.pos,goal)&&q.id<t.id));
+    const lane=(t.id-1)%3-1;
+    // Stagger approaches on crowded roads. The second line can still
+    // reach the yard on the same turn as the lead squads.
+    const approach=yardRace&&!seen.has(goal)&&(!hint||s.sides.length>2);
+    const frontier=approach?Math.max(...Array.from(routes.steps.keys(),j=>BOARD[j].row)):0;
+    const row=frontier-Number(t.id>3);
+    const col=frontier<=3?[0,3,5,6,4,5,6][t.id]:BOARD[m.yard].col+lane;
+    const choices=[];
+    for(const [i,d] of routes.steps){
+      if(d>stride||missionHazard(s,i)==='Trap'||!hint&&i===m.guard)continue;
+      const bandit=missionHazard(s,i)==='Bandits';
+      const prize=i===goal&&!m.winner&&!carrying&&(!m.carrier||visible.some(q=>q.id===m.carrier&&q.pos===i));
+      let cost=d*.24;
+      if(m.winner){
+        if(s.sites.includes(i))cost-=s.claims[i]?.id===t.id?4:10;
+        else cost-=BOARD[i].row*.13;
+      }else{
+        const left=back?.get(i)??(distance(i,goal)+(back?2:0));
+        cost+=left*10;
+        const bias=hint||carrying||i===goal?0:lane;
+        cost+=Math.abs(BOARD[i].col-BOARD[goal].col-bias)*.8;
+        if(approach)cost+=Math.abs(BOARD[i].row-row)*17+Math.abs(BOARD[i].col-col)*6;
+        if(flank){
+          if(i===goal)cost+=23;
+          else cost+=Math.abs(BOARD[i].row-(BOARD[goal].row-2))*6;
+        }
+        if(s.sites.includes(i)&&s.claims[i]?.id!==t.id)cost-=1;
+      }
+      if(occupied.has(i))cost+=prize?3:carrying?85:48;
+      if(bandit||forecast.has(i))cost+=prize?6:carrying?95:57;
+      if(!m.winner&&i!==goal){
+        if(t.helper!=='scout'&&patrols.some(j=>distance(i,j)===1))cost+=carrying?9:4;
+        if(visible.some(q=>distance(q.pos,i)===1))cost+=carrying?6:2;
+      }
+      choices.push({i,cost});
+    }
+    choices.sort((a,b)=>a.cost-b.cost||a.i-b.i);
+    for(const {i} of choices){
+      // A player follows the shortest route, so suggest a safe waypoint
+      // instead of sending them straight across a trap on a shorter route.
+      if(hint&&groundPath(s,t,i).some(j=>missionHazard(s,j)==='Trap'))continue;
+      return i;
+    }
+    return t.pos;
   }
   function missionTarget(s,t=s.sides[0]){
     const goal=missionObjective(s,t);
@@ -37271,38 +37412,26 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     return missionStep(s,t,goal);
   }
   function missionPlan(s){
-    const m=s.mission,elapsed=s.round-m.start;
-    let reserved=false;
-    for(const [k,t] of s.sides.slice(1).entries()){
-      if(m.winner){
-        // Resume the original flag economy once the race ends.
-        let best=-Infinity;t.order=t.pos;
-        for(const i of t.air.seen){
-          const cost=groundSteps(s,t,i)*10;
-          if(cost>t.ap)continue;
-          const value=s.sites.includes(i)?(s.claims[i]?.id===t.id?3:7)-cost/25+Math.random()*2:
-            BOARD[i].row*.22-cost*.005;
-          if(value>best){best=value;t.order=i}
-        }
-        continue;
-      }
+    const m=s.mission;
+    for(const t of s.sides.slice(1)){
       let goal=missionObjective(s,t);
-      let to=missionStep(s,t,goal);
-      // The first convoy approaches on turn four, loads on five. Stagger
-      // later convoys so rival factions cannot stalemate the yard forever.
-      if(!m.carrier&&to===m.drop){
-        if(elapsed<4+k||reserved||m.guard===to){
-          const path=groundPath(s,t,to);
-          to=path.length>1?path[path.length-2]:t.pos;
-          if(to===m.drop)to=airArea(to).find(i=>i!==to&&t.ap>=10&&!groundLegal(s,t,i))??to;
-        }else reserved=true;
+      if(!m.winner&&m.carrier&&m.carrier!==t.id){
+        const convoy=s.sides.find(q=>q.id===m.carrier);
+        if(convoy&&airVisible(s,t,convoy)){
+          // Ambush a likely landing, not the private destination. A squad
+          // holding its ground or taking a side road can beat this guess.
+          const from=BOARD[convoy.pos],home=BOARD[convoy.id];
+          const advance=Math.min(4,Math.max(0,from.row-1));
+          const offset=t.id%3-1;
+          const c=Math.max(0,Math.min(10,from.col+Math.max(-advance,Math.min(advance,home.col-from.col+offset))));
+          const cut=idxAt(from.row-advance,c);
+          if(advance&&t.air.seen.includes(cut)&&!missionHazard(s,cut))goal=cut;
+        }
       }
-      // A disputed pickup forces rivals to yield the loading bay for one turn.
-      if(t.pos===m.drop&&!m.carrier&&s.sides[0].pos===m.drop)
-        to=airArea(t.pos).find(i=>i!==t.pos&&t.ap>=10&&!groundLegal(s,t,i))??t.pos;
-      t.order=to;
+      t.order=missionStep(s,t,goal);
     }
   }
+
   function missionStop(s,action,i){
     const t=s.sides[0],m=s.mission;
     if(action==='trade'||action==='buy'){
@@ -37328,29 +37457,113 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     patrolOrder={action,i};
     try{resolveRound(s.sides[0].pos)}finally{patrolOrder=null}
   }
-  function missionBandits(s){
+  // Row: first column, last column, retreat camp, initial direction.
+  const patrolLanes={2:[6,9,7,1],5:[3,6,3,1],7:[4,9,9,-1],9:[1,5,2,1]};
+  function patrolOpen(s,i){
     const m=s.mission;
-    // Short horizontal patrols. A busy or protected square turns a patrol back.
-    const lanes={2:[6,9],5:[3,6],7:[6,9],9:[1,5]};
-    for(const [k,from] of m.bandits.entries()){
-      if(!airSquare(from))continue;
-      const {row,col}=BOARD[from],lane=lanes[row];
-      if(!lane)continue;
-      let dir=(s.round-m.start-1)%(2*(lane[1]-lane[0]))<lane[1]-lane[0]?1:-1;
-      if(row===7)dir*=-1;
+    return airSquare(i)&&i>6&&i!==m.guard&&i!==m.drop&&!s.sites.includes(i)&&!missionHazard(s,i)&&
+      !S.people.some(p=>p.pos===i||p.job?.sq===i)&&!S.rigs.some(r=>r.sq===i);
+  }
+  // Pure forecast, shared with scouts. Squads can move away before a patrol
+  // arrives. Closing on a patrol's current position pins it there for combat.
+  function missionBandits(s){
+    const m=s.mission,reserved=new Set();
+    return m.bandits.map(from=>{
+      const {row,col}=BOARD[from],lane=patrolLanes[row];
+      if(!lane)return from;
+      const [lo,hi,,start]=lane;
+      const dir=col<lo?1:col>hi?-1:m.directions?.[row]===-1?-1:m.directions?.[row]===1?1:start;
       for(const d of [dir,-dir]){
-        const c=col+d;if(c<lane[0]||c>lane[1])continue;
+        const c=col+d;
+        if(c<Math.min(lo,col)||c>Math.max(hi,col))continue;
         const i=idxAt(row,c);
-        if(i===m.guard||i===m.drop||s.sites.includes(i)||missionHazard(s,i)||
-          s.sides.some(q=>q.pos===i)||S.people.some(p=>p.pos===i||p.job?.sq===i)||S.rigs.some(r=>r.sq===i))continue;
-        m.bandits[k]=i;m.moves.push({id:'bandit',path:[from,i]});break;
+        if(!reserved.has(i)&&patrolOpen(s,i)){reserved.add(i);return i}
+      }
+      return from;
+    });
+  }
+  function missionDie(){return 1+Math.floor(Math.random()*6)}
+  function missionBattle(s,sq,ids){
+    const m=s.mission,rounds=[];
+    let active=ids.slice();
+    while(active.length>1){
+      const rolls=active.map(id=>{
+        const die=missionDie(),bonus=!m.winner&&s.sides.find(q=>q.id===id)?.helper==='guard'?1:0;
+        return {id,die,bonus,total:die+bonus};
+      });
+      rounds.push(rolls);
+      const high=Math.max(...rolls.map(r=>r.total));
+      active=rolls.filter(r=>r.total===high).map(r=>r.id);
+    }
+    const winner=active[0],losers=ids.filter(id=>id!==winner),dropped=losers.includes(m.carrier);
+    if(dropped){m.carrier=null;m.drop=sq;m.loaded=true}
+    m.battles.push({sq,winner,losers,rounds,dropped});
+    const me=s.sides[0];
+    if(ids.includes(me.id)||me.air.seen.includes(sq)){
+      const name=winner==='bandit'?'Bandits':winner===me.id?'Your squad':army(winner).name;
+      const msg=name+' won at '+coords(sq)+'.'+(losers.includes(me.id)?' Your squad returned home.':'')+
+        (dropped?' Parts dropped. Recover them next turn.':'');
+      if(ids.includes(me.id))m.events.unshift(msg);else m.events.push(msg);
+    }
+    return losers;
+  }
+  function missionClashes(s,arrivals,forecast){
+    const m=s.mission;
+    m.directions??={};
+    const banditMoves=[];
+    m.bandits=m.bandits.map((from,k)=>{
+      const to=arrivals[from]?from:forecast[k];
+      if(to!==from)m.directions[BOARD[from].row]=Math.sign(BOARD[to].col-BOARD[from].col);
+      const move={id:'bandit',path:to===from?[from]:[from,to]};
+      m.moves.push(move);banditMoves.push(move);
+      (arrivals[to]??=[]).push('bandit');
+      return to;
+    });
+    for(const [key,ids] of Object.entries(arrivals)){
+      if(ids.length<2)continue;
+      const sq=Number(key);
+      for(const id of missionBattle(s,sq,ids)){
+        if(id!=='bandit'){
+          const t=s.sides.find(q=>q.id===id);
+          t.pos=t.id;
+          m.moves.find(mv=>mv.id===id).retreat=t.id;
+          continue;
+        }
+        const {row,col}=BOARD[sq],lane=patrolLanes[row],camp=lane?.[2]??col;
+        // Never send a defeated patrol onto a second occupied tile.
+        const choices=Array.from({length:11},(_,c)=>c).sort((a,b)=>Math.abs(a-camp)-Math.abs(b-camp));
+        const home=choices.map(c=>idxAt(row,c)).find(i=>!arrivals[i]&&patrolOpen(s,i));
+        const k=m.bandits.indexOf(sq);
+        banditMoves[k].retreat=home??null;
+        m.bandits[k]=home;
+        delete m.directions[row];
       }
     }
+    // An entirely occupied lane sends that patrol off the map.
+    m.bandits=m.bandits.filter(airSquare);
+  }
+  function missionLoad(s,orders,intercepted){
+    const m=s.mission,[me]=s.sides,previous=m.loading;
+    m.loading=null;
+    if(m.winner||m.carrier||intercepted||m.battles.some(b=>b.dropped))return;
+    const k=s.sides.findIndex(q=>q.pos===m.drop);
+    if(k<0||(m.guard===m.drop&&k!==0))return;
+    const t=s.sides[k],name=t===me?'Your squad':army(t.id).name;
+    const stayed=previous===t.id&&m.moves[k].path[0]===m.yard&&orders[k]===m.yard&&(k!==0||!patrolOrder);
+    if(m.drop===m.yard&&!m.loaded&&t.helper!=='mechanic'&&!stayed){
+      m.loading=t.id;
+      m.events.unshift(name+' started loading.'+(t===me?' Stay put for one turn to finish.':''));
+      return;
+    }
+    const instant=m.drop===m.yard&&!m.loaded&&t.helper==='mechanic';
+    m.carrier=t.id;m.loaded=true;
+    m.events.unshift(name+(instant?' loaded immediately with a mechanic.':' picked up the generator.'));
   }
   function missionResolve(s,orders){
     const m=s.mission,me=s.sides[0],dest={},result=[];
     let salvage=0,won=null,intercepted=false;
-    m.events=[];m.moves=[];
+    m.events=[];m.moves=[];m.battles=[];
+    if(m.carrier||m.drop!==m.yard)m.loaded=true;
     if(patrolOrder){
       const {action,i}=patrolOrder;
       if(!missionStop(s,action,i)){
@@ -37363,9 +37576,16 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
         }
       }
     }
+    const forecast=missionBandits(s);
     for(const [k,t] of s.sides.entries()){
       const from=t.pos;
       let path=airSquare(orders[k])?groundPath(s,t,orders[k]).slice(0,missionStride(s,t)):[];
+      const trap=path.findIndex(i=>m.traps.includes(i));
+      if(trap>=0){
+        if(!k||me.air.seen.includes(path[trap]))
+          m.events.push((k?army(t.id).name:'Your squad')+' stopped before the trap at '+coords(path[trap])+'.');
+        path=path.slice(0,trap);
+      }
       if(k&&m.guard!=null){
         const hit=from===m.guard?0:path.indexOf(m.guard);
         if(hit>=0){
@@ -37381,48 +37601,137 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
       m.moves.push({id:t.id,path:[from,...path]});
     }
     s.round++;
-    // Rivals commit against the last visible carrier position, never the
-    // player's pending order. Moving away or screening that square beats pursuit.
-    if(m.carrier===me.id&&s.sides.slice(1).some(t=>t.pos===me.pos&&airVisible(s,t,me))){
-      intercepted=true;m.carrier=null;m.drop=me.pos;
-      m.events.unshift('A rival caught your squad. Recover the dropped parts here.');
-    }
-    if(!m.winner&&!m.carrier&&!intercepted){
-      const arrivals=dest[m.drop]||[];
-      if(arrivals.length===1&&(m.guard!==m.drop||arrivals[0]===me.id)){
-        m.carrier=arrivals[0];
-        m.events.push((m.carrier===me.id?'Your squad':army(m.carrier).name)+' picked up the generator.');
-        if(m.carrier===me.id)m.events.push('Keep moving or hide your squad. A rival catching you can force a drop.');
-      }else if(arrivals.length>1)m.events.push('Contested pickup. Nobody loaded the generator.');
-    }
-    if(m.carrier&&dest[m.carrier]?.includes(m.carrier)){
+    missionClashes(s,dest,forecast);
+    missionLoad(s,orders,intercepted);
+    if(m.carrier&&s.sides.some(t=>t.id===m.carrier&&t.pos===t.id)){
       won=m.winner=m.carrier;m.carrier=null;m.guard=null;
       m.powered=won===me.id;
       if(m.powered)S.ingots++;
       m.events.push(m.powered?'Power restored! +100 credits and one ingot.':army(won).name+' got home first. Spare parts available.');
     }
     for(const i of s.sites){
-      const arrivals=dest[i]||[];
-      if(arrivals.length===1)s.claims[i]={id:arrivals[0],round:s.round};
-      else if(arrivals.length>1||s.round-(s.claims[i]?.round||0)>=2)delete s.claims[i];
+      const holder=s.sides.find(q=>q.pos===i);
+      if(holder)s.claims[i]={id:holder.id,round:s.round};
+      else if(s.round-(s.claims[i]?.round||0)>=2)delete s.claims[i];
     }
     for(const t of s.sides){
       const held=s.sites.filter(i=>s.claims[i]?.id===t.id).length;
       const earned=20+10*held+(won===t.id?100:0)+(t===me?salvage:0);
       t.score+=earned;if(t===me)S.credits+=earned;
-      result.push({id:t.id,pos:t.pos,earned,tie:dest[t.pos].length>1});
+      const battle=m.battles.find(b=>b.winner===t.id||b.losers.includes(t.id));
+      result.push({id:t.id,pos:t.pos,earned,tie:false,battle:battle?.sq??null,retreated:!!battle&&battle.winner!==t.id});
     }
-    missionBandits(s);
     if(s.round>=m.guardUntil)m.guard=null;
     if(!m.events.length&&!m.winner){
       const rival=s.sides.slice(1).find((q,k)=>m.moves[k+1].path.length>1&&airVisible(s,me,q));
-      const patrol=m.moves.find(mv=>mv.id==='bandit'&&me.air.seen.includes(mv.path.at(-1)));
+      const patrol=m.moves.find(mv=>mv.id==='bandit'&&mv.path.length>1&&me.air.seen.includes(mv.path.at(-1)));
       if(rival)m.events.push(army(rival.id).name+' moved to '+coords(rival.pos)+
         (m.carrier===rival.id?' with the parts. Block their road.':m.carrier===me.id?'. Stay ahead or hide.':'.'));
-      if(patrol)m.events.push('Bandits moved to '+coords(patrol.path.at(-1))+'. Route blocked.');
+      if(patrol)m.events.push('Bandits moved to '+coords(patrol.path.at(-1))+'. Enter to challenge them.');
     }
     for(const msg of m.events)log(msg);
     return result;
+  }
+
+  const contracts={
+    mechanic:{id:'ines',job:'Mechanic',line:'Load the parts on arrival. Save a turn at the yard.'},
+    scout:{id:'mina',job:'Scout',line:'See where bandits will move on scanned ground.'},
+    guard:{id:'sana',job:'Guard',line:'Add 1 to every conflict roll, including tiebreakers.'}
+  };
+  function patrolRoster(s){
+    const m=s.mission,me=s.sides[0];
+    if(m.contractVersion)return;
+    m.contractVersion=1;
+    m.hired=!!(s.round||s.flew||m.carrier||m.winner);
+    if(!m.hired){
+      S.credits+=20;log('Camp master: 20 credits for your first patrol.');
+      m.choice='none';
+    }
+    const jobs=['mechanic','guard','scout'],offset=Math.floor(Math.random()*jobs.length);
+    s.sides.forEach((t,k)=>{
+      t.helper=k&&!m.hired?jobs[(k-1+offset)%jobs.length]:null;
+      t.patrolCredits=m.hired||t.helper?0:20;
+    });
+    // Separate stacked units inherited from saves made before contested squares.
+    const taken=new Set();
+    for(let t of [...s.sides].sort((a,b)=>Number(b.id===m.carrier)-Number(a.id===m.carrier))){
+      if(taken.has(t.pos)){t.pos=t.id;t.order=t.id;log(army(t.id).name+' returned home from a shared square.')}
+      taken.add(t.pos);
+    }
+    if(m.carrier||m.drop!==m.yard)m.loaded=true;
+    if(!m.hired&&!s.intro)s.intro='hire';
+    save();
+  }
+  function contractName(key){return contracts[key]?first(castById(contracts[key].id)):''}
+  function hireScreen(room,s){
+    const m=s.mission;
+    const opts=Object.keys(contracts).filter(k=>{
+      let id=contracts[k].id;
+      return !S.memorials.some(q=>q.castId===id||q.name===castById(id).name)&&!S.people.some(q=>q.castId===id);
+    });
+    if(!opts.includes(m.choice)||S.credits<20)m.choice='none';
+    let rows=opts.map(key=>{
+      const spec=contracts[key],p=castById(spec.id);
+      return '<button type="button" data-camp="pickHelp" data-helper="'+key+'" aria-pressed="'+(key===m.choice)+'" '+(S.credits<20?'disabled':'')+'><img alt="" src="leaders/'+p.face+'.webp"><span><strong>'+p.name+'</strong><b>'+spec.job+'</b><span>'+spec.line+'</span></span><i></i></button>';
+    }).join('');
+    room.innerHTML='<section class="contractRoom"><div class="contractList"><header><h1>Who’s coming?</h1><span>'+S.credits+' credits</span></header><p>Hire one helper for 20 credits, just for the generator run. Your spare bed stays free.</p>'+
+    '<div class="contractOptions" role="group" aria-label="Patrol helper">'+rows+'<button type="button" data-camp="pickHelp" data-helper="none" aria-pressed="'+(m.choice==='none')+'"><strong>Go without help</strong><i></i></button></div>'+
+    '<footer><button data-camp="meet">Back</button><button data-camp="depart">'+(m.choice==='none'?'Leave with '+S.credits+' credits':'Hire '+contractName(m.choice)+' · 20 credits')+'</button></footer></div></section>';
+  }
+  function chooseContract(a,b){
+    const s=S.season,m=s?.mission;
+    if(!m||s.intro!=='hire'||m.hired)return false;
+    if(a==='pickHelp'){
+      const key=b.dataset.helper;
+      if(!contracts[key]&&key!=='none')return true;
+      m.choice=key;save();render();
+      root.querySelector('[data-helper="'+key+'"]')?.focus({preventScroll:true});return true;
+    }
+    if(a!=='depart')return false;
+    const k=m.choice,me=s.sides[0];
+    if(contracts[k]&&S.credits<20){m.choice='none';render();return true}
+    me.helper=contracts[k]?k:null;
+    if(me.helper){S.credits-=20;me.patrolCredits=0;log(contractName(k)+' joined the patrol as '+contracts[k].job.toLowerCase()+'. Paid 20 credits.')}
+    m.hired=true;s.intro=null;delete m.choice;save();resetTactic();openFront();return true;
+  }
+  function scoutMarks(s){
+    let me=s.sides[0],m=s.mission;
+    if(m.winner||me.helper!=='scout'||!roundReady(s))return;
+    let forecast=missionBandits(s);
+    forecast.forEach((i,k)=>{
+      let j=m.bandits[k];
+      if(!airSquare(i)||i===j||!me.air.seen.includes(i)||!me.air.seen.includes(j))return;
+      let a=BOARD[j],b=BOARD[i],pin=el('div','valleyMark scoutPin',b.col>a.col?'→':b.col<a.col?'←':b.row>a.row?'↓':'↑');
+      pin.setAttribute('aria-hidden','true');pin.style.left=(b.col+.5)*100/11+'%';pin.style.top=(b.row+.5)*100/11+'%';boardEl.append(pin);
+      let tile=boardEl.querySelector('[data-sq="'+i+'"]');tile.title='Bandit destination · '+coords(i);tile.setAttribute('aria-label',tile.title);
+    });
+  }
+  function rollName(id,me){
+    return id==='bandit'?'Bandits':id===me.id?'You':army(id)?.name||'Rival';
+  }
+  function rollSummary(s,ready){
+    const me=s.sides[0],m=s.mission;
+    const clashes=(m.battles||[]).filter(b=>airSquare(b.sq)&&b.rounds?.length&&(me.air.seen.includes(b.sq)||b.rounds[0].some(r=>r.id===me.id)));
+    if(!clashes.length)return '';
+    let self=clashes.find(b=>b.rounds[0].some(r=>r.id===me.id));
+    let first=self||clashes[0];
+    let title=self?(self.winner===me.id?'You held '+coords(self.sq):'Sent home from '+coords(self.sq)):'Conflict at '+coords(first.sq);
+    return '<details class="rollSheet" '+(!ready&&self?'open':'')+'><summary>'+title+(clashes.length>1?' · '+clashes.length+' clashes':'')+'</summary>'+[first,...clashes.filter(b=>b!==first)].map(b=>{
+      let lines=b.rounds.map((rs,k)=>'<div class="rollCaption">'+(k?'Tiebreak '+k:'Square '+coords(b.sq)+' · Highest roll wins')+'</div>'+rs.map(r=>{
+        let win=r.id===b.winner&&k===b.rounds.length-1;
+        return '<div class="rollRow '+(win?'wonRoll':'')+'"><span>'+rollName(r.id,me)+'</span><span>'+(r.bonus?Number(r.die)+' + 1 guard = ':'')+'<b>'+Number(r.total)+'</b></span></div>';
+      }).join('')).join('');
+      let out=b.losers.filter(id=>id!=='bandit').map(id=>rollName(id,me)).join(', ');
+      return lines+'<div class="rollOutcome">'+(out?'Sent home: '+out+'.':'Bandits retreated.')+(b.dropped?' Parts dropped at '+coords(b.sq)+'.':'')+'</div>';
+    }).join('')+'</details>';
+  }
+  function patrolRisk(s,i,path){
+    let m=s.mission,me=s.sides[0],trap=path.find(j=>m.traps.includes(j));
+    if(trap!=null)return 'Trap at '+coords(trap)+'. Your turn ends at '+coords(path[path.indexOf(trap)-1]??me.pos)+'.';
+    let rival=s.sides.slice(1).find(t=>t.pos===i&&airVisible(s,me,t));
+    let projected=me.helper==='scout'&&!m.winner&&missionBandits(s).some((j,k)=>i===j&&me.air.seen.includes(m.bandits[k]));
+    if(projected||m.bandits.includes(i)||rival)return (rival?army(rival.id).name:'Bandits')+' here. Lose the roll and go home.';
+    return '';
   }
 
   // Transient view state only. Opening the map or restoring a save never replays an old turn.
@@ -37540,7 +37849,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
 
   let tactic='',tacticSq=null;
   function patrolHelp(){
-    modal('<section class="hx hx-help"><h3>Restore power</h3><p>Scout the fog, reach the scrapyard alone and carry the parts home. A loaded squad can move four steps per turn.</p><p>Instead of moving, hold a road for two turns to intercept a rival or clear a trap for everyone. Bandits change position each turn.</p><p>If a rival wins, trade an ingot or pay 60 credits for spare parts. Nobody moves while you’re away.</p><footer><button data-m="close">Got it</button></footer></section>');
+    modal('<section class="hx hx-help"><h3>Restore power</h3><p>Reach the scrapyard and spend a turn loading unless you hired a mechanic. Carry the parts home, four steps per turn.</p><p>Instead of moving, hold a road for two turns to intercept a rival or clear a trap for everyone. Traps stop you on the last safe square. Meet a patrol or another squad and everyone rolls a die. Guards add 1. Tied leaders reroll. Losers return home and drop any cargo.</p><p>If a rival wins, trade an ingot or pay 60 credits for spare parts. Nobody moves while you’re away.</p><footer><button data-m="close">Got it</button></footer></section>');
   }
   let patrolHint=false;
   function resetTactic(){tactic='';tacticSq=null;tapMode=false;aim=null;patrolHint=false}
@@ -37564,6 +37873,8 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   function coords(i){return String.fromCharCode(65+BOARD[i].col)+(BOARD[i].row+1)}
   function patrolStatus(s){
     const m=s.mission,me=s.sides[0];
+    if(m.loading===me.id)return 'Load the parts';
+    if(m.loading)return army(m.loading).name+' is loading';
     if(m.powered)return 'Power restored';
     if(m.winner)return army(m.winner).name+' got there first';
     if(m.carrier===me.id)return 'Bring the parts home';
@@ -37572,6 +37883,8 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   }
   function patrolNote(s){
     let m=s.mission,me=s.sides[0];
+    if(m.loading===me.id)return 'Stay at the scrapyard for a turn to finish loading. Leaving now cancels the work.';
+    if(m.loading)return 'Reach the scrapyard now to contest the pickup. The losing squad goes home.';
     if(m.powered)return 'The generator is running. A voice breaks through on the radio.';
     if(m.winner)return 'They have spare parts. Trade for a set and get your lights back on.';
     if(m.carrier===me.id)return 'Your squad is carrying the parts. Move up to four squares per turn towards your base.';
@@ -37625,7 +37938,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
       extra='You have '+S.credits+' credits and '+S.ingots+' ingots.';
     }else if(!ready){
       h=m.powered?'Turn report':patrolStatus(s);
-      note=(m.events||[]).slice(0,2).join(' ')||(m.powered?'Your squad is in position. Hold a flag to earn extra credits.':patrolNote(s));
+      note=(m.events||[]).slice(0,2).join(' ').replaceAll('&','&amp;').replaceAll('<','&lt;')||(m.powered?'Your squad is in position. Hold a flag to earn extra credits.':patrolNote(s));
       if(wait)actions=mbtn('nextPatrol','Next turn',true);
       else extra='Next turn in <b data-time>'+roundTime(s)+'</b>';
       if(last)badge='Turn '+s.round+'   ·   +'+last.earned+' credits';
@@ -37647,7 +37960,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
       note=guard?'Tap a highlighted road. Block rivals for two turns instead of moving. A blocked carrier drops the parts.':'Tap a highlighted trap. Your squad stays put this turn. Everyone can use the shortcut and you get 20 extra credits.';
       actions=(tacticSq!=null?mbtn('commitMission',(guard?'Hold ':'Clear ')+coords(tacticSq),true):'')+mbtn('cancelMission','Cancel');
     }else{
-      if(!m.winner&&airMode!=='guard'&&(patrolHint||s.round===m.start))guide=missionTarget(s,me);
+      if(!m.winner&&m.loading!==me.id&&airMode!=='guard'&&(patrolHint||s.round===m.start))guide=missionTarget(s,me);
       if(guide!=null&&airSquare(guide)&&!cannotDrop(guide)&&!(guide===me.pos&&!flight)){
         let n=sq(guide);n.classList.add('guideDrop');n.title='Suggested '+(flight?'scan':'move')+' · '+coords(guide);
       }else guide=null;
@@ -37667,21 +37980,29 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
       if(!m.winner){
         let lead=s.sides.slice(1).filter(q=>airVisible(s,me,q)).sort((a,b)=>distance(a.pos,m.drop)-distance(b.pos,m.drop))[0];
         extra=patrolNote(s);
-        if(!m.carrier&&lead)extra=army(lead.id).name+' is '+(distance(lead.pos,m.drop)===1?'one square':distance(lead.pos,m.drop)+' squares')+' from the parts. Arrive alone to claim them.';
-        if(m.carrier===me.id)extra='Keep moving. A rival on your square can force you to drop the parts.';
-        if(guide==null&&airMode!=='guard')info='<button class="hintLink" data-a="hint">Show a route hint</button>';
+        if(!m.carrier&&!m.loading&&lead)extra=army(lead.id).name+' is '+(distance(lead.pos,m.drop)===1?'one square':distance(lead.pos,m.drop)+' squares')+' from the parts. If you meet, the highest roll stays.';
+        if(m.carrier===me.id)extra='Keep moving. Lose a roll and you drop the parts.';
+        if(m.loading!==me.id&&guide==null&&airMode!=='guard')info='<button class="hintLink" data-a="hint">Show a route hint</button>';
         if(patrolHint&&guide==null)info='<div class="missionTip">No closer step yet. Hold the road or stay put and scan again next turn.</div>';
         if(!flight&&m.carrier&&m.carrier!==me.id)h='Intercept the carrier';
-      }else if(m.powered)extra='Hold flags for 10 extra credits per turn. A contested flag pays neither side.';
+        if(me.helper==='scout'&&boardEl.querySelector('.scoutPin'))extra='Red arrows show the next bandit move. '+extra;
+        if(m.loading===me.id&&!flight){
+          h='Stay for one turn';note='Finish loading here. If a rival joins you, the highest roll keeps the yard.';
+          actions=mbtn('stay','Load parts',true);extra='Moving away cancels loading.';
+        }else if(m.loading===me.id&&flight){
+          note='Scout the return route, then stay at the yard to finish loading.';
+        }
+        if(me.helper&&badge)badge+=' · '+contractName(me.helper)+(me.helper==='guard'?' +1':'');
+      }else if(m.powered)extra='Hold flags for 10 extra credits per turn. Win the roll to keep a contested flag.';
     }
     if(trade&&m.deferred)actions+=mbtn('offerTrade','Trade for parts');
-    if(m.events?.length&&(ready||m.events.length>2))events='<details class="patrolLog"><summary>Last turn</summary>'+m.events.map(e=>'<div>'+e+'</div>').join('')+'</details>';
+    if(m.events?.length&&(ready||m.events.length>2))events='<details class="patrolLog"><summary>Last turn</summary>'+m.events.map(e=>'<div>'+String(e).replaceAll('&','&amp;').replaceAll('<','&lt;')+'</div>').join('')+'</details>';
     const name=m.powered?'Valley patrol':patrolStatus(s);
     const face=flight?airFace():unitPhoto(me.id);
     out='<section class="moveInfo missionBrief"><header><img src="'+face+'" alt=""><div><strong>'+name+'</strong>'+(badge?'<span>'+badge+'</span>':'')+'</div></header>'+
        '<h2>'+(h===name?(trade?'A trade offer':'Turn report'):h)+'</h2><p id="dropNote" aria-live="polite">'+note+'</p>'+
        '<div class="patrolBtns">'+actions+'</div>'+(extra?'<div class="missionTip">'+extra+'</div>':'')+info+events+'</section>';
-    sideEl.innerHTML=out;lastTick=tickState();
+    sideEl.innerHTML=out.replace('<div class="patrolBtns">'+actions+'</div>',()=>'<div class="patrolBtns">'+actions+'</div>'+rollSummary(s,ready));lastTick=tickState();
   }
   function powerRoom(room,s){
     let m=s.mission,firstCrew=canOpenHatch();
@@ -37718,33 +38039,6 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   function airVisible(s,viewer,other,sq=other.pos){
     return viewer.air.seen.includes(sq)&&(viewer.id===other.id||other.air.guard!==sq);
   }
-  function groundPath(s,t,i){
-    const seen=new Set(t.air.seen),queue=[t.pos],prev=new Map([[t.pos,null]]);
-    if(!seen.has(i))return [];
-    for(let k=0;k<queue.length;k++){
-      const from=queue[k];
-      if(from===i){
-        const path=[];
-        for(let j=i;j!==t.pos;j=prev.get(j))path.push(j);
-        return path.reverse();
-      }
-      for(const j of airArea(from)){
-        if(prev.has(j)||!seen.has(j)||(j>=1&&j<=6&&j!==t.id)||hazardAt(s,j))continue;
-        prev.set(j,from);queue.push(j);
-      }
-    }
-    return [];
-  }
-  function groundSteps(s,t,i){return i===t.pos?0:groundPath(s,t,i).length||Infinity}
-  function groundLegal(s,t,i){
-    if(!airSquare(i))return 'Choose a square on the map.';
-    if(!t.air.seen.includes(i))return 'Scout this square first.';
-    if(i>=1&&i<=6&&i!==t.id)return 'Protected base.';
-    const h=hazardAt(s,i);
-    if(h)return h+' blocking this square.';
-    return groundSteps(s,t,i)===Infinity?'Scout a clear route first.':'';
-  }
-
   let airMode='scout',fogAtlas;
   function fogTexture(){return 'url(leaders/atlas.webp)'}
   function needFlight(s){return !!s&&roundReady(s)&&!s.flew}
@@ -37758,7 +38052,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
       s.airSafe=Array.from(new Set([...s.airSafe,...oldPositions]));
       s.flew=false;
     }
-    missionInit(s);
+    missionInit(s);patrolRoster(s);
     for(let t of s.sides.slice(1))if(!s.flew&&!t.flight)t.flight=airOrder(s,t);
   }
   function sendFlight(i){
@@ -37792,7 +38086,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
         tile.style.setProperty('--x',BOARD[i].col*10+'%');tile.style.setProperty('--y',BOARD[i].row*10+'%');
         tile.classList.remove('dest','rich','landmark','hintSite','homeBase','onRoute','o2-target','o2-cap');
         tile.title=choice?'Scan here':'Unscanned';tile.setAttribute('aria-label',tile.title);
-      }else if(hazard){tile.title=hazard+' · Route blocked';tile.setAttribute('aria-label',tile.title)}
+      }else if(hazard){tile.title=front?(hazard==='Trap'?'Trap · Ends movement before this square':'Bandits · Roll for this square'):hazard+' · Route blocked';tile.setAttribute('aria-label',tile.title)}
       else if(!front)tile.title=squareInfo(i).name;
     });
   }
@@ -37870,9 +38164,13 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
       for(let k of airMode==='guard'?[i]:airArea(i))boardEl.querySelector('[data-sq="'+k+'"]').classList.add('sweep');
       fieldMessage(airMode==='guard'?'Release to guard this square.':'Release to scan this area.');return;
     }
-    groundPath(S.season,t,i).forEach(j=>boardEl.querySelector('[data-sq="'+j+'"]').classList.add('reach'));
+    const path=groundPath(S.season,t,i),risk=patrolRisk(S.season,i,path);
+    for(let j of path){
+      if(S.season.mission.traps.includes(j))break;
+      boardEl.querySelector('[data-sq="'+j+'"]').classList.add('reach');
+    }
     boardEl.querySelector('[data-sq="'+i+'"]').classList.add('landing');
-    fieldMessage((i===t.pos?'Stay here':i===S.season.mission.yard?'Scrapyard':siteTitle(i))+' · '+travelCost(t,i)+' points');
+    fieldMessage(risk||(i===t.pos?'Stay here':i===S.season.mission.yard?'Scrapyard':siteTitle(i))+' · '+travelCost(t,i)+' points');
   }
   function placeOrder(i){
     let why=cannotDrop(i);tapMode=false;aim=null;
@@ -37990,7 +38288,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
         marker.classList.add('parkedUnit');boardEl.append(marker);
       }
     }
-    fieldMarkers(s);
+    fieldMarkers(s);scoutMarks(s);
     patrolPanel(s);
     if(s.mission.powered&&s.mission.ack) {
       const rows=s.sides.slice().sort((x,y)=>y.score-x.score).map(t=>'<div class="standing"><span style="color:'+army(t.id).color+'">'+army(t.id).name+(t===me?' · You':'')+'</span><b>'+t.score+'</b></div>').join('');
@@ -38244,6 +38542,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     root.classList.toggle('deskMode',!opening&&!fieldOpen);
     if(!fieldOpen){
       if(cover||!S.season)entrance(room);
+      else if(S.season.intro==='hire')hireScreen(room,S.season);
       else if(S.season.intro)prologue(room);
       else if(power)powerRoom(room,S.season);
       else paintDesk(room);
