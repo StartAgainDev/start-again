@@ -36316,8 +36316,12 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
 .raceTrack b{color:#f6cb83;font-size:16px}
 .raceTrack .mine b{color:#a2e6c3}.raceTrack .lost b{color:#f6ac94}
 #saOp2.front .missionBrief:has(.raceTrack) h2{margin-top:13px}
-#saOp2.front #o2Board .valleyMark.radioPin{background:#113e3c;border:2px solid #c7fff4;color:#adfff0;border-radius:50%;width:7%;aspect-ratio:1;padding:.8cqw;z-index:5}
-#saOp2.front #o2Board .valleyMark.radioPin b{background:#a9ead9;top:90%}
+#saOp2 .familyTask{--task:#a1f5dc;--ink:#103633}
+#saOp2 .panelsTask{--task:#ffda88;--ink:#392712}
+#saOp2.front #o2Board .valleyMark.taskPin{background:var(--ink);border:clamp(1px,.3cqw,2px) solid var(--task);color:var(--task);border-radius:24%;width:6.6%;aspect-ratio:1;padding:.45cqw;z-index:7;box-sizing:border-box;margin-top:-.8cqw;box-shadow:0 2px 5px #000b}
+#saOp2.front #o2Board .valleyMark.taskPin b{background:var(--task);color:var(--ink);top:96%;letter-spacing:0}
+#saOp2 .callChoices h2{display:flex;align-items:center;gap:10px}
+#saOp2 .callChoices svg,#saOp2 .radioLine svg{width:34px;height:34px;color:var(--task);flex:none}
 #saOp2 #campRoom button.radioLine{display:flex;align-items:center;text-align:left;justify-content:space-between;width:100%;padding:12px 15px;border:1px solid #708a83;background:#182c2b;color:#ffedc4;gap:12px;cursor:pointer;font:16px system-ui}
 .radioLine strong{flex:1}
 .radioLine span{color:#9bdac8}
@@ -38665,14 +38669,14 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     if(!r)return '';
     if(r.phase==='choice')return 'Choose a family rescue or a shipment of wall panels. Neither offer expires while you’re away.';
     if(r.phase==='waiting')return 'Share 10 food to welcome a new worker. The family can wait safely at the outpost.';
-    if(r.phase==='return')return 'Move onto HOME to finish. If you lose a clash, return to the radio marker to try again.';
-    if(r.phase==='outbound')return 'Move onto the radio marker at '+coords(radioGoal(s))+', then return to HOME.';
+    if(r.phase==='return')return (r.choice==='family'?'Escort the family':'Bring the panels')+' to HOME. If you lose a clash, go back to '+coords(r[r.choice])+' to try again.';
+    if(r.phase==='outbound')return (r.choice==='family'?'Meet the family':'Meet the convoy')+' at '+coords(radioGoal(s))+', then return to HOME.';
     if(r.shield)return 'If you lose a clash carrying scrap, your next haul goes straight to storage. One use.';
     return r.choice==='family'?'The family has shelter and a new worker has joined your crew.':'The wall panels protected your haul. Your scrap is safe at the outpost.';
   }
   function callButton(s){
     if(!radioAllowed(s)||s.radio.phase==='done'&&!s.radio.shield)return '';
-    return '<button class="radioLine" data-camp="radio"><span>Radio</span><strong>'+callTitle(s)+'</strong><b>›</b></button>';
+    return '<button class="radioLine" data-camp="radio">'+(s.radio.choice?taskIcon(s.radio.choice):'<span>Radio</span>')+'<strong>'+callTitle(s)+'</strong><b>›</b></button>';
   }
   function callRoom(room,s){
     const r=s.radio;
@@ -38680,8 +38684,8 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     let content='';
     if(r.phase==='choice'){
       content='<p>There’s time for one trip. '+who+' takes the other call as soon as you commit.</p>'+
-      '<div class="callChoices"><section><h2>Stranded family</h2><p>“We’re together. We just need a safe road out.”</p><p>Escort them home from '+coords(r.family)+'. Give them 10 food to welcome a new worker.</p><small>'+who+' gets +1 on its next clash.</small>'+deskButton('family','Rescue the family')+'</section>'+
-      '<section><h2>Salvage convoy</h2><p>“We’ve got spare wall panels. Can you collect?”</p><p>Fetch the panels from '+coords(r.panels)+'. Protect one load of scrap if you lose a clash.</p><small>'+who+' earns 10 extra credits on turns when its miner delivers ore.</small>'+deskButton('panels','Collect the panels')+'</section></div>';
+      '<div class="callChoices"><section><h2>'+taskIcon('family')+'Stranded family</h2><p>“We’re together. We just need a safe road out.”</p><p>Escort them home from '+coords(r.family)+'. Give them 10 food to welcome a new worker.</p><small>'+who+' gets +1 on its next clash.</small>'+deskButton('family','Rescue the family')+'</section>'+
+      '<section><h2>'+taskIcon('panels')+'Salvage convoy</h2><p>“We’ve got spare wall panels. Can you collect?”</p><p>Fetch the panels from '+coords(r.panels)+'. Protect one load of scrap if you lose a clash.</p><small>'+who+' earns 10 extra credits on turns when its miner delivers ore.</small>'+deskButton('panels','Collect the panels')+'</section></div>';
     }else{
       content='<p>'+callText(s)+'</p>';
       if(r.phase==='waiting')content+='<p>Food in storage: '+s.camp.food+'</p>'+(s.camp.food>=10?deskButton('welcome','Share 10 food',null,true):deskButton('garden','Visit the farm'));
@@ -38706,10 +38710,20 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     if(a==='desk'||a==='front')radioOpen=false;
     return false;
   }
+  function taskIcon(key){
+    const family=key==='family';
+    return '<svg aria-hidden="true" class="'+(family?'family':'panels')+'Task" viewBox="0 0 32 32" fill="currentColor">'+(family?
+      '<circle cx="8" cy="8" r="4.5"/><circle cx="24" cy="8" r="4.5"/><path d="M1 25V20Q1 11 12 14Q9 18 12 21Q8 22 8 25ZM31 25V20Q31 11 20 14Q23 18 20 21Q24 22 24 25Z"/><circle cx="16" cy="17" r="3.5"/><path d="M10 29V27C10 20 22 20 22 27V29Z"/>':
+      '<path fill-rule="evenodd" d="M1 6H19V19H1ZM21 10H27L31 16V23H29A5 5 0 0 0 19 23H13A5 5 0 0 0 3 23H1V21H21ZM23 12V16H28L26 12Z"/><circle cx="8" cy="24" r="3.6"/><circle cx="24" cy="24" r="3.6"/>')+'</svg>';
+  }
   function callPin(s){
     const i=radioGoal(s);
     if(!airSquare(i)||s.radio?.phase!=='outbound')return;
-    const pin=el('div','valleyMark radioPin','<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="16" cy="12" r="2"/><path d="M11 18Q5 12 11 6M21 18Q27 12 21 6M7 22Q-3 12 7 2M25 22Q35 12 25 2M16 14L10 29M16 14L22 29M12 24H20"/></svg><b>'+coords(i)+'</b>');
+    const key=s.radio.choice,label=key==='family'?'Family':'Convoy';
+    const pin=el('div','valleyMark taskPin '+key+'Task',taskIcon(key)+'<b>'+label+'</b>');
+    const tile=boardEl.querySelector('.o2-sq[data-sq="'+i+'"]');
+    pin.setAttribute('aria-hidden','true');
+    if(tile){tile.title=callTitle(s)+' · '+coords(i)+' · '+tile.title;tile.setAttribute('aria-label',tile.title)}
     pin.style.left=(BOARD[i].col+.5)*100/11+'%';pin.style.top=(BOARD[i].row+.5)*100/11+'%';boardEl.append(pin);
   }
 
@@ -38856,7 +38870,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       const found=lookoutTiles(t,sq);if(!found.length)return false;
       t.air.seen.push(...found);
       body='The lookout revealed '+found.length+' new square'+(found.length===1?'':'s')+'.';
-      if(found.includes(s.mission.yard))body+=' Scrapyard spotted!';
+      if(!s.mission.winner&&found.includes(s.mission.yard))body+=' Scrapyard spotted!';
     }else if(kind==='explore'&&key==='supplies'){
       credits=10;body='Found 10 credits in the supply locker.';
     }else if(kind==='risk'&&key==='safe'){
@@ -40700,7 +40714,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     huntAfter(s,noises);
     minerHunt(s);
     for(const t of s.sides){
-      if(!t.yardReward&&t.air.seen.includes(m.yard)){t.yardReward=true;if(t===me)m.events.push("Scrapyard spotted at "+coords(m.yard)+".")}
+      if(!m.winner&&!t.yardReward&&t.air.seen.includes(m.yard)){t.yardReward=true;if(t===me)m.events.push("Scrapyard spotted at "+coords(m.yard)+".")}
       const earned=(siteIncome[t.id]||0)+raceAward(s,t,won,salvage)+(winnerRush===t.id?100:0)+(m.moves.find(q=>q.id===t.id)?.depotBonus||0);
       t.score+=earned;if(t===me)S.credits+=earned;
       const battle=m.battles.find(b=>(t!==me||!b.extraOnly)&&(b.winner===t.id||b.losers.includes(t.id)));
@@ -41050,7 +41064,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     }
 
     const ready=!m.winner&&!m.carrier,atYard=ready&&m.drop===m.yard;
-    if(seen.has(m.yard)){
+    if(!m.winner&&seen.has(m.yard)){
     cells[m.yard].classList.add('yardTile');
     note(m.yard,'Scrapyard'+(atYard?' · Generator parts':''),true);
     const occupied=s.sides.some(t=>t.pos===m.yard&&airVisible(s,me,t));
@@ -41599,7 +41613,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       boardEl.querySelector('[data-sq="'+j+'"]').classList.add('reach');
     }
     boardEl.querySelector('[data-sq="'+i+'"]').classList.add('landing');
-    const label=risk||(i===t.pos?'Your squad':settleCache(S.season,i)?findInfo(findAt(S.season,t,i)).name+' · '+(findInfo(findAt(S.season,t,i)).tip||'Collect dropped scrap.'):t.air.seen.includes(i)&&i===S.season.mission.yard?'Scrapyard':siteTitle(i));
+    const label=risk||(i===t.pos?'Your squad':i===radioGoal(S.season)?callTitle(S.season):settleCache(S.season,i)?findInfo(findAt(S.season,t,i)).name+' · '+(findInfo(findAt(S.season,t,i)).tip||'Collect dropped scrap.'):!S.season.mission.winner&&t.air.seen.includes(i)&&i===S.season.mission.yard?'Scrapyard':siteTitle(i));
     fieldMessage(path.length?path.length+' of 2 steps · '+label:label);
   }
   function placeOrder(i){
