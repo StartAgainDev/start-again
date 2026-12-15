@@ -35803,6 +35803,53 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
 }
 @media(prefers-reduced-motion:reduce){#saOp2.front .fieldUnit{transition:none}}
 
+#saOp2 .shift{position:relative;background:linear-gradient(120deg,#202e32,#121c21);border:1px solid #52605c;border-radius:9px;padding:17px;color:#f7eed8;min-width:0;flex:none;isolation:isolate}
+#campRoom .shift{max-width:680px;margin:12px 0}
+#saOp2 .shiftHead,#saOp2 .shiftGear,#saOp2 .shiftActions{display:flex;align-items:center;gap:13px}
+#saOp2 .shiftFace{position:relative;flex:none;border:0;border-radius:50%;background:conic-gradient(#f5c468 var(--pct),#516369 0);width:78px;aspect-ratio:1;padding:4px;cursor:pointer}
+#saOp2 .shiftFace i{display:block;border-radius:50%;background:var(--face) center 23%/cover;width:100%;height:100%;border:2px solid #10181c}
+#saOp2 .shiftFace svg,#saOp2 .o2-tok .taskMark{position:absolute;right:-3px;bottom:0;width:29px;height:29px;stroke:#251907;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none;background:#f4c66b;border:2px solid #181c1a;border-radius:50%;padding:3px}
+#saOp2 .shiftText{flex:1;min-width:0}
+#saOp2 .shiftText span{font:700 12px/1.4 monospace;text-transform:uppercase;letter-spacing:.08em;color:#e8c070}
+#saOp2 .shiftText strong{font:700 21px/1.3 system-ui;display:block}
+#saOp2 .shiftTimer{color:#c7dad9;font:600 18px/1.3 ui-monospace,monospace;letter-spacing:.03em}
+#saOp2 .shiftPct{font:700 24px/1 system-ui;color:#edc97e}
+#saOp2 .shiftTrack{background:#3d4a4d;border-radius:5px;overflow:hidden;height:8px;margin:14px 0 10px}
+#saOp2 .shiftTrack i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#b6812c,#ffdc87);transition:width .3s}
+#saOp2 .shiftGear{justify-content:space-between;font-size:13px;color:#c2d0ce;flex-wrap:wrap;gap:4px}
+#saOp2 .shiftGear:first-letter{text-transform:uppercase}
+#saOp2 .shiftResult{font:650 15px/1.4 system-ui;color:#a8e4bc;margin:12px 0 4px}
+#saOp2 .shiftVoice{font:16px/1.4 Georgia,serif;color:#f6deac}
+#saOp2 .shift .shiftActions{margin-top:13px;flex-wrap:wrap;gap:9px}
+#saOp2 .shiftActions small{font:13px system-ui;color:#c1cdce}
+#saOp2 .shift .o2-b{min-height:44px}
+#saOp2 .shift .fragile{color:#ffb399}
+#saOp2 .shift .riskBox{margin-top:12px;border-top:1px solid #756043;padding-top:12px;scroll-margin:12px}
+#saOp2 .shift .riskBox p{font:14px/1.5 system-ui;margin:5px 0}
+#saOp2 .shift .danger{background:#e7a274;color:#211812}
+#saOp2 .shiftPop{position:absolute;top:10px;right:14px;pointer-events:none;background:#121a1e;padding:6px 9px;border:1px solid #94784a;border-radius:6px;font:700 16px/1.25 monospace;color:#ffdd85;animation:worth 1.7s both}
+#saOp2 .shiftSpark{position:absolute;width:5px;height:5px;background:#ffda89;top:48px;left:52px;pointer-events:none}
+#saOp2:not(.front) .o2-tok.working{pointer-events:auto;cursor:pointer;z-index:5}
+#saOp2:not(.front) .o2-tok.working:before{content:'';position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(#ffe197 var(--prog),#172828 0);mask:radial-gradient(closest-side,transparent 83%,black 86%);pointer-events:none}
+#saOp2 .o2-tok .taskMark{width:55%;height:55%;bottom:-15%;right:-15%;padding:1px;border-width:1px;pointer-events:none}
+#saOp2 .o2-tok .taskMark svg{width:100%;height:100%;display:block}
+#saOp2 .o2-tok.o2-ready .taskMark{background:#a4ebbd}
+@keyframes worth{0%{opacity:0;transform:translateY(10px)}18%,72%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-8px)}}
+@keyframes working{0%,65%,100%{transform:rotate(-12deg)}35%{transform:rotate(18deg) scale(1.09)}}
+@media(prefers-reduced-motion:no-preference){
+ #saOp2 .shift:not(.finished) .shiftFace svg,#saOp2 .o2-tok:not(.o2-ready) .taskMark svg{animation:working 1.9s ease-in-out infinite}
+}
+@media(max-width:850px){
+ #saOp2 .shift{padding:13px;width:min(100%,560px);margin:auto;scroll-margin:10px}
+ #saOp2 .shiftHead{gap:10px}
+ #saOp2 .shiftFace{width:64px}
+ #saOp2 .shiftText strong{font-size:18px}
+ #saOp2 .shiftPct{font-size:18px}
+ #saOp2 .shiftText span{font-size:11px}
+ #saOp2 .shiftActions button{flex:1 1 auto}
+ #saOp2 .shiftActions small{text-align:center;width:100%}
+}
+
 </style>
 <script>
 (function(){
@@ -36217,6 +36264,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
       var d=S.drills.filter(function(x){return x.id===j.drill;})[0]; var pick=d&&d.kind==="pick";
       var gk=pick?"pick":"drill", yb=gearStat(gk,0), got=sround((pick?2:3)*bonus*(1+yb))+(has(p,"digger")?1:0);
       if(gearGold(gk) && (gk==="drill" || Math.random()<.2)) got+= gk==="drill"?1:got;   // gold: Rich seam (+1) / Lucky strike (20% double)
+      if(j.extraOre===1)got++;
       S.ingots+=got; S.dug=(S.dug||0)+got; gearUse(gk);
       if(d){ var wr=(pick?15:9)*(has(p,"steady")?.7:1)*(has(p,"clumsy")?2:1)*(1-gearStat(gk,1)); d.wear=Math.min(100, Math.round(d.wear + wr)); if(d.wear>=100){ log("A "+toolName(d)+" broke at square "+(j.sq+1)+". Repair it at a Progress Square or buy a new one from Mags."); magsEvent("broke"); } }
       msg=p.name+" dug "+got+" ingots.";
@@ -36801,6 +36849,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     if(heldPiece||mapDrag||busy||document.hidden||!root.classList.contains('op2-open'))return;
     if(S.season)root.querySelectorAll('[data-time]').forEach(n=>{let t=roundTime(S.season);if(n.textContent!==t)n.textContent=t;});
     if(lastTick!==tickState()){render();return;}
+    workTick();
     S.people.forEach(function(p){
       if(!p.job||ready(p))return;
       root.querySelectorAll('[data-clock="'+p.id+'"]').forEach(x=>{let txt=crewState(p);if(x.textContent!==txt)x.textContent=txt});
@@ -37075,9 +37124,115 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     walk(p,i);usePilot=false;save();render();sfx('click');
   }
   function campSwitch(show,filter='near'){
-    if(!show)leaveFront();fieldOpen=show;filterJob=filter;selSq=null;usePilot=false;root.classList.toggle('inField',show);
+    pushCheck=null;if(!show)leaveFront();fieldOpen=show;filterJob=filter;selSq=null;usePilot=false;root.classList.toggle('inField',show);
     render();root.querySelector('.o2-main').scrollTop=0;sideEl.scrollTop=0;root.querySelector('#campRoom').scrollTop=0;
   }
+  // The working portrait is a safe shortcut; only an explicit decision can risk a tool.
+  let pushCheck=null;
+  function workTool(j){return j.id==='dig'?S.drills.find(d=>d.id===j.drill):null}
+  function remaining(ms){
+    let v=Math.max(0,Math.ceil(ms*SPEED/1000)),pad=n=>String(n).padStart(2,'0');
+    return [Math.floor(v/3600),Math.floor(v/60)%60,v%60].map(pad).join(':');
+  }
+  function workProgress(j){
+    return Math.max(0,Math.min(100,100-100*(j.end-now())/Math.max(1,(j.originalEnd||j.end)-j.start)));
+  }
+  function workName(p){
+    let j=p.job;
+    return ({dig:'Mining',search:'Scouting',patrol:'Patrolling',scrap:'Scrapping',haul:'Hauling',repair:'Repairing',scavenge:'Scavenging',escort:'Escorting',train:'Training'})[j.id]||JOBS[j.id]?.name||'Working';
+  }
+  function workIcon(p){
+    let path=p.job.id==='dig'?'M3 6Q12 0 21 12L14 9 4 21 2 19 12 8Z':p.role==='pilot'?'M2 12L22 4 15 22 11 14ZM11 14L22 4':p.role==='general'?'M12 2L21 6V12Q20 19 12 22Q4 19 3 12V6Z M7 12L11 16 17 9':'M14 3A6 6 0 0 0 8 11L2 18 6 22 13 15A6 6 0 0 0 21 8L17 11 13 7 16 3Z';
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>';
+  }
+  function response(p){
+    const j=p.job;
+    if(j.pushed)return j.extraOre?'“There it is. One more ingot.”':j.snapped?'“That’s the last of this one. The haul’s safe.”':'“Hit hard rock. The haul’s safe.”';
+    return '“'+({bram:'Now that’s a rhythm.',cole:'Copy that. Picking up the pace.',yara:'I’ve got a shorter route.',nico:'Now we’re flying!',kira:'Try to keep up.',ines:'Good timing. Hold that light.'}[p.castId]||{pilot:'Clear skies. Taking the shortcut.',general:'On the move.',engineer:'That makes the work easier.'}[p.role])+'”';
+  }
+  function workCard(p){
+    let j=p.job,d=workTool(j),done=ready(p),pct=workProgress(j),check=pushCheck===j,health=d?100-d.wear:0;
+    let action=(k,label,cls='')=>'<button type="button" class="o2-b '+cls+'" data-work="'+k+'">'+label+'</button>';
+    let offer=!done&&!j.escortOf&&!j.helped;
+    let message=done?'Ready to collect':j.pushed?j.extraOre?'Extra ingot secured':j.snapped?'Tool broken · haul safe':'20 extra wear · haul safe':j.helped?'Time saved · '+remaining(j.savedMs):'';
+    let extra=j.extraOre?' · +1 bonus ingot':'';
+    let wear=d?Math.round((d.kind==='pick'?15:9)*(has(p,'steady')?.7:1)*(has(p,'clumsy')?2:1)*(1-gearStat(d.kind==='pick'?'pick':'drill',1))):0;
+    let card='<section class="shift '+(done?'finished':'')+'" data-shift="'+p.id+'" data-begin="'+j.start+'">'+
+      '<div class="shiftHead"><button class="shiftFace" data-work="'+(offer?'help':'bio')+'" aria-label="'+(offer?'Encourage ':'Journal: ')+p.name+'" style="--face:'+faceUrl(p)+';--pct:'+pct+'%"><i></i>'+workIcon(p)+'</button>'+
+      '<div class="shiftText"><span>'+workName(p)+' · '+squareInfo(j.sq).name+'</span><strong>'+p.name+'</strong><div class="shiftTimer">'+(done?'Complete':remaining(j.end-now()))+'</div></div>'+
+      '<div class="shiftPct">'+Math.floor(pct)+'%</div></div>'+
+      '<div class="shiftTrack"><i style="width:'+pct+'%"></i></div>'+
+      (d?'<div class="shiftGear"><span>'+toolName(d)+' · <b class="'+(health<=20?'fragile':'')+'">'+health+'% condition</b></span><span>'+(d.kind==='pick'?2:3)+' base ingots'+extra+'</span></div>':'')+
+      (message?'<div class="shiftResult" aria-live="polite">'+message+(done&&j.extraOre?' · +1 bonus ingot':'')+'</div>':'')+
+      (j.helped&&!done?'<div class="shiftVoice">'+response(p)+'</div>':'');
+    if(j.escortOf)card+='<p>Moves with the mission leader.</p>';
+    else if(done)card+=action('collect','Collect','o2-go');
+    else if(offer)card+='<div class="shiftActions">'+action('help','Encourage '+first(p)+' · −10% time','o2-go')+'<small>Free · once per job</small></div>';
+    else if(d&&!j.pushed&&health>0){
+      if(check)card+='<div class="riskBox"><b>Push for one more ingot?</b><p>70%: +1 ingot at collection.<br>30%: 20 extra wear now, on top of normal wear.</p><p class="'+(health<=wear+20?'fragile':'')+'">'+(health<=20?'A bad strike breaks the tool now. ':health<=wear+20?'A bad strike will break the tool at collection. ':'After this dig: '+(health-wear)+'% condition if safe, '+(health-wear-20)+'% on a bad strike. ')+'You keep the normal haul.</p><div class="shiftActions">'+action('cancel','Play safe')+action('confirm','Take the risk','danger')+'</div></div>';
+      else card+='<div class="shiftActions">'+action('push','Push harder?')+'<small>Optional · tool at risk</small></div>';
+    }
+    return card+'</section>';
+  }
+  function workTick(){
+    if(front)return;
+    root.querySelectorAll((fieldOpen?'#o2Side':'#campRoom')+' [data-shift]').forEach(card=>{
+      let p=byId(+card.dataset.shift),j=p?.job;if(!j||ready(p))return;
+      let pct=workProgress(j);
+      card.querySelector('.shiftTimer').textContent=remaining(j.end-now());
+      card.querySelector('.shiftPct').textContent=Math.floor(pct)+'%';
+      card.querySelector('.shiftTrack i').style.width=pct+'%';
+      card.querySelector('.shiftFace').style.setProperty('--pct',pct+'%');
+    });
+    boardEl.querySelectorAll('.o2-tok.working').forEach(t=>{let j=byId(+t.dataset.pid)?.job;if(j)t.style.setProperty('--prog',workProgress(j)+'%')});
+  }
+  function workEffect(p,txt,bad){
+    let card=(fieldOpen?sideEl:root.querySelector('#campRoom')).querySelector('[data-shift="'+p.id+'"]');
+    if(!card)return;
+    let tag=el('span','shiftPop');tag.textContent=txt;if(bad)tag.style.color='#ffac87';card.append(tag);
+    setTimeout(()=>tag.remove(),1700);
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      card.animate([{boxShadow:'0 0 0 2px '+(bad?'#ed8a66':'#ffcf70')},{boxShadow:'0 0 0 0 transparent'}],{duration:750});
+      for(let n=0;n<9;n++){
+        let spark=el('i','shiftSpark');card.append(spark);
+        spark.animate([{transform:'translate(0,0)',opacity:1},{transform:'translate('+((n-4)*13)+'px,'+(-35-n%4*12)+'px) rotate(130deg)',opacity:0}],{duration:480+n*35}).onfinish=()=>spark.remove();
+      }
+    }
+  }
+  function workAction(e){
+    let b=e.target.closest('[data-work]');if(!b)return;
+    let card=b.closest('[data-shift]'),p=byId(+card.dataset.shift),j=p?.job,a=b.dataset.work;
+    if(!j||j.start!==+card.dataset.begin||!card.isConnected)return;
+    if(a==='bio')return openSheet(p);
+    if(j.escortOf)return;
+    if(ready(p)){if(a==='collect')collect(p);else render();return;}
+    let d=workTool(j),msg='',bad=false;
+    if(a==='help'&&!j.helped){
+      const left=j.end-now();if(left<=0){render();return}
+      j.helped=true;j.originalEnd=j.end;
+      j.savedMs=Math.min(left,Math.round((j.end-j.start)/10));j.end-=j.savedMs;
+      let pilot=j.pilot&&byId(j.pilot);
+      if(pilot?.job?.escortOf===p.id){pilot.job.originalEnd=pilot.job.end;pilot.job.end=j.end}
+      if(j.id==='scrap'&&S.scrapSites?.[j.sq]?.until===j.originalEnd+H(1))S.scrapSites[j.sq].until=j.end+H(1);
+      msg='−'+remaining(j.savedMs);sfx('tech');
+    }else if(a==='cancel'){pushCheck=null;render();return}
+    else if(j.helped&&d&&d.wear<100&&!j.pushed){
+      if(a==='push'){pushCheck=j;render();let view=fieldOpen?sideEl:root.querySelector('#campRoom');view.querySelector('.riskBox')?.scrollIntoView({block:'nearest'});return}
+      if(a!=='confirm'||pushCheck!==j)return;
+      j.pushed=true;pushCheck=null;
+      if(Math.random()<.7){j.extraOre=1;msg='+1 ingot';sfx('sparkle')}
+      else{d.wear=Math.min(100,d.wear+20);j.snapped=d.wear===100;bad=true;msg=j.snapped?'Tool broken':'+20 wear';sfx('nope');if(j.snapped)magsEvent('broke')}
+      log(p.name+' pushed harder: '+msg+'. Normal haul protected.');
+    }else return;
+    save();render();workEffect(p,msg,bad);
+  }
+  function showWork(p){
+    if(!p?.job||front)return;toastEl?.classList.remove("o2-show");
+    selPerson=p.id;selSq=null;pushCheck=null;render();sideEl.scrollTop=0;
+    let card=sideEl.querySelector('[data-shift="'+p.id+'"]');
+    if(card&&innerWidth<=850)card.scrollIntoView({block:"start"});
+  }
+
   function crewState(p){
     if(p.job)return ready(p)?'Ready to collect':(JOBS[p.job.id]?.name||'Escort')+' · '+fmt(p.job.end-now())+' left';
     if(p.hurtUntil>now())return 'Injured · needs care';
@@ -37093,7 +37248,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     if(S.season&&p?.job&&!done)cta='Check the field';
     room.innerHTML='<section class="campHero"><div><small>Day '+dayNo()+' &nbsp; / &nbsp; Shelter hatch</small><h1>'+heading+'</h1><p>'+line+'</p><div class="campBtns"><button class="o2-b o2-go" data-camp="'+target+'">'+cta+'</button><button class="o2-b" data-camp="master">Call camp master</button></div></div></section>'+
       '<section class="campCrew"><div class="fieldTop"><strong>Your crew</strong><button class="o2-b" data-camp="field">'+(p?'View battlefield':'View terrain')+'</button></div>'+
-      (S.people.length?S.people.map(q=>'<div class="campRow"><button class="campBio" data-camp="bio" data-member="'+q.id+'" style="background-image:'+faceUrl(q)+'" aria-label="Read '+q.name+'’s journal"></button><div><strong>'+q.name+'</strong> · '+ROLES[q.role].name+'<br><span data-clock="'+q.id+'">'+crewState(q)+'</span></div><button class="o2-b" data-camp="follow" data-member="'+q.id+'">'+(q.job?'Locate':'Orders')+'</button></div>').join(''):'<p>Your first survivor joins for free. No race required.</p>')+
+      (S.people.length?S.people.map(q=>q.job?workCard(q):'<div class="campRow"><button class="campBio" data-camp="bio" data-member="'+q.id+'" style="background-image:'+faceUrl(q)+'" aria-label="Read '+q.name+'’s journal"></button><div><strong>'+q.name+'</strong> · '+ROLES[q.role].name+'<br><span data-clock="'+q.id+'">'+crewState(q)+'</span></div><button class="o2-b" data-camp="follow" data-member="'+q.id+'">'+(q.job?'Locate':'Orders')+'</button></div>').join(''):'<p>Your first survivor joins for free. No race required.</p>')+
       '<div class="campLinks"><button data-camp="reports">Camp log</button><button data-camp="guide">Field guide</button>'+(!window.G?.started?'<button data-camp="setup">Local race setup</button>':'')+'</div></section>';
     if(!S.season){
       room.querySelector('small').textContent='Start Again / The Outpost';
@@ -37139,6 +37294,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     if(!p)return top+'<p>Choose a survivor at camp to move.</p><button class="o2-b" data-a="camp">Return to camp</button></section>';
     top+='<div class="dispatchRow"><select aria-label="Choose unit" id="unitPick">'+S.people.map(q=>'<option value="'+q.id+'" '+(q===p?'selected':'')+'>'+q.name+'</option>').join('')+'</select><select aria-label="Find work" id="taskPick">'+Object.entries(jobs).map(([k,v])=>'<option value="'+k+'" '+(filterJob===k?'selected':'')+'>'+v+'</option>').join('')+'</select></div>';
     top+='<div class="o2-jd" data-clock="'+p.id+'">'+crewState(p)+'</div>';
+    if(p.job&&selSq==null)return '';
     if(p.job)top+=ready(p)&&!p.job.escortOf?'<button class="o2-b o2-go" data-a="collect" data-id="'+p.id+'">Collect</button>':'<p>Check the map or play Sprint while the crew works.</p>';
     else if(selSq==null)top+='<p>Drag a portrait or tap a square to see jobs and costs. Nothing moves until you choose.</p>';
     return top+'</section>';
@@ -37235,6 +37391,9 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     root.querySelector("#o2Shop").onclick=function(){ openShop(); };
     var shp=el("div"); shp.id="saOp2Shop"; document.body.appendChild(shp); shp.addEventListener("click",function(e){ if(e.target===shp){ closeShop(); return; } onShop(e); });
     var back=el("button"); back.id="saOp2Back"; back.type="button"; back.textContent="\u26CF Outpost"; back.onclick=openOutpost; document.body.appendChild(back);
+    root.addEventListener('click',workAction);
+    boardEl.addEventListener('click',e=>{if(front)return;let token=e.target.closest('.o2-tok.working');if(token)showWork(byId(+token.dataset.pid))});
+    boardEl.addEventListener('keydown',e=>{if(!front&&e.target.matches('.o2-tok.working')&&['Enter',' '].includes(e.key)){e.preventDefault();e.target.click()}});
     wireCamp();wireUnit();window.render_game_to_text=()=>JSON.stringify({screen:root.classList.contains("op2-open")?"outpost":"sprint",square:selSq==null?null:selSq+1,crew:S?.people.map(p=>[p.name,p.job?.id]),credits:S?.credits});window.saOutpost2={settleRace:checkRaceEnd,open:openOutpost, state:function(){return S;}, addCredits:function(n){ S.credits+=n; save(); render(); }, addIngots:function(n){ S.ingots+=n; save(); render(); renderShop(); }, shop:openShop};
   }
   function onSide(e){
@@ -37247,6 +37406,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     if(a==="camp"){campSwitch(false);return;}
     if(a==="relocate"){travel(byId(selPerson),selSq);return;}
     if(a==="clear"){selSq=null;render();if(innerWidth<=850)boardEl.scrollIntoView({block:"center"});return;}
+    if(a==="sel"&&byId(id)?.job){showWork(byId(id));return;}
     if(a==="sel"){ usePilot=false;selPerson=id; sfx("click");if(selSq!=null)selectTile(selSq);else render();return;}
     if(a==="pilot"){ usePilot=!usePilot; render(); return; }
     if(a==="race"){ root.querySelector("#o2Race").click(); return; }
@@ -37255,7 +37415,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     if(a==="sheet"){ openSheet(byId(id)); return; }
     if(a==="hatch"){ if(canOpenHatch())showHatch(); return; }
     if(a==="hatchhire"){ var cid=b.getAttribute("data-c"), cc=castById(cid); if(cc){ if(S.credits<COST.ashville) return toast("Not enough credits"); hireAt(cc.role,false,COST.ashville,true,cid); } return; }
-    if(a==="job"){ var p=byId(selPerson); if(!p) return; var pil=null; if(usePilot&&JOBS[b.dataset.job].risk){ pil=S.people.filter(function(x){return x!==p&&x.role==="pilot"&&!x.job&&!(x.hurtUntil>now());})[0]; if(S.drones<1) pil=null;if(pil&&S.credits<wageOf(pil)+wageOf(p))return toast("Not enough credits for both wages.");usePilot=false; } startJob(p,b.getAttribute("data-job"),selSq,pil); return; }
+    if(a==="job"){ var p=byId(selPerson); if(!p) return; var pil=null; if(usePilot&&JOBS[b.dataset.job].risk){ pil=S.people.filter(function(x){return x!==p&&x.role==="pilot"&&!x.job&&!(x.hurtUntil>now());})[0]; if(S.drones<1) pil=null;if(pil&&S.credits<wageOf(pil)+wageOf(p))return toast("Not enough credits for both wages.");usePilot=false; } startJob(p,b.getAttribute("data-job"),selSq,pil);if(p.job)showWork(p); return; }
     if(a==="collect"){ collect(byId(id)); return; }
     if(a==="fullgame"){ try{ if(typeof window.saOpenTerminal==="function") window.saOpenTerminal(); }catch(e){} return; }
     if(a==="hire"){ if(S.credits<COST.ashville) return toast("Not enough credits"); hireAt(b.getAttribute("data-role"),false,COST.ashville,true); return; }
@@ -37411,6 +37571,12 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     S.people.forEach(function(p){
       var t=boardEl.querySelector('[data-pid="'+p.id+'"]');
       if(!t){ t=el("div","o2-tok "+ROLES[p.role].cls,"<i></i>"); t.setAttribute("data-pid",p.id); t.style.backgroundImage=faceUrl(p); boardEl.appendChild(t); place(t,p.pos,p); }
+      t.classList.toggle('working',!!p.job);t.tabIndex=p.job&&!front?0:-1;
+      if(p.job){
+        t.setAttribute('role','button');t.setAttribute('aria-label',p.name+' · '+workName(p)+' · view progress');
+        t.style.setProperty('--prog',workProgress(p.job)+'%');
+        if(!t.querySelector('.taskMark'))t.insertAdjacentHTML('beforeend','<span class="taskMark">'+workIcon(p)+'</span>');
+      }else{t.querySelector('.taskMark')?.remove();t.removeAttribute('role');t.removeAttribute('aria-label');}
       t.classList.toggle("o2-ready", ready(p)); t.classList.toggle("o2-hurt", p.hurtUntil>now()); t.title=p.name;
     });
     [].slice.call(boardEl.querySelectorAll(".o2-tok")).forEach(function(t){ if(!byId(+t.getAttribute("data-pid"))) t.remove(); });
@@ -37424,8 +37590,8 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     var E=eraOf(); if(S.era==null) S.era=E; if(E>S.era){ S.era=E; log("A new era: "+ERAS[E].name+"."); toast("New era: "+ERAS[E].name); magsEvent("era"); sfx("fanfare"); save(); }
     campPaint();
     if(!fieldOpen||front){lastTick=tickState();return;}
-    var html=(S.season?'<button class="o2-b" data-a="front">Faction map · Round '+(S.season.round+1)+'</button>':'')+(selSq!=null?squarePanel():'')+planner();
-    html+='<div class="o2-card"><div class="o2-h"><span>SURVIVORS \u00b7 '+S.people.length+'</span><span style="color:#8c93a0;letter-spacing:0;font-weight:400">'+(commandActive()?"Capitol command active: digs repeat":"")+'</span></div>'+
+    var active=byId(selPerson);var html=(active?.job&&selSq==null?workCard(active):'')+(S.season?'<button class="o2-b" data-a="front">Faction map · Round '+(S.season.round+1)+'</button>':'')+(selSq!=null?squarePanel():'')+planner();
+    if(!(S.people.length===1&&active?.job&&selSq==null&&!active.pick))html+='<div class="o2-card"><div class="o2-h"><span>SURVIVORS \u00b7 '+S.people.length+'</span><span style="color:#8c93a0;letter-spacing:0;font-weight:400">'+(commandActive()?"Capitol command active: digs repeat":"")+'</span></div>'+
       (S.people.length? S.people.map(personRow).join("") : "No crew on duty.")+'</div>';
     if((S.rigs||[]).length){ var rdy=S.rigs.reduce(function(m,r){return m+rigReady(r);},0); html+='<div class="o2-card"><div class="o2-h"><span>MINING RIGS \u00b7 '+S.rigs.length+'/'+S.rigSlots+'</span>'+(rdy?'<button class="o2-b o2-go" data-a="rigs" style="padding:3px 10px;font-size:11px">Collect '+rdy+' load'+(rdy>1?'s':'')+'</button>':'')+'</div>'+S.rigs.map(function(r){ var c=rigReady(r); return '<div class="o2-jd">Depot '+(r.sq+1)+': '+(r.wear>=100?'<span class="o2-risk">broken</span>':(c?c+' ready':'digging, next in '+fmt(rigCycleMs()-(now()-r.since)%rigCycleMs()))+' \u00b7 condition '+(100-r.wear)+'%')+(c>=6?' \u00b7 storage full':'')+'</div>'; }).join("")+'</div>'; }
     html+=saveCard()+'<details class="o2-card"><summary>Power levels &amp; regions</summary>'+ringsCard()+'</details>';
@@ -37437,7 +37603,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     lastTick=tickState();
   }
   function openOutpost(){
-    leaveFront();fieldOpen=false;root.classList.remove('inField');selSq=null;usePilot=false;
+    pushCheck=null;leaveFront();fieldOpen=false;root.classList.remove('inField');selSq=null;usePilot=false;
     var prevSeen=S&&S.lastSeen;
     ensureStart();
     var oi=document.getElementById("saIntro"); if(oi) oi.classList.add("sa-intro-hidden");
