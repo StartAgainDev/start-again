@@ -35888,6 +35888,51 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
  #saOp2.inField #o2Board button.o2-sq.obstacle:after{font-size:2.1cqw}
 }
 
+#saOp2.deskMode .o2-top :is(#o2Race,#o2Shop,#o2Daily,#o2Collect){display:none!important}
+#saOp2.deskMode #campRoom{background:#101719;color:#f6efde;scrollbar-color:#786343 #101719}
+.baseDesk{width:min(1080px,94%);margin:0 auto;padding:16px 0 60px;font:16px/1.4 system-ui}
+.deskTitle,.deskPerson,.deskLink{display:flex;align-items:center;gap:16px}
+#campRoom .deskTitle h1,.baseDesk h2{font:bold 27px Georgia,serif;letter-spacing:0;color:#f9ebcf;margin:0}
+.deskTitle{justify-content:space-between;margin-bottom:14px;color:#d6c49f;font-size:14px}
+.masterDesk{background:linear-gradient(90deg,#100f0dfc,#110e09ce 37%,transparent 76%),url(leaders/camp-room.webp) center 38%/cover;position:relative;padding:28px 34px;border:1px solid #756043;min-height:218px;box-sizing:border-box}
+.masterDesk div{max-width:52%}
+.masterDesk h2{font-size:clamp(26px,3vw,39px);text-wrap:balance}
+.masterDesk p{margin:10px 0 20px;color:#f4e8d6;max-width:48ch}
+.baseDesk button,.baseDesk summary{cursor:pointer;color:inherit;font:inherit}
+.baseDesk button{background:none;border:0;padding:0}
+.baseDesk .deskButton,.baseDesk .askDesk{padding:10px 16px;background:#263033;border:1px solid #677270;color:#fff2d6;font-size:15px;font-weight:600;border-radius:4px}
+.baseDesk .nextOrder{background:#efbe6a;color:#241a0d;border-color:#ffdb92;min-width:175px;font-size:16px}
+.baseDesk .askDesk{position:absolute;bottom:14px;right:16px;background:#141817e8;font-size:14px}
+.deskColumns{display:grid;grid-template-columns:1.55fr 1fr;gap:5%;margin-top:24px}
+.deskColumns h2{font-size:22px;padding-bottom:10px;border-bottom:1px solid #756043}
+.deskPerson,.baseDesk .deskLink{padding:13px 0;border-bottom:1px solid #374143;text-align:left;width:100%}
+.deskPerson div,.deskLink span:first-of-type{flex:1}
+.baseDesk .deskPhoto,.deskLink i{display:block;width:68px;height:76px;background-size:cover;background-position:center 24%;border:1px solid #766749;border-radius:3px}
+.deskPerson span,.deskLink small{display:block;font-size:14px;color:#c3cfcb;margin-top:3px}
+.deskLink i{width:58px;height:58px}
+.deskLink span:last-child{color:#efbe6a;font-size:24px}
+.baseDesk .readBio,.moreDesk summary{color:#ebc587;font-size:14px;padding:5px 0}
+.moreDesk summary{padding:14px 0;font-size:16px}
+.moreDesk div{display:flex;flex-wrap:wrap;gap:6px}
+.baseDesk button:hover,.baseDesk summary:hover{filter:brightness(1.18);text-decoration:underline}
+.baseDesk :focus-visible{outline:3px solid #ffcf75;outline-offset:2px}
+@media(max-width:800px){
+.deskColumns{display:block;margin-top:18px}.placesDesk{margin-top:22px}
+.masterDesk{padding:18px 14px;background-position:70% center;background-image:linear-gradient(90deg,#100f0df5,#110e09c9 51%,#110e091a),url(leaders/camp-room.webp)}
+.masterDesk div{max-width:72%}.masterDesk p{font-size:14px;min-height:80px;margin:8px 0}
+.baseDesk .askDesk{font-size:12px;padding:10px 6px;bottom:19px;right:9px}
+.baseDesk .deskButton{font-size:13px;padding:11px 8px;min-width:0}
+.deskPerson{gap:9px}.baseDesk .deskPhoto{width:50px;height:62px}
+.deskPerson span{font-size:13px}.deskTitle{font-size:12px}.baseDesk{padding-top:10px}
+}
+#campRoom .deskLink small{font:14px/1.4 system-ui;text-transform:none;letter-spacing:0;color:#c3cfcb}
+#saOp2 #campRoom .nextOrder:is(:hover,:focus-visible){background:#ffd68b;color:#241a0d;filter:none}
+#saOp2 #campRoom .baseDesk .deskPhoto:hover{background-size:cover;filter:brightness(1.15)}
+#saOp2 #campRoom .baseDesk .deskLink:hover{background:#1b2728}
+#saOp2 #campRoom .baseDesk .shift .o2-go{color:#f4dfba;background:#273435;border:1px solid #a08b67}
+@media(max-width:700px){#saOp2.deskMode .o2-sp,#saOp2.deskMode .o2-brand small{display:none}#saOp2.deskMode .o2-brand b{font-size:14px}#saOp2.deskMode .o2-res{gap:5px}}
+@media(max-width:360px){.baseDesk .askDesk{position:static;margin-top:8px}#saOp2.deskMode .o2-brand{display:none}}
+
 </style>
 <script>
 (function(){
@@ -37520,30 +37565,101 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     if(p.hurtUntil>now())return 'Injured · needs care';
     return p.pos===(S.season?.sides[0].id||0)?'At camp':squareInfo(p.pos).name+' · awaiting orders';
   }
+  function deskButton(key,label,member,primary=false){
+    return '<button type="button" class="deskButton'+(primary?' nextOrder':'')+'" data-camp="'+key+'"'+(member?' data-member="'+member.id+'"':'')+'>'+label+'</button>';
+  }
+  function nearbyWork(p,key){
+    if(!p||p.job||p.hurtUntil>now())return null;
+    let prior=curSq,options=S.season.sides[0].air.seen.filter(i=>squareInfo(i).jobs.includes(key)&&!canStart(p,key,i)&&fare(p,i)<=fuel());
+    curSq=prior;
+    options.sort((a,b)=>fare(p,a)-fare(p,b));
+    return options[0]??null;
+  }
+  function nextDeskOrder(){
+    const s=S.season,crew=S.people,done=crew.find(q=>ready(q)&&!q.job.escortOf),free=crew.filter(q=>!q.job&&q.hurtUntil<=now());
+    let tip=(title,copy,action,label,p)=>({title,copy,action,label,p});
+    if(done)return tip(first(done)+' is back.',workName(done)+' is finished. Collect the haul to free up '+first(done)+' for another job.','finish','Collect '+first(done)+'’s haul',done);
+    if(canOpenHatch())return tip('Choose your first survivor','Bram can mine for metal. Cole can lead patrols. Give one of them a place in the shelter.','hatch','Choose Bram or Cole');
+    if(!crew.length)return tip('Rebuild your crew','Mags can find a new recruit. If you’re short on credits, finish a Sprint race.','hire','See available recruits');
+    if(S.lastDaily!==today())return tip('Supplies have arrived','Your daily delivery includes 20 credits. Collect them before buying gear.','rations','Claim 20 credits');
+    if(S.rigs.some(r=>rigReady(r)>0))return tip('Your rigs have ore ready','Empty their storage so they can keep digging.','rigcollect','Collect ore');
+    const rookie=free.find(p=>p.role==='engineer'&&!p.worked);
+    if(rookie&&!drillFor()&&!S.drills.length&&S.credits>=COST.pick)return tip(first(rookie)+' needs a pickaxe','Buy a pickaxe from Mags for 20 credits. Then you can send '+first(rookie)+' to the nearest mine.','shop','Find a pickaxe',rookie);
+    if(rookie&&drillFor()){
+      const i=nearbyWork(rookie,'dig'),d=drillFor();
+      if(i!==null){
+        let wage=jobWage(rookie,'dig'),mins=Math.round(120*scale(i).time*(d.wear>=70?1.4:1)*(has(rookie,'scout')?.85:1)*(has(rookie,'slow')?1.2:1));
+        return tip('Send '+first(rookie)+' mining',squareInfo(i).name+' costs '+fare(rookie,i)+' movement points'+(wage?' and '+wage+' credits':'')+'. Expect '+(d.kind==='pick'?2:3)+' ingots in '+(mins===120?'2 hours':mins+' minutes')+'.','mine','Start mining',rookie);
+      }
+    }
+    let green=free.find(p=>!p.worked&&nearbyWork(p,'scrap')!=null);
+    if(green){let i=nearbyWork(green,'scrap');return tip('Put '+first(green)+' to work','Gather scrap for '+(S.richSite===i?30:10)+' credits in 10 minutes. '+(fare(green,i)?'Travel costs '+fare(green,i)+' points.':'No travel or tools needed.'),'scrap','Gather scrap',green)}
+    if(roundReady(s))return s.flew?tip('Move your squad','The scan is complete. Drag your gold portrait over clear ground to finish the turn.','front','Move squad'):tip(airName()+' is ready to fly','Drag the drone to the edge of the fog. Your squad can move once the flight is complete.','front','Launch drone');
+    if(free.length)return tip('Choose a job for '+first(free[0]),'Drag the portrait to a scanned square. You can check the pay and cost before committing.','follow','Choose a job',free[0]);
+    let worker=crew.find(p=>p.job&&!p.job.helped&&!p.job.escortOf);
+    if(worker)return tip(first(worker)+' is working','Encourage '+first(worker)+' to speed up this job for free. The job finishes even if you leave.','inspect','Check progress',worker);
+    return tip('Your next turn is coming','Your crew can work while you’re away. Nobody takes a turn without you.','front','View valley');
+  }
+  function deskCrew(p,order){
+    if(p.job)return workCard(p);
+    let role=ROLES[p.role].name,where=p.pos===S.season.sides[0].id?'At camp':squareInfo(p.pos).name;
+    let job=p.hurtUntil>now()?'Injured · '+fmt(p.hurtUntil-now())+' to recover':where+' · Available';
+    return '<div class="deskPerson"><button type="button" data-camp="bio" data-member="'+p.id+'" class="deskPhoto" aria-label="Read '+p.name+'’s journal" style="background-image:'+faceUrl(p)+'"></button><div><strong>'+p.name+'</strong><span>'+role+' · '+job+'</span><button class="readBio" data-camp="bio" data-member="'+p.id+'">Journal</button></div>'+
+      (p.pick?deskButton('talent','Pick talent',p):p.hurtUntil>now()?deskButton('medic','Get supplies',p):deskButton('follow','Choose job',p))+'</div>';
+  }
+  function paintDesk(room){
+    let s=S.season,tip=nextDeskOrder(),flying=needFlight(s),readyNow=roundReady(s),opened=room.querySelector('.moreDesk')?.open;
+    const roster=S.people.map(p=>deskCrew(p,tip)).join('');
+    const status=readyNow?(flying?'Drone ready':'Squad ready'):'Next turn in <b data-time>'+roundTime(s)+'</b>';
+    const next=tip.action==='front'?'View map':readyNow?(flying?'Launch drone':'Move squad'):'View map';
+    const shortcut=(action,image,title,detail)=>'<button type="button" class="deskLink" data-camp="'+action+'"><i style="background-image:url(leaders/'+image+'.webp)"></i><span><strong>'+title+'</strong><small>'+detail+'</small></span><span aria-hidden="true">›</span></button>';
+    room.innerHTML='<div class="baseDesk"><div class="deskTitle"><h1>Outpost</h1><span>'+army(s.sides[0].id).name+' · Day '+dayNo()+'</span></div>'+
+      '<section class="masterDesk"><div><h2>'+tip.title+'</h2><p>'+tip.copy+'</p>'+deskButton(tip.action,tip.label,tip.p,true)+'</div><button data-camp="master" class="askDesk">Ask camp master</button></section>'+
+      '<div class="deskColumns"><section class="peopleDesk"><h2>Your crew</h2><div class="deskPerson"><i class="deskPhoto" style="background-image:url('+airFace()+')"></i><div><strong>'+airName()+'</strong><span>Drone operator · '+status+'</span>'+(S.homePilot&&!airRelief()?'<button class="readBio" data-camp="airbio">Journal</button>':'')+'</div>'+
+      (tip.action==='front'?'':deskButton('front',next))+'</div>'+roster+
+      (S.rigs.length?'<div class="rigLine">Mining rigs: '+S.rigs.length+' · '+S.rigs.reduce((a,r)=>a+rigReady(r),0)+' loads ready</div>':'')+
+      '</section><section class="placesDesk"><h2>Camp services</h2>'+
+      shortcut('shop','shop_mags','Mags’ shop','Buy tools, hire crew or repair gear')+
+      shortcut('race','valley',window.G?.started&&!G.gameOver?'Resume Sprint':'Race for credits','Play a board race while your crew works')+
+      '<details class="moreDesk" '+(opened?'open':'')+'><summary>More options</summary><div>'+
+      deskButton('field','Crew map')+deskButton('reports','Reports & memorial')+deskButton('guide','Field guide')+
+      (!window.G?.started?deskButton('setup','Local race setup'):'')+(S.people.length&&S.lastDaily!==today()&&tip.action!=='rations'?deskButton('rations','Claim 20 credits'):'')+
+      (S.rigs.length?deskButton('rigcollect','Collect rig loads'):'')+'</div></details></section></div></div>';
+  }
+  function deskAction(a,b){
+    const p=byId(+b.dataset.member);
+    if(a==='mine'||a==='scrap'){
+      const key=a==='mine'?'dig':'scrap',i=nearbyWork(p,key);
+      if(i==null){render();toast('That job is unavailable. Choose another from the crew map.');return true}
+      selPerson=p.id;usePilot=false;startJob(p,key,i);
+      if(p.job)inspectShift(p);return true;
+    }
+    if(a==='inspect'){inspectShift(p);return true}
+    if(a==='finish'){if(p&&ready(p)&&!p.job.escortOf){const cr=S.credits,ore=S.ingots;collect(p);toast(first(p)+' · '+(S.ingots-ore>0?'+'+(S.ingots-ore)+' ingots  ':'')+(S.credits-cr>0?'+'+(S.credits-cr)+' credits':S.ingots===ore?'Job collected':''))}return true}
+    if(a==='shop'||a==='medic'){openShop(a==='medic'?'supplies':'gear');if(p&&a==='shop'){shopSel='pick';shopSay='The pickaxe is first on the shelf. Buy it, then head back to camp.';renderShop()}return true}
+    if(a==='rations'){claimDaily();return true}
+    if(a==='rigcollect'){collectRigs();save();render();return true}
+    if(a==='race'){root.querySelector('#o2Race').click();return true}
+    if(a==='talent'){openTalent(p);return true}
+    if(a==='master'&&S.season){
+      let tip=nextDeskOrder();
+      let m=modal('<section class="hx hx-help"><h3>Camp master</h3><p>'+tip.copy+'</p><p><b>Yara</b> scouts the valley for your squad. <b>Workers</b> earn supplies on the crew map. The two can work at the same time.</p><footer><button class="hx-quiet" data-m="close">Back to camp</button>'+deskButton(tip.action,tip.label,tip.p,true)+'</footer></section>');
+      m.querySelector('.nextOrder').onclick=()=>{m.classList.remove('o2-show');root.querySelector('#campRoom .nextOrder')?.click()};return true;
+    }
+    return false;
+  }
+  function inspectShift(p){
+    let el=root.querySelector('#campRoom [data-shift="'+p?.id+'"]');if(!el)return;
+    el.scrollIntoView({block:'nearest'});el.querySelector('button')?.focus({preventScroll:true});
+  }
+
   function campPaint(){
     root.classList.toggle('introCamp',!S.season&&!S.people.length&&!fieldOpen&&!S.memorials.length);
     let p=byId(selPerson),room=root.querySelector('#campRoom'),done=S.people.find(q=>ready(q)&&!q.job.escortOf),fresh=canOpenHatch();
-    let target=fresh?'hatch':done?'claim':p?'field':'hire',cta=fresh?'Open the hatch':done?'Collect '+first(done)+'’s haul':p?'Send a crew':'Hire a survivor';
-    let heading=fresh?'Two knocks at the hatch.':!p?'The shelter is quiet.':done?first(done)+' has news.':p.job?first(p)+' is in the field.':'Where to, Commander?';
-    let line=fresh?'Two survivors need shelter. You have food for one.':!p?'Race for credits to bring in a new crew.':done?'Your crew keeps its position after you collect.':p.job?'Your crew is working. You can race while you wait.':'Crew jobs gather supplies. Open the faction map to compete for sites.';
-    if(!S.season){target='season';cta='Set up factions';heading='Your outpost.';line='Choose a faction, your rivals and how often you want to play. Nobody advances without you.';}
-    if(S.season&&p?.job&&!done)cta='Check the field';
-    room.innerHTML='<section class="campHero"><div><small>Day '+dayNo()+' &nbsp; / &nbsp; Shelter hatch</small><h1>'+heading+'</h1><p>'+line+'</p><div class="campBtns"><button class="o2-b o2-go" data-camp="'+target+'">'+cta+'</button><button class="o2-b" data-camp="master">Call camp master</button></div></div></section>'+
-      '<section class="campCrew">'+(S.season?airCard():'')+'<div class="fieldTop"><strong>Your crew</strong><button class="o2-b" data-camp="field">'+(p?'View battlefield':'View terrain')+'</button></div>'+
-      (S.people.length?S.people.map(q=>q.job?workCard(q):'<div class="campRow"><button class="campBio" data-camp="bio" data-member="'+q.id+'" style="background-image:'+faceUrl(q)+'" aria-label="Read '+q.name+'’s journal"></button><div><strong>'+q.name+'</strong> · '+ROLES[q.role].name+'<br><span data-clock="'+q.id+'">'+crewState(q)+'</span></div><button class="o2-b" data-camp="follow" data-member="'+q.id+'">'+(q.job?'Locate':'Orders')+'</button></div>').join(''):'<p>Your first survivor joins for free. No race required.</p>')+
-      '<div class="campLinks"><button data-camp="reports">Camp log</button><button data-camp="guide">Field guide</button>'+(!window.G?.started?'<button data-camp="setup">Local race setup</button>':'')+'</div></section>';
-    if(!S.season){
-      room.querySelector('small').textContent='Start Again / The Outpost';
-      room.querySelector('h1').textContent='Beyond the hatch';
-      room.querySelector('p').textContent='Lead your faction into the valley.';
-      room.querySelector('.campBtns').innerHTML='<button class="o2-b o2-go" data-camp="quick">Start game</button><button class="o2-b" data-camp="season">Custom game</button>';
-    }
-    if(S.season){
-      room.querySelector('.campHero small').textContent=army(S.season.sides[0].id).name+' / Home '+(S.season.sides[0].id+1);
-      room.querySelector('.campBtns').insertAdjacentHTML('afterbegin',roundLink());
-      room.querySelector('.campBtns button:nth-child(2)').classList.remove('o2-go');
-      room.querySelector('.campBtns button').classList.add('o2-go');
-      if(fresh){room.querySelector('h1').textContent='Back at camp';room.querySelector('p').textContent='Return to the valley or open the hatch to recruit your first worker.';}
+    root.classList.toggle('deskMode',!!S.season&&!fieldOpen);
+    if(S.season){if(!fieldOpen)paintDesk(room)}
+    else {
+      room.innerHTML='<section class="campHero"><div><small>Start Again / The Outpost</small><h1>Beyond the hatch</h1><p>Lead your faction into the valley.</p><div class="campBtns"><button class="o2-b o2-go" data-camp="quick">Start game</button><button class="o2-b" data-camp="season">Custom game</button></div></div></section>';
     }
     if(!fieldOpen)return;
     if(front)return renderFront();
@@ -37585,7 +37701,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   function wireCamp(){
     root.querySelector('#campRoom').onclick=e=>{
       let b=e.target.closest('[data-camp]');if(!b)return;
-      let a=b.dataset.camp;
+      let a=b.dataset.camp;if(S.season&&deskAction(a,b))return;
       if(a==='quick'){beginSeason(1,2,1);return}if(a==='season'){showSetup();return}
       if(a==='front'){openFront();return}
       if(a==='master'){if(!S.season)modal('<section class="hx hx-help"><div class="hx-label">Camp master</div><h3>First orders</h3><p>Set up your faction first. I recommend one rival and a fast clock for your first try. The clock never forces you to move.</p><footer><button data-m="close">Back to camp</button></footer></section>');else campMaster();}
