@@ -35872,6 +35872,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
 #saOp2.front .fieldUnit[hidden]{display:none!important}
 #saOp2.front #o2Board button.o2-sq.shieldZone{outline:2px solid #9df2df;outline-offset:1px}
 #saOp2.front .fieldUnit.rival{transition:none}
+#saOp2.front #o2Board .fieldUnit:not(.fly),#saOp2.front #o2Board .valleyMark.rivalPin{background-size:154%;background-position:50% 7%}
 #saOp2.front #yourUnit:not(.lift):after{top:auto;bottom:0;font-size:clamp(7px,1.45cqw,10px);padding:1px 3px}
 #saOp2.front #yourUnit.fly:not(.lift):after{display:none}
 #saOp2.front #yourUnit{width:8%;min-width:0}
@@ -39236,7 +39237,7 @@ body:has(#saOp2.village) #saOp2Toast{bottom:auto;top:10px}
   function roundLink(){return '<button class="o2-b o2-go" data-camp="front">Resume game</button>';}
   function openFront(){front=true;aim=null;toastEl?.classList.remove('o2-show');root.classList.add('front');campSwitch(true)}
   let heldPiece=null,tapMode=false;
-  function unitPhoto(id){return 'leaders/leader_'+['commonwealth','ncc','oldrepublic','ufa','bloom','ironworks'][id-1]+'_primary.webp'}
+  function unitPhoto(id){return 'leaders/mil_'+['commonwealth','ncc','oldrepublic','ufa','bloom','ironworks'][id-1]+'_primary.webp'}
   function siteTitle(i){
     const n=seasonSites().indexOf(i);
     return n<0?(i>=1&&i<=6?army(i).name+' base':squareInfo(i).name):['West quarry','Relay station','Rail yard','Foundry','Watch post','East mine','Old crossing'][n];
