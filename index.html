@@ -35933,6 +35933,30 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
 @media(max-width:700px){#saOp2.deskMode .o2-sp,#saOp2.deskMode .o2-brand small{display:none}#saOp2.deskMode .o2-brand b{font-size:14px}#saOp2.deskMode .o2-res{gap:5px}}
 @media(max-width:360px){.baseDesk .askDesk{position:static;margin-top:8px}#saOp2.deskMode .o2-brand{display:none}}
 
+#saOp2.opening .o2-top{display:none!important}
+#saOp2.opening #campRoom .threshold{min-height:100%;box-sizing:border-box;display:flex;align-items:center;padding:48px 8vw;background-position:65% 40%}
+#saOp2.opening .threshold>div{width:min(100%,510px)}
+#campRoom .threshold h1{font:700 clamp(40px,5vw,74px)/1.04 Georgia,serif;color:#fff2d7;margin:0;letter-spacing:-.035em;text-wrap:balance}
+#campRoom .threshold p{font:18px/1.55 system-ui;color:#f4eee1;margin:20px 0;max-width:44ch}
+.threshold nav{display:grid;max-width:350px;gap:6px;margin-top:28px}
+#saOp2 .threshold :is(button,summary){font:600 17px/1.35 system-ui;color:#fff0d2;background:#101714bd;border:1px solid #847456;padding:13px 18px;text-align:left;border-radius:3px;cursor:pointer;width:100%;box-sizing:border-box}
+#saOp2 .threshold .mainPath{background:#eabd71;color:#241708;border-color:#ffdf9b}
+#saOp2 .threshold :is(button,summary):hover{filter:brightness(1.16);text-decoration:underline}
+#saOp2 .threshold :is(button,summary):focus-visible{outline:3px solid ivory;outline-offset:2px}
+.threshold button span{font:14px system-ui;display:block;margin-top:3px}
+.threshold .speaker{display:flex;align-items:center;gap:22px}
+.threshold .speaker img{width:clamp(88px,10vw,146px);aspect-ratio:4/5;object-fit:cover;object-position:50% 18%;border:1px solid #cdad6e}
+#campRoom .speaker h1{font-size:clamp(28px,3.6vw,48px);margin-bottom:9px}
+.speaker span{font:16px system-ui;color:#efc887}
+#saOp2 .briefing summary{background:transparent;border:0;padding:5px 0;color:#f2cb82;font-size:15px}
+@media(max-width:760px){
+#saOp2.opening #campRoom .threshold{align-items:flex-end;padding:26vh 6vw 6vh;background-position:78% top;background-image:linear-gradient(0deg,#0a1011 3%,#090e10e8 43%,#09101222 95%),url(leaders/camp-room.webp)}
+#saOp2.opening #campRoom .briefing{padding-top:14vh;background-image:linear-gradient(0deg,#0a1011 4%,#090e10ec 56%,#09101266),url(leaders/camp-room.webp)}
+#campRoom .threshold p{font-size:16px;margin:14px 0}
+.threshold .speaker{gap:14px}.speaker span{font-size:14px}
+.threshold nav{margin-top:20px}
+}
+
 </style>
 <script>
 (function(){
@@ -36247,6 +36271,65 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   }
   function load(){ try{ var raw=window.SA_LS?SA_LS.getItem(KEY):null; if(raw) return migrate(JSON.parse(raw)); }catch(e){}
     try{ var b=window.SA_LS?SA_LS.getItem(KEY+"_bak"):null; if(b){ var o=JSON.parse(b); if(o&&o.s) return migrate(o.s); } }catch(e){} return null; }
+  let cover=true;
+  const slotKey=n=>'saOutpost_v2'+(n?'_run'+n:'');
+  function slotList(){
+    let rows=[];
+    for(let n=0;n<=Number(lsGet('saCampCount')||0);n++){
+      try{
+        let q=slotKey(n)===KEY?S:JSON.parse(lsGet(slotKey(n)));
+        if(q?.season||q?.people?.length||q?.memorials?.length||q?.races)rows.push({n,q});
+      }catch(e){}
+    }
+    return rows;
+  }
+  function useSlot(n,create){
+    if(create)save();
+    KEY=slotKey(n);BAK=KEY+'_bak';DAYS_KEY=KEY+'_days';CLOUD_KEY=KEY+'_cloud';_bakT=0;
+    S=create?fresh():load();ensureStart();selPerson=null;selSq=null;pushCheck=null;
+    boardEl.querySelectorAll('.o2-tok').forEach(t=>t.remove());
+    lsSet('saCampActive',String(n));
+    if(create)lsSet('saCampCount',String(n));
+  }
+  function startCamp(c){
+    if(S.season)useSlot(Number(lsGet('saCampCount')||0)+1,true);
+    cover=false;S.seenBrief=true;
+    beginSeason(c.team,c.rivals,c.pace);
+  }
+  function entrance(room){
+    let s=S.season,other=slotList().filter(r=>slotKey(r.n)!==KEY);
+    let label=q=>q.season?army(q.season.sides[0].id).name+' · '+q.season.round+' turns played':'Shelter · '+q.people.length+' crew';
+    let old=other.length?'<details><summary>Other saved games</summary>'+other.reverse().map(({n,q})=>'<button data-camp="slot" data-n="'+n+'">Game '+(n+1)+' · '+label(q)+'</button>').join('')+'</details>':'';
+    room.innerHTML='<section class="campHero threshold"><div><h1>Beyond the hatch</h1><p>You run a shelter after the Collapse. Explore the valley, claim sites for credits and decide who gets a bed.</p><nav>'+
+      (s?'<button class="mainPath" data-camp="continue">Continue <span>'+label(S)+'</span></button>':'')+
+      '<button class="'+(s?'':'mainPath')+'" data-camp="season">'+(!s&&S.people.length?'Set up your valley':'New Game')+'</button>'+old+
+      '<button data-camp="saves">Save &amp; restore</button></nav></div></section>';
+  }
+  function prologue(room){
+    let s=S.season,me=s.sides[0],pilot=s.intro==='pilot',rivals=s.sides.slice(1).map(t=>army(t.id).name);
+    let title=pilot?(airRelief()?'Your duty pilot':'Yara Sato'):'Your first patrol';
+    let image=pilot?airFace():unitPhoto(me.id);
+    let copy=pilot?(airRelief()?'“I fly the drone from here. You tell me where to look.”':'“I flew news drones before the Collapse. Give me a bed and a hot meal and I’ll show you what’s out there.”'):'“I’m the camp master. I’ll keep the shelter running. You lead the squad. Look for the gold portrait on the map.”';
+    let task=pilot?''+airName()+' stays at camp. On the map, drag the drone to the edge of the fog. It reveals safe ground and hazards before your squad moves.':'Scout the fog to find a flag. Reach it before a rival and earn 10 extra credits each turn you hold it. That buys tools for the shelter.';
+    room.innerHTML='<section class="campHero threshold briefing"><div><div class="speaker"><img src="'+image+'" alt=""><div><h1>'+title+'</h1><span>'+(pilot?'Drone pilot · Based at camp':army(me.id).name+' · Your squad')+'</span></div></div><p>'+copy+'</p><p>'+task+'</p>'+
+     (!pilot?'<details><summary>Who are my rivals?</summary><p>'+rivals.join(', ')+'. These rival factions move when you do, never while you’re away.</p></details>':'')+
+     '<nav><button class="mainPath" data-camp="'+(pilot?'patrol':'meet')+'">'+(pilot?'Open the valley map':'Meet '+airName())+'</button><button data-camp="'+(pilot?'orders':'menu')+'">'+(pilot?'Back to patrol briefing':'Main menu')+'</button></nav></div></section>';
+  }
+  function openPage(a,b){
+    if(a==='saves'){saveCodeModal();return true}
+    if(a==='season'){showSetup();return true}
+    if(a==='slot'){useSlot(+b.dataset.n,false);if(!S.season){render();return true}a='continue'}
+    if(a==='continue'){cover=false;openOutpost();return true}
+    if(a==='menu'){cover=true;campSwitch(false);return true}
+    if(a==='orders'||a==='meet'||a==='patrol'){
+      S.season.intro=a==='orders'?'orders':a==='meet'?'pilot':null;save();
+      if(a==='patrol')openFront();else campSwitch(false);
+      return true;
+    }
+    return false;
+  }
+
+  KEY=slotKey(Number(lsGet("saCampActive"))||0);
   var S=load();
   var _bakT=0;
   function save(){ if(!S) return; S.lastSeen=now(); try{ snapshotDaily(); cloudPush(false); }catch(e){} try{ if(window.SA_LS) SA_LS.setItem(KEY, JSON.stringify(S)); }catch(e){} if(now()-_bakT>60000){ _bakT=now(); try{ if(window.SA_LS) SA_LS.setItem(KEY+"_bak", JSON.stringify({t:now(), s:S})); }catch(e){} } }
@@ -36271,7 +36354,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     S=fresh();
     // Steele: the outpost starts EMPTY. Players race Sprint to save up for their first buy:
     // a win pays most, placing pays less (so you race more).
-    log("Day 1. Two knocks at the hatch. One space in the shelter.");
+    log("Day 1. The shelter has one spare bed.");
     save();
   }
 
@@ -36981,22 +37064,22 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   function showSetup(){
     const teams=typeof FACTION_DEFAULTS!=="undefined"?FACTION_DEFAULTS:FACTIONS;
     const keys=["commonwealth","ncc","oldrepublic","ufa","bloom","ironworks"];
-    const choice={team:1,rivals:2,pace:1};
+    const choice={team:1,rivals:1,pace:1};
     function option(group,value,label,style=""){
       return `<button type="button" data-choice="${group}" data-value="${value}" aria-pressed="${choice[group]===value}" ${style}>${label}</button>`;
     }
     const host=modal(`<section class="seasonSetup" role="dialog" aria-modal="true" aria-labelledby="seasonTitle">
-      <header><span>Outpost / New season</span><h3 id="seasonTitle">Choose your faction</h3></header>
+      <header><span>New Game</span><h3 id="seasonTitle">Choose your faction</h3></header>
       <div class="ssTeams" role="group" aria-label="Your faction">
-        ${teams.map(f=>option("team",f.id,`<img alt="" src="leaders/leader_${keys[f.id-1]}_primary.webp"><span>${f.name}<small>Home · Sq ${f.id+1}</small></span>`,`style="--team:${f.color}"`)).join("")}
+        ${teams.map(f=>option("team",f.id,`<img alt="" src="leaders/leader_${keys[f.id-1]}_primary.webp"><span>${f.name}</span>`,`style="--team:${f.color}"`)).join("")}
       </div>
-      <h4>AI rivals</h4>
+      <h4>Rival factions</h4>
       <div class="ssRivals" role="group" aria-label="AI rivals">${[1,2,3,4,5].map(n=>option("rivals",n,n)).join("")}</div>
-      <h4>Real time per round</h4>
+      <h4>Wait between turns</h4>
       <div class="ssPace" role="group" aria-label="Time per round">${[[1,"Fast","1 minute"],[720,"Relaxed","12 hours"],[1440,"Eternal","24 hours"]].map(([n,title,time])=>option("pace",n,title+"<small>"+time+"</small>")).join("")}</div>
-      <p><strong>20 credits per round</strong> + 10 per occupied site.</p>
-      <p>Each faction gets one flight and one move. The clock unlocks the next round. Scan first, then move your squad. Rounds never stack while you’re away.</p>
-      <footer><button type="button" data-m="close">Later</button><button type="button" class="ssStart">Start game</button></footer>
+      <p>Rivals move only when you do. There’s no penalty for missing a day.</p>
+      <p>${S.season?'Your current game stays in Other saved games.':'Fast lets you play again after one minute.'}</p>
+      <footer><button type="button" data-m="close">Back</button><button type="button" class="ssStart">Enter camp</button></footer>
     </section>`);
     const panel=host.querySelector(".seasonSetup");
     panel.addEventListener("click",e=>{
@@ -37008,7 +37091,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     });
     panel.querySelector(".ssStart").onclick=()=>{
       host.classList.remove("o2-show");
-      beginSeason(choice.team,choice.rivals,choice.pace);
+      startCamp(choice);
     };
     panel.addEventListener("keydown",e=>{
       if(e.key==="Escape"){e.stopPropagation();panel.querySelector('[data-m="close"]').click();}
@@ -37181,7 +37264,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     let me=s.sides[0],guard=airMode==='guard',contact=me.air.contact;
     return '<section class="moveInfo airBrief"><div class="unitBadge" style="background-image:url('+airFace()+')"></div><div class="o2-h">'+airName()+' · At camp</div>'+
       '<h2>'+(guard?'Cover your crew':'Drag the drone')+'</h2>'+
-      '<p id="dropNote" aria-live="polite">'+(guard?'Drop onto your base, squad or a claimed site. Rival scans reveal terrain there, not your crew.':'Drop onto the glowing edge of the fog. Scan nearby ground before moving your squad.')+'</p>'+
+      '<p id="dropNote" aria-live="polite">'+(guard?'Drop onto your base, squad or a claimed site. Rival scans reveal terrain there, not your crew.':'Drop it on the glowing edge of the fog to find a safe route. Your squad stays put until you move it.')+'</p>'+
       (contact?'<div class="radioCall">Rival drone spotted. Choose one flight this turn.</div><div class="airChoices"><button class="o2-b" data-a="scanOrder" aria-pressed="'+!guard+'">Scout</button><button class="o2-b" data-a="guardOrder" aria-pressed="'+guard+'">Guard</button></div>':'')+(guard?'<button class="o2-b" style="margin-top:10px" data-a="guardBase">Guard home base</button>':'')+'</section>';
   }
   function flightReport(s){
@@ -37198,7 +37281,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     let tiles=seasonSites(),s=S.season={minutes,round:0,next:0,claims:{},history:[],sides:ids.map(id=>({id,pos:id,ap:100,score:0})),sites:ids.map(i=>tiles[i-1]).sort((a,b)=>BOARD[a].col-BOARD[b].col).concat(tiles[6])};
     S.people.forEach(p=>{if(!p.job&&p.pos===0)p.pos=id});
     boardEl.querySelectorAll('.o2-tok').forEach(t=>t.remove());
-    operatorTurn(s);save();openFront();
+    s.intro='orders';operatorTurn(s);save();campSwitch(false);
   }
   function roundReady(s){return s.next<=now()}
   function roundTime(s){
@@ -37409,14 +37492,14 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
       sideEl.innerHTML=launchPanel(s);lastTick=tickState();return
     }
     let title=ready?'Drag your unit':last?.tie?'Site contested':s.sites.includes(me.pos)?siteTitle(me.pos)+' claimed':me.pos===me.id?'Home base':'In position';
-    let next=ready?'Drag the gold portrait across scanned ground. Flags earn credits. Avoid striped squares.':last?.tie?'Both teams arrived together. No claim.':s.sites.includes(me.pos)?'This site pays through your next turn.':'Your squad is in position. The drone can explore farther next turn.';
+    let next=ready?'Drag your gold squad onto clear ground. Head for a flag to earn extra credits. Stripes mean danger.':last?.tie?'Both teams arrived together. No claim.':s.sites.includes(me.pos)?'This site pays through your next turn.':'Your squad is in position. The drone can explore farther next turn.';
     let shared=s.sides.slice(1).filter(q=>q.pos===me.pos&&airVisible(s,me,q));
     if(shared.length)next+=' Also here: '+shared.map(q=>army(q.id).name).join(', ')+'.';
     let rows=s.sides.slice().sort((x,y)=>y.score-x.score).map(t=>'<div class="standing"><span style="color:'+army(t.id).color+'">'+army(t.id).name+(t===me?' · You':'')+'</span><b>'+t.score+'</b></div>').join('');
     sideEl.innerHTML='<section class="moveInfo"><div class="unitBadge" style="background-image:url('+unitPhoto(me.id)+')"></div><div class="o2-h">'+army(me.id).name+'</div><h2>'+title+'</h2><p id="dropNote" aria-live="polite">'+next+'</p>'+
       flightReport(s)+(last?'<div class="turnReward">+'+last.earned+' credits <span>Turn '+s.round+'</span></div>':'')+
       (!ready?'<div class="nextTime">Next move in <b data-time>'+roundTime(s)+'</b></div>':s.flew?'<button class="o2-b" data-a="stay">Hold position</button>':'')+
-      (!ready&&canOpenHatch()?'<button class="o2-b" data-a="joinCrew" style="margin-top:14px">Recruit your first survivor</button>':'')+
+      (!ready&&canOpenHatch()?'<button class="o2-b" data-a="joinCrew" style="margin-top:14px">Answer the knock at camp</button>':'')+
       '</section>'+(last?'<details class="standings"><summary>Faction standings</summary>'+rows+'</details>':'');
     lastTick=tickState();
   }
@@ -37579,7 +37662,8 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     const s=S.season,crew=S.people,done=crew.find(q=>ready(q)&&!q.job.escortOf),free=crew.filter(q=>!q.job&&q.hurtUntil<=now());
     let tip=(title,copy,action,label,p)=>({title,copy,action,label,p});
     if(done)return tip(first(done)+' is back.',workName(done)+' is finished. Collect the haul to free up '+first(done)+' for another job.','finish','Collect '+first(done)+'’s haul',done);
-    if(canOpenHatch())return tip('Choose your first survivor','Bram can mine for metal. Cole can lead patrols. Give one of them a place in the shelter.','hatch','Choose Bram or Cole');
+    if(canOpenHatch()&&!s.round)return tip(s.flew?'Your squad is ready':'Scout a route','Your first goal is to reach a flag. '+(s.flew?'Drag the gold portrait across clear ground.':'Use the drone to uncover safe ground.'),'front',s.flew?'Move your squad':'Open valley map');
+    if(canOpenHatch())return tip('Someone’s at the hatch','Two survivors are asking for shelter. You have one spare bed. Hear their stories before you choose.','hatch','Answer the door');
     if(!crew.length)return tip('Rebuild your crew','Mags can find a new recruit. If you’re short on credits, finish a Sprint race.','hire','See available recruits');
     if(S.lastDaily!==today())return tip('Supplies have arrived','Your daily delivery includes 20 credits. Collect them before buying gear.','rations','Claim 20 credits');
     if(S.rigs.some(r=>rigReady(r)>0))return tip('Your rigs have ore ready','Empty their storage so they can keep digging.','rigcollect','Collect ore');
@@ -37622,7 +37706,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
       shortcut('shop','shop_mags','Mags’ shop','Buy tools, hire crew or repair gear')+
       shortcut('race','valley',window.G?.started&&!G.gameOver?'Resume Sprint':'Race for credits','Play a board race while your crew works')+
       '<details class="moreDesk" '+(opened?'open':'')+'><summary>More options</summary><div>'+
-      deskButton('field','Crew map')+deskButton('reports','Reports & memorial')+deskButton('guide','Field guide')+
+      deskButton('field','Crew map')+deskButton('reports','Reports & memorial')+deskButton('guide','Field guide')+deskButton('orders','Replay introduction')+deskButton('menu','Main menu')+
       (!window.G?.started?deskButton('setup','Local race setup'):'')+(S.people.length&&S.lastDaily!==today()&&tip.action!=='rations'?deskButton('rations','Claim 20 credits'):'')+
       (S.rigs.length?deskButton('rigcollect','Collect rig loads'):'')+'</div></details></section></div></div>';
   }
@@ -37656,10 +37740,13 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   function campPaint(){
     root.classList.toggle('introCamp',!S.season&&!S.people.length&&!fieldOpen&&!S.memorials.length);
     let p=byId(selPerson),room=root.querySelector('#campRoom'),done=S.people.find(q=>ready(q)&&!q.job.escortOf),fresh=canOpenHatch();
-    root.classList.toggle('deskMode',!!S.season&&!fieldOpen);
-    if(S.season){if(!fieldOpen)paintDesk(room)}
-    else {
-      room.innerHTML='<section class="campHero"><div><small>Start Again / The Outpost</small><h1>Beyond the hatch</h1><p>Lead your faction into the valley.</p><div class="campBtns"><button class="o2-b o2-go" data-camp="quick">Start game</button><button class="o2-b" data-camp="season">Custom game</button></div></div></section>';
+    let opening=!fieldOpen&&(cover||!S.season||!!S.season.intro);
+    root.classList.toggle('opening',opening);
+    root.classList.toggle('deskMode',!opening&&!fieldOpen);
+    if(!fieldOpen){
+      if(cover||!S.season)entrance(room);
+      else if(S.season.intro)prologue(room);
+      else paintDesk(room);
     }
     if(!fieldOpen)return;
     if(front)return renderFront();
@@ -37701,8 +37788,8 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   function wireCamp(){
     root.querySelector('#campRoom').onclick=e=>{
       let b=e.target.closest('[data-camp]');if(!b)return;
-      let a=b.dataset.camp;if(S.season&&deskAction(a,b))return;
-      if(a==='quick'){beginSeason(1,2,1);return}if(a==='season'){showSetup();return}
+      let a=b.dataset.camp;if(openPage(a,b)||S.season&&deskAction(a,b))return;
+
       if(a==='front'){openFront();return}
       if(a==='master'){if(!S.season)modal('<section class="hx hx-help"><div class="hx-label">Camp master</div><h3>First orders</h3><p>Set up your faction first. I recommend one rival and a fast clock for your first try. The clock never forces you to move.</p><footer><button data-m="close">Back to camp</button></footer></section>');else campMaster();}
       if(a==='hatch')showHatch();
@@ -37858,12 +37945,12 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     if(!canOpenHatch()) return showBriefing();
     var skill={engineer:"Digs for ingots with a pickaxe.",general:"Faces less risk on missions.",pilot:"Halves mission risk with a drone."};
     var m=modal('<section class="hx hx-pick" role="dialog" aria-labelledby="hx-title">'+
-      '<div class="hx-label">Day 01 / Shelter hatch</div><h3 id="hx-title">Choose your first survivor</h3>'+
-      '<div class="hx-intro">Two knocks at the hatch. You have food for one. The other will head to Ashville.</div>'+
+      '<div class="hx-label">At the shelter hatch</div><h3 id="hx-title">Choose your first survivor</h3>'+
+      '<div class="hx-intro">Bram and Cole need a safe place to sleep. Whoever you take in will work for the shelter. The other will head to Ashville.</div>'+
       '<div class="hx-lineup">'+STARTERS.map(castById).map(function(c){
         var rec=c.role==="engineer";
         return '<article'+(rec?' class="hx-rec"':'')+'><div class="hx-photo" style="background-image:url(leaders/'+c.face+'.webp)">'+
-          (rec?'<span>Mags’ pick</span>':'')+'</div>'+
+          (rec?'<span>Miner</span>':'')+'</div>'+
           '<div class="hx-info"><div class="hx-label">'+ROLES[c.role].name+' · '+c.age+'</div>'+
           '<div class="hx-name">'+c.name+'</div><div class="hx-skill">'+skill[c.role]+'</div>'+
           '<div class="hx-voice">“'+c.hello+'”</div>'+
@@ -38017,7 +38104,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     root.querySelector('#o2Setup').hidden=!!live;
     render(); welcomeBack();
     root.querySelector("#campRoom").scrollTop=0;if(S.pendingSpoils)root.querySelector('.o2-main').scrollTop=0;
-    if(!S.seenBrief) showBriefing(); else if(S.pendingSpoils){if(S.pendingSpoils.displayed){S.pendingSpoils=null;save();}else showSpoils();} else if(!document.querySelector('#saOp2Modal.o2-show')) awayReport(prevSeen);
+    if(cover||S.season?.intro)return; if(!S.seenBrief) showBriefing(); else if(S.pendingSpoils){if(S.pendingSpoils.displayed){S.pendingSpoils=null;save();}else showSpoils();} else if(!document.querySelector('#saOp2Modal.o2-show')) awayReport(prevSeen);
   }
   function closeOutpost(){ document.getElementById('saOp2Modal')?.classList.remove('o2-show');root.classList.remove("op2-open"); document.getElementById("saOp2Back").style.display="block"; }
   var welcomed=false;
