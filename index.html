@@ -36054,6 +36054,131 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
 .contractRoom footer{position:sticky;bottom:0;background:#11191c;padding:7px 0}
 }
 
+#valleyDuel{--gold:#f8ce81;--ivory:#fff3da;--red:#f89577;--die:clamp(70px,8.4vw,112px);padding:0;box-sizing:border-box;position:fixed;inset:0;margin:auto;max-height:96dvh;width:min(1100px,96vw);max-width:none;border:1px solid #967447;border-radius:6px;background:#101b21;color:var(--ivory);box-shadow:0 20px 90px #000b;font:16px/1.35 system-ui,sans-serif;overscroll-behavior:contain;scrollbar-color:#957044 #0e171a}
+#valleyDuel::backdrop{background:#03090cfa;backdrop-filter:blur(4px)}
+#valleyDuel *{box-sizing:border-box}
+#valleyDuel .vdHead{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:13px 24px;background:#111e25;border-bottom:1px solid #967447}
+#valleyDuel .vdHead span{color:var(--gold);font-weight:700;font-size:14px}
+#valleyDuel h2{font:700 clamp(24px,2.5vw,33px)/1.1 Georgia,serif;letter-spacing:0;text-transform:none;margin:0;text-align:center;color:var(--ivory)}
+#valleyDuel button{cursor:pointer;font:700 16px system-ui;letter-spacing:0;text-transform:none;min-height:44px;border-radius:4px;transition:filter .15s}
+#valleyDuel button:hover{filter:brightness(1.14);text-decoration:underline}
+#valleyDuel button:focus-visible{outline:3px solid white;outline-offset:3px}
+#valleyDuel .vdHead button{justify-self:end;background:transparent;border:0;color:#d7e3e8;font:600 14px system-ui;padding:0}
+#valleyDuel .vdStage{isolation:isolate;position:relative;display:flex;height:clamp(316px,53dvh,500px);background:linear-gradient(#07141ece,#0c181ed9),url(leaders/field-map.webp) center/cover;overflow:hidden}
+#valleyDuel .vdFighter{width:50%;position:relative;--tone:var(--red);--skin:#d55a40;--pip:#fff4db;--dir:1}
+#valleyDuel .vdFighter:first-child{--tone:var(--gold);--skin:#ffe3a0;--pip:#312114;--dir:-1}
+#valleyDuel .vdPortrait{position:absolute;inset:0 30% 0 0;background:linear-gradient(0deg,#091015 0%,#0b1119c9 11%,transparent 45%),var(--image) center 19%/cover;box-shadow:inset 0 -4px var(--tone);clip-path:polygon(0 0,100% 0,83% 100%,0 100%)}
+#valleyDuel .vdFighter:nth-child(2) .vdPortrait{inset:0 0 0 30%;clip-path:polygon(0 0,100% 0,100% 100%,17% 100%)}
+#valleyDuel .vdName{position:absolute;bottom:7%;left:7%;width:76%;text-shadow:0 2px 6px #000}
+#valleyDuel .vdFighter:nth-child(2) .vdName{left:auto;right:7%;text-align:right}
+#valleyDuel .vdName span{font:800 14px/1.5 system-ui;letter-spacing:.11em;text-transform:uppercase;color:var(--tone)}
+#valleyDuel .vdName strong{display:block;font:700 clamp(22px,2.3vw,34px)/1.05 Georgia,serif;text-wrap:balance}
+#valleyDuel .vdRoll{position:absolute;top:48%;right:19%;transform:translate(50%,-50%);text-align:center;color:var(--tone)}
+#valleyDuel .vdFighter:nth-child(2) .vdRoll{right:auto;left:19%;transform:translate(-50%,-50%)}
+#valleyDuel .vdVersus{position:absolute;top:48%;left:50%;transform:translate(-50%,-50%);font:900 italic clamp(23px,3vw,42px)/1 Georgia,serif;color:var(--ivory);text-shadow:0 3px 5px #000}
+#valleyDuel .vdBox{width:var(--die);height:var(--die);perspective:700px;filter:drop-shadow(0 12px 9px #0009);margin:auto}
+#valleyDuel .vdCube{width:100%;height:100%;position:relative;transform-style:preserve-3d;transform:translateZ(calc(var(--die)*-.5)) rotateX(-9deg) rotateY(calc(var(--dir)*-12deg))}
+#valleyDuel .vdFace{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:10%;place-items:center;border-radius:14%;background:linear-gradient(150deg,#ffffff38,transparent 60%,#0001),var(--skin);box-shadow:inset 0 2px 1px #fff8,inset 0 -3px 2px #0002;transform:rotateY(var(--rot,0deg)) translateZ(calc(var(--die)*.49));backface-visibility:hidden}
+#valleyDuel .vdFace:nth-child(2){--rot:180deg}
+#valleyDuel .vdFace{border-radius:7%;outline:1px solid var(--skin);outline-offset:-1px}
+#valleyDuel .vdHead{min-height:71px}
+#valleyDuel .vdFoot{min-height:111px}
+#valleyDuel .vdFace:nth-child(3){--rot:90deg;filter:brightness(.8)}
+#valleyDuel .vdFace:nth-child(4){--rot:-90deg;filter:brightness(.8)}
+#valleyDuel .vdFace:nth-child(5){transform:rotateX(90deg) translateZ(calc(var(--die)*.49))}
+#valleyDuel .vdFace:nth-child(6){transform:rotateX(-90deg) translateZ(calc(var(--die)*.49))}
+#valleyDuel .vdFace i{display:block;width:68%;aspect-ratio:1;border-radius:50%;background:var(--pip);box-shadow:inset 0 2px 2px #0006,0 1px 1px #fff6}
+#valleyDuel[data-state=ready] .vdFace:first-child i{display:none}
+#valleyDuel[data-state=ready] .vdFace:first-child:after{content:"?";position:absolute;inset:0;display:grid;place-items:center;color:var(--pip);font:bold calc(var(--die)*.7)/1 Georgia,serif}
+#valleyDuel .vdPoints{display:flex;align-items:center;flex-direction:column-reverse;position:absolute;top:calc(100% + 16px);left:50%;transform:translateX(-50%);white-space:nowrap;font:700 15px/1.2 system-ui}
+#valleyDuel .vdPoints b{font:800 clamp(30px,3.2vw,44px)/1.1 system-ui}
+#valleyDuel.vdResult .vdFighter:not(.vdHigh) .vdPortrait{filter:saturate(.35) brightness(.82)}
+#valleyDuel .vdHigh .vdBox{filter:drop-shadow(0 9px 10px #0009) drop-shadow(0 0 14px color-mix(in srgb,var(--tone) 39%,transparent))}
+#valleyDuel .vdFoot{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 28px;border-top:1px solid #967447;background:#101c22}
+#valleyDuel .vdFoot strong{font:700 clamp(23px,2.2vw,30px)/1.12 Georgia,serif;display:block;color:var(--gold)}
+#valleyDuel .vdFoot span{display:block;color:#d8e3e5;margin-top:6px}
+#valleyDuel .vdFoot button{padding:13px 24px;border:1px solid #ffdf9a;color:#211803;background:#f2c472;min-width:185px;flex:none}
+#valleyDuel[data-state=rolling] .vdCube{animation:vdToss .96s cubic-bezier(.17,.69,.36,1) both}
+#valleyDuel[data-state=rolling] .vdFighter:nth-child(even) .vdCube{animation-delay:70ms}
+#valleyDuel[data-state=landed] .vdPoints b{animation:vdPoints .32s ease-out both}
+#valleyDuel[data-state=ready] .vdPortrait{animation:vdEnter .4s ease-out both}
+@keyframes vdEnter{from{translate:calc(var(--dir)*21%) 0;opacity:.35}}
+@keyframes vdPoints{from{opacity:0;scale:1.8}to{opacity:1;scale:1}}
+@keyframes vdToss{
+ 0%{transform:translateZ(calc(var(--die)*-.5)) rotateX(10deg) rotateY(0)}
+ 42%{transform:translateY(calc(var(--die)*-.58)) translateZ(-12px) rotateX(335deg) rotateY(calc(var(--dir)*200deg))}
+ 74%{transform:translateY(6%) translateZ(calc(var(--die)*-.5)) rotateX(650deg) rotateY(calc(var(--dir)*334deg))}
+ 87%{transform:translateY(-10%) translateZ(calc(var(--die)*-.5)) rotateX(690deg) rotateY(calc(var(--dir)*350deg))}
+ 100%{transform:translateZ(calc(var(--die)*-.5)) rotateX(711deg) rotateY(calc(var(--dir)*348deg))}
+}
+@media(max-width:639px),(max-width:740px) and (min-height:561px){
+ #valleyDuel .vdHead{min-height:59px}
+ #valleyDuel .vdFoot{min-height:152px}
+ #valleyDuel{--die:clamp(55px,16vw,82px)}
+ #valleyDuel .vdHead{gap:5px;padding:7px 12px}
+ #valleyDuel .vdHead span,#valleyDuel .vdHead button{font-size:12px}
+ #valleyDuel h2{font-size:21px}
+ #valleyDuel .vdStage{height:clamp(325px,54dvh,482px)}
+ #valleyDuel .vdFighter .vdPortrait,#valleyDuel .vdFighter:nth-child(2) .vdPortrait{inset:0 0 47% 0;clip-path:none;border-right:1px solid #171a1c}
+ #valleyDuel .vdName strong{font-size:clamp(17px,4.8vw,24px)}
+ #valleyDuel .vdName span{font-size:11px}
+ #valleyDuel .vdName{width:91%;left:5%}
+ #valleyDuel .vdFighter:nth-child(2) .vdName{right:5%}
+ #valleyDuel .vdFighter .vdRoll,#valleyDuel .vdFighter:nth-child(2) .vdRoll{top:72%;right:0;left:0;transform:translateY(-50%)}
+ #valleyDuel .vdPoints{top:calc(100% + 6px);font-size:13px}
+ #valleyDuel .vdPoints b{font-size:28px}
+ #valleyDuel .vdVersus{top:72%}
+ #valleyDuel .vdFoot{display:grid;grid-template-columns:1fr;padding:14px;gap:12px;font-size:14px}
+ #valleyDuel .vdFoot button{width:100%;padding:12px;min-width:0}
+}
+#valleyDuel.vdMany{--die:clamp(46px,8vmin,74px)}
+#valleyDuel.vdMany .vdStage{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#valleyDuel[data-count="3"] .vdStage{grid-template-columns:repeat(3,minmax(0,1fr))}
+#valleyDuel.vdMany .vdFighter{width:100%;min-height:300px}
+#valleyDuel.vdMany .vdFighter .vdPortrait{inset:0 0 50%;clip-path:none;border-right:1px solid #473d33}
+#valleyDuel.vdMany .vdFighter .vdName{left:5%;text-align:center;width:90%;right:auto}
+#valleyDuel.vdMany .vdName strong{font-size:clamp(14px,2vw,23px)}
+#valleyDuel.vdMany .vdName span{font-size:11px}
+#valleyDuel.vdMany .vdFighter .vdRoll{inset:70% 0 auto;transform:translateY(-50%)}
+#valleyDuel.vdMany .vdPoints{top:calc(100% + 5px);font-size:12px}
+#valleyDuel.vdMany .vdPoints b{font-size:25px}
+#valleyDuel.vdCrowd .vdStage{height:auto;grid-template-columns:repeat(4,1fr)}
+#valleyDuel.vdCrowd .vdFighter{height:255px;min-height:0}
+#valleyDuel.vdCrowd{--die:48px}
+@media(min-width:631px){
+ #valleyDuel[data-count="5"] .vdStage{grid-template-columns:repeat(5,minmax(0,1fr));height:clamp(316px,53dvh,500px)}
+ #valleyDuel[data-count="5"] .vdFighter{height:100%}
+ #valleyDuel[data-count="6"] .vdStage{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:630px){
+ #valleyDuel.vdMany .vdStage{grid-template-columns:repeat(2,minmax(0,1fr));height:auto}
+ #valleyDuel.vdMany .vdFighter{min-height:0;height:226px}
+ #valleyDuel.vdMany{--die:43px}
+ #valleyDuel.vdMany .vdPoints b{font-size:20px}
+ #valleyDuel[data-count="3"] .vdStage{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #valleyDuel[data-count="3"] .vdFighter{height:310px}
+ #valleyDuel.vdCrowd .vdStage{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #valleyDuel[data-count="5"] .vdStage{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #valleyDuel[data-count="5"] .vdFighter{grid-column:span 2}
+ #valleyDuel[data-count="5"] .vdFighter:nth-child(4){grid-column:2/span 2}
+ #valleyDuel.vdCrowd .vdFighter{height:186px}
+ #valleyDuel.vdCrowd{--die:36px}
+ #valleyDuel.vdCrowd .vdName span{font-size:10px}
+ #valleyDuel.vdCrowd .vdPoints{font-size:11px;top:calc(100% + 2px)}
+}
+@media(max-height:560px) and (min-width:640px){
+ #valleyDuel .vdHead{min-height:46px;padding-block:1px}
+ #valleyDuel .vdStage{height:clamp(145px,calc(96dvh - 156px),305px)}
+ #valleyDuel .vdFoot strong{font-size:21px}
+ #valleyDuel .vdFoot span{font-size:14px}
+ #valleyDuel .vdFoot button{min-width:148px}
+ #valleyDuel{--die:clamp(42px,13dvh,70px)}
+ #valleyDuel .vdFoot{min-height:75px;padding:10px 18px}
+ #valleyDuel .vdPoints{top:calc(100% + 5px);font-size:12px}
+ #valleyDuel .vdPoints b{font-size:23px}
+}
+@media(prefers-reduced-motion:reduce){#valleyDuel *{animation:none!important;transition:none!important}}
+
 </style>
 <script>
 (function(){
@@ -37709,9 +37834,104 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   function rollName(id,me){
     return id==='bandit'?'Bandits':id===me.id?'You':army(id)?.name||'Rival';
   }
+  // Reveal a committed result. This view never rolls, modifies the save or advances a turn.
+  function visibleClashes(s){
+    const me=s.sides[0];
+    return (s.mission.battles||[]).filter(b=>airSquare(b.sq)&&Array.isArray(b.rounds)&&b.rounds.length&&
+      b.rounds.every(rs=>Array.isArray(rs)&&rs.length>=2&&rs.length<=7&&rs.every(r=>
+        (r.id==='bandit'||s.sides.some(t=>t.id===r.id))&&Number.isInteger(r.die)&&r.die>=1&&r.die<=6&&
+        (r.bonus===0||r.bonus===1)&&r.total===r.die+r.bonus))&&
+      (me.air.seen.includes(b.sq)||b.rounds[0].some(r=>r.id===me.id)));
+  }
+  function duelDie(value){
+    let positions=[[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
+    const face=n=>'<span class="vdFace">'+positions[n].map(p=>'<i style="grid-area:'+(1+Math.floor(p/3))+' / '+(1+p%3)+'"></i>').join('')+'</span>';
+    const sides=[value,7-value,...[1,2,3,4,5,6].filter(n=>n!==value&&n!==7-value)];
+    return '<div class="vdBox" aria-hidden="true"><div class="vdCube">'+sides.map(face).join('')+'</div></div>';
+  }
+  function duelReplay(s){
+    return visibleClashes(s).map((b,i)=>'<button type="button" class="hintLink" data-a="replayDuel" data-battle="'+i+'">Replay clash at '+coords(b.sq)+'</button>').join(' ');
+  }
+  function openDuel(s,index=-1){
+    if(!front||document.getElementById('valleyDuel'))return false;
+    const me=s.sides[0],list=visibleClashes(s),replay=index>=0;
+    const b=replay?list[index]:list.find(q=>q.rounds[0].some(r=>r.id===me.id));
+    if(!b)return false;
+    const arena=document.createElement('dialog'),self=b.rounds[0].some(r=>r.id===me.id);
+    const name=id=>id==='bandit'?'Bandits':army(id).name;
+    const pic=id=>id==='bandit'?'leaders/s/drifter.webp':unitPhoto(id);
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let round=0,state='ready',timer,finished=false;
+    arena.id='valleyDuel';arena.setAttribute('aria-labelledby','vdTitle');
+    const control=(action,label)=>'<button type="button" data-duel="'+action+'">'+label+'</button>';
+    const close=()=>{
+      if(finished)return;finished=true;clearTimeout(timer);arena.close();arena.remove();
+      if(front)(sideEl.querySelector('[data-a="nextPatrol"],[data-a="powerHome"],[data-a="trade"],[data-a="replayDuel"]')||boardEl.querySelector('#yourUnit'))?.focus({preventScroll:true});
+    };
+    function show(){
+      const scores=b.rounds[round].slice().sort((a,c)=>Number(c.id===me.id)-Number(a.id===me.id));
+      let final=round===b.rounds.length-1,landed=state==='landed',rolling=state==='rolling',many=scores.length>2;
+      let max=Math.max(...scores.map(r=>r.total));
+      let top=scores.filter(r=>r.total===max);
+      let title=round?'Tiebreak '+round:'Clash at '+coords(b.sq);
+      let head=rolling?'Rolling…':round?'Only tied squads roll again.':'Highest roll holds the square.';
+      let body=rolling?'':scores.some(r=>r.bonus)?'Each guard adds 1 to their squad’s roll.':'The losing side returns home.';
+      if(landed){
+        if(!final){
+          head='Tied on '+max;
+          body=top.map(r=>rollName(r.id,me)).join(' and ')+' roll again.';
+        }else{
+          head=b.winner===me.id?'You hold '+coords(b.sq):name(b.winner)+' hold'+(b.winner==='bandit'?'':'s')+' '+coords(b.sq);
+          let sent=b.losers.filter(id=>id!=='bandit');
+          body=self&&b.winner!==me.id?'Your squad returns home.':sent.length?'Sent home: '+sent.map(name).join(', ')+'.':'The bandits retreat.';
+          if(b.dropped)body+=' Generator parts dropped at '+coords(b.sq)+'.';
+        }
+      }
+      let action=landed?(final?'done':'next'):rolling?'finish':'roll';
+      let text=landed?(final?'Back to map':'Roll tiebreak'):rolling?'Show roll':replay?'Replay roll':'Roll dice';
+      const fighter=(r,k)=>{
+        let player=r.id===me.id,high=landed&&r.total===max;
+        return '<section class="vdFighter '+(player?'vdPlayer ':'')+(high?'vdHigh':'')+'" style="--side:'+k+';--image:url('+pic(r.id)+')">'+
+          '<div class="vdPortrait"><div class="vdName"><span>'+(player?'Your squad':r.id==='bandit'?'Patrol':'Rival')+'</span><strong>'+name(r.id)+'</strong></div></div>'+
+          '<div class="vdRoll">'+duelDie(landed||rolling?r.die:1)+
+          '<div class="vdPoints" '+(landed?'data-total="'+r.total+'"':'')+'>'+
+          (landed?(r.bonus?'<span>'+r.die+' + 1 guard</span>':'')+'<b>'+r.total+'</b>':r.bonus?'<span>Guard +1</span>':'')+'</div></div></section>';
+      };
+      arena.dataset.state=state;arena.dataset.count=scores.length;
+      arena.className=(many?'vdMany ':'')+(scores.length>4?'vdCrowd ':'')+(landed&&final?'vdResult':'');
+      arena.innerHTML='<header class="vdHead"><span>'+(replay?'Replay':'Turn '+s.round)+(round?' · '+coords(b.sq):'')+'</span><h2 id="vdTitle">'+title+'</h2>'+
+        (landed&&final?'<span></span>':control('skip','Skip to result'))+'</header>'+
+        '<div class="vdStage">'+scores.map(fighter).join('')+(many?'':'<div class="vdVersus">VS</div>')+'</div>'+
+        '<footer class="vdFoot"><div aria-live="polite"><strong>'+head+'</strong><span>'+body+'</span></div>'+control(action,text)+'</footer>';
+      arena.querySelector('.vdFoot button').focus({preventScroll:true});
+    }
+    function land(){
+      clearTimeout(timer);if(finished)return;
+      state='landed';show();sfx(round<b.rounds.length-1?'tick':b.winner===me.id?'claim':self?'claimLost':'land');
+    }
+    function roll(){
+      if(reduced){land();return}
+      state='rolling';show();sfx('rattle');
+      timer=setTimeout(land,1050);
+    }
+    arena.addEventListener('click',e=>{
+      let key=e.target.closest('[data-duel]')?.dataset.duel;
+      if(key==='done')close();
+      if(key==='skip'){round=b.rounds.length-1;land()}
+      if(key==='finish')land();
+      if(key==='next'&&state==='landed'&&round+1<b.rounds.length){round++;roll()}
+      if(key==='roll'&&state==='ready')roll();
+    });
+    arena.addEventListener('cancel',e=>{e.preventDefault();close()});
+    arena.addEventListener('keydown',e=>{e.stopPropagation();if(e.repeat&&(e.key==='Enter'||e.key===' '))e.preventDefault()});
+    document.body.appendChild(arena);show();arena.showModal();
+    arena.querySelector('.vdFoot button').focus({preventScroll:true});
+    if(!replay)sfx('clash');return true;
+  }
+
   function rollSummary(s,ready){
     const me=s.sides[0],m=s.mission;
-    const clashes=(m.battles||[]).filter(b=>airSquare(b.sq)&&b.rounds?.length&&(me.air.seen.includes(b.sq)||b.rounds[0].some(r=>r.id===me.id)));
+    const clashes=visibleClashes(s);
     if(!clashes.length)return '';
     let self=clashes.find(b=>b.rounds[0].some(r=>r.id===me.id));
     let first=self||clashes[0];
@@ -38002,7 +38222,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     out='<section class="moveInfo missionBrief"><header><img src="'+face+'" alt=""><div><strong>'+name+'</strong>'+(badge?'<span>'+badge+'</span>':'')+'</div></header>'+
        '<h2>'+(h===name?(trade?'A trade offer':'Turn report'):h)+'</h2><p id="dropNote" aria-live="polite">'+note+'</p>'+
        '<div class="patrolBtns">'+actions+'</div>'+(extra?'<div class="missionTip">'+extra+'</div>':'')+info+events+'</section>';
-    sideEl.innerHTML=out.replace('<div class="patrolBtns">'+actions+'</div>',()=>'<div class="patrolBtns">'+actions+'</div>'+rollSummary(s,ready));lastTick=tickState();
+    sideEl.innerHTML=out.replace('<div class="patrolBtns">'+actions+'</div>',()=>'<div class="patrolBtns">'+actions+'</div>'+duelReplay(s)+rollSummary(s,ready));lastTick=tickState();
   }
   function powerRoom(room,s){
     let m=s.mission,firstCrew=canOpenHatch();
@@ -38127,7 +38347,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
     s.last=result;s.history.unshift(result);s.history.length=Math.min(s.history.length,10);
     s.next=now()+s.minutes*60000;aim=null;
     s.flew=false;operatorTurn(s);log('Round '+s.round+': '+army(t.id).name+' earned '+result[0].earned+' credits. '+(result[0].tie?'Contested site.':''));
-    save();render();sfx('coin');sideEl.scrollTop=0;root.querySelector('.o2-main').scrollTop=0;
+    save();render();sideEl.scrollTop=0;root.querySelector('.o2-main').scrollTop=0;if(!openDuel(s))sfx('coin');
   }
   function roundLink(){return '<button class="o2-b o2-go" data-camp="front">Resume game</button>';}
   function openFront(){front=true;aim=null;toastEl?.classList.remove('o2-show');root.classList.add('front');campSwitch(true)}
@@ -38685,6 +38905,7 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
   function onSide(e){
     var b=e.target.closest("[data-a]"); if(!b||b.disabled) return;
     var a=b.getAttribute("data-a"), id=+b.getAttribute("data-id")||0;
+    if(front&&a==='replayDuel'){openDuel(S.season,Number(b.dataset.battle));return}
     if(front&&patrolAction(a))return;
     if(a==='front'){openFront();return;}
     if(a==='crewMap'){leaveFront();campSwitch(true);return;}
