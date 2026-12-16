@@ -35610,6 +35610,12 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
 #saOp2Modal .hx button:focus-visible{outline:2px solid white;outline-offset:3px}
 #saOp2Modal .hx footer{display:flex;align-items:center;justify-content:space-between;gap:14px;font-size:13px}
 #saOp2Modal .hx b{color:#faf2df}
+#saOp2Modal .workTrip{max-width:440px;margin:auto}
+#saOp2Modal .workTrip .tripActions{display:grid;gap:9px;margin-top:16px}
+#saOp2Modal .workTrip button:disabled{background:#273335;color:#a8b4b6;border-color:#425257;cursor:default}
+#saOp2Modal .workTrip .tripHead{display:flex;align-items:center;gap:13px}
+#saOp2Modal .workTrip .tripHead i{width:60px;height:60px;background:center 20%/cover;border:1px solid #cbad73;border-radius:50%;flex:none}
+#saOp2Modal .workTrip .tripHead h3{margin:0;font-size:21px}
 #saOp2Modal .hx-help p{padding-top:12px;border-top:1px solid #343e3c}
 @media(max-width:700px){
   #saOp2Modal:has(.hx){padding:8px}
@@ -37033,8 +37039,8 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     return S.richSite;
   }
   function jobWage(p,k){return ['scrap','search','haul'].includes(k)?0:wageOf(p)}
-  function jobPreview(p,k,i){
-    var escort=JOBS[k].risk&&wing(p), wage=jobWage(p,k)+(escort?wageOf(escort):0);
+  function jobPreview(p,k,i,support=wing(p)){
+    var escort=JOBS[k].risk&&support, wage=jobWage(p,k)+(escort?wageOf(escort):0);
     var out=wage?' Wage '+wage+'.':'', gross=0, note='', fee=k==='repair'&&i!==84?COST.repair:0;
     var mult=RANKS[rankOf(p)].mult*scale(i).pay*([55,113].includes(i)?1.5:1);
     if(k==='scrap'){
@@ -37115,6 +37121,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   // never a second path from the militia planner or a teleport to the mine.
   function truckRoutes(s,t,w){
     const routes=new Map();
+    if(valleyGeneral(w))return routes;
     if(!s.mission.powered||!w||w.pos!==t.id||w.ore||w.job||w.hurtUntil>now())return routes;
     const known=new Set(t.air.seen),visited=new Set([w.pos]),queue=[[w.pos,[]]];
     const blocked=new Set();
@@ -37217,7 +37224,11 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     if(S.credits<bill)return "Need "+bill+" for wages";
     return "";
   }
-  function startJob(p, job, square, pilot){
+  function startJob(p, job, square, pilot, arriving=false){
+    if(valleyGeneral(p)&&!arriving){
+      if(p.pos!==square)return offerTrip(S.season,p,square,job,pilot);
+      if(p.workRoute)return toast('Cancel the route before starting another job.');
+    }
     if(isYara(pilot)||localEngineer(pilot))return;
     var why=canStart(p,job,square); if(why){ toast(why); return; }
     var J=JOBS[job], hours=J.hours*(job==="command"?1:job==='dig'&&localEngineer(p)?mineRating(S.season,square).time:scale(square).time)*(has(p,"scout")?.85:1)*(has(p,"slow")?1.2:1), wage=jobWage(p,job);   // selling is always free, so nobody gets stuck holding ingots
@@ -37242,9 +37253,9 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       if(p.job.rich)S.richSite=null;
     }
     if(pilot){ S.credits-=wageOf(pilot); pilot.job={id:"escort", sq:square, start:now(), end:p.job.end, hours:hours, escortOf:p.id, wage:0}; walk(pilot, square); }
-    walk(p, square);
+    if(!valleyGeneral(p))walk(p, square);
     if(job==="repair" && square!==84){ S.credits-=COST.repair; } log(p.name+" starts: "+J.name+" at square "+(square+1)+(wage?" (wage "+wage+")":"")+".");
-    save(); render();
+    if(!arriving){save(); render();}
   }
   function finishJob(p,partial){
     var j=p.job; if(!j) return; var J=JOBS[j.id]||{name:"Escort"};
@@ -39163,7 +39174,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   // Worker orders last for one synchronous ground turn only, never for a save.
   const workerOrders=new WeakMap();
   function workerIsExposed(p){
-    return p?.role==='engineer'&&(!p.job||p.job.id==='dig');
+    return valleyGeneral(p)||p?.role==='engineer'&&(!p.job||p.job.id==='dig');
   }
   // Squad 1 owns the salvage cart and radio missions. Hired squads have
   // separate locations and share their faction's scouting, not its cargo.
@@ -39184,7 +39195,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     for(const u of escortUnits(s)){
       if(!airSquare(u.pos)||!bridgePass(s,u.pos))u.pos=s.sides[0].id;
       const p=buddy(u);
-      if(!p||p.role!=='engineer'||assigned.has(p.id)||u.pos!==p.pos)u.workerId=null;
+      if(!p||!workerIsExposed(p)||assigned.has(p.id)||u.pos!==p.pos)u.workerId=null;
       else assigned.add(p.id);
     }
   }
@@ -39326,7 +39337,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       const selected=w?w===p:!p&&u===chosen;
       return '<button '+attrs+(u?' data-uid="'+unitKey(u)+'"':'')+' aria-pressed="'+selected+'"><i style="background-image:'+(w?faceUrl(w):'url('+unitPhoto(me.id)+')')+'"></i>'+label+'</button>';
     };
-    return '<nav class="valleyTabs" aria-label="Select a unit">'+engineers(s).map(w=>tab(escortFor(s,w),w)).join('')+
+    return '<nav class="valleyTabs" aria-label="Select a unit">'+groundCrew(s).map(w=>tab(escortFor(s,w),w)).join('')+
       units.filter(u=>!buddy(u)).map(u=>tab(u,null)).join('')+
       (units.length<3?crewButton('hireSquad','+ Hire'):'')+'</nav>';
   }
@@ -39380,7 +39391,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     const xy=(i,x=.5,y=.5)=>({left:(BOARD[i].col+x)*100/11+'%',top:(BOARD[i].row+y)*100/11+'%'});
     for(const u of s.militia||[]){
       if(looseSquad(s,u.pos)!==u)continue;
-      const shared=engineers(s).some(p=>workerIsExposed(p)&&p.pos===u.pos);
+      const shared=groundCrew(s).some(p=>workerIsExposed(p)&&p.pos===u.pos);
 
       const n=el('button','fieldUnit extraMilitia'+(shared?' hasMiner':''),'<b>'+u.uid.slice(1)+'</b>');
       n.type='button';n.dataset.unit=u.uid;n.title=squadTitle(u)+(buddy(u)?' · '+first(buddy(u)):'');
@@ -39591,13 +39602,18 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       for(const r of group){
         const {t,w,move}=r;
         if(t.id!==holder){
-          report(r,'retreated home from '+coords(sq)+'.'+(w.ore?' Dropped '+w.ore+' ore there.':'')+(w.job?' Dig cancelled.':''));
+          report(r,'retreated home from '+coords(sq)+'.'+(w.ore?' Dropped '+w.ore+' ore there.':'')+(w.job||w.workRoute?' Work cancelled.':''));
+          if(valleyGeneral(w)){
+            delete w.workRoute;
+            const pilot=byId(w.job?.pilot);
+            if(pilot?.job?.escortOf===w.id)pilot.job=null;
+          }
           if(w.ore)spills[sq]=(spills[sq]||0)+w.ore;
           if(t!==me){w.avoid=sq;w.until=s.round+3}
           w.ore=0;w.job=null;delete w._repeat;delete w.walkFrom;w.pos=move.retreat=t.id;
           continue;
         }
-        if(s.oreDrops[sq]){
+        if(s.oreDrops[sq]&&!valleyGeneral(w)){
           report(r,'recovered '+s.oreDrops[sq]+' ore at '+coords(sq)+'.');
           w.ore+=s.oreDrops[sq];delete s.oreDrops[sq];
         }
@@ -39629,7 +39645,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   }
   function fieldPeople(s){
     if(!s?.mission?.powered)return [];
-    return s.sides.flatMap((t,k)=>(k?(t.worker?[t.worker]:[]):engineers(s).filter(p=>workerIsExposed(p))).map(w=>({t,w,mine:!k})));
+    return s.sides.flatMap((t,k)=>(k?(t.worker?[t.worker]:[]):groundCrew(s).filter(p=>workerIsExposed(p))).map(w=>({t,w,mine:!k})));
   }
   function trackedMiner(s){
     const h=s.hunt;
@@ -39655,9 +39671,11 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     return t===me||!!w&&airVisible(s,me,t,w.pos);
   }
   function oreText(n){return n+' ingot'+(n===1?'':'s')}
-  function crewFocus(s){return engineers(s).find(p=>p.id===crewChoice)}
+  function valleyGeneral(p){return !!S?.season?.mission?.powered&&p?.role==='general'}
+  function groundCrew(s){return s?.mission?.powered?S.people.filter(p=>p.role==='engineer'||valleyGeneral(p)):[]}
+  function crewFocus(s){return groundCrew(s).find(p=>p.id===crewChoice)}
   function crewOrder(s){
-    const o=s.minerOrder,p=o&&engineers(s).find(v=>v.id===o.id);
+    const o=s.minerOrder,p=o&&groundCrew(s).find(v=>v.id===o.id);
     return p&&!p.job&&p.pos===o.from&&p.hurtUntil<=now()&&o.round===s.round&&airSquare(o.to)?{p,to:o.to}:null;
   }
   function openMiner(p){
@@ -39678,7 +39696,95 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   function crewButton(action,label,id='',primary=false){
     return '<button type="button" data-miner="'+action+'" data-person="'+id+'" class="crewAct'+(primary?' strongAct':'')+'">'+label+'</button>';
   }
+  function tripJobs(p,i){
+    return squareInfo(i).jobs.filter(k=>JOBS[k]?.roles.includes(p.role)&&!['haul','command'].includes(k)&&(!JOBS[k].injuredOnly||p.hurtUntil>now()));
+  }
+  function tripPlan(s,p){
+    const r=p?.workRoute;
+    if(!r||p.job||p.hurtUntil>now()||!airSquare(r.to)||!bridgePass(s,r.to))return;
+    if((r.unit||null)!==(escortFor(s,p)?unitKey(escortFor(s,p)):null))return;
+    const path=workerRoutes(s,s.sides[0],p).path(r.to);
+    if(path.length)return {p,to:path[Math.min(path.length,2)-1]};
+  }
+  function advanceTrip(s,p){
+    if(crewOrder(s))return toast('Finish or cancel the other move first.');
+    if(!roundReady(s))return toast('Route saved. Next turn in '+roundTime(s));
+    if(!tripPlan(s,p))return toast('Route blocked. Choose another site or clear the road.');
+    resolveRound(s.sides[0].pos,true,null,p);
+  }
+  function arriveTrip(s,p){
+    const r=p?.workRoute;
+    if(!r||p.pos!==r.to)return;
+    delete p.workRoute;
+    const report=msg=>{s.mission.events.unshift(first(p)+' '+msg);log(first(p)+' '+msg)};
+    if(r.key==='home')return report('returned Home.');
+    const pilot=r.pilot!=null?byId(r.pilot):null;
+    if(r.pilot!=null&&(!pilot||pilot.job||pilot.hurtUntil>now()||!S.drones||groundStop(pilot,p.pos)||fare(p,p.pos,pilot)>fuel()||S.credits<jobWage(p,r.key)+wageOf(pilot)))
+      return report('arrived, but drone support is unavailable. Choose work here.');
+    const why=canStart(p,r.key,p.pos);
+    if(why)return report('arrived at '+coords(p.pos)+'. '+why);
+    startJob(p,r.key,p.pos,pilot,true);
+    report(p.job?'started '+JOBS[r.key].name+' at '+coords(p.pos)+'.':'arrived. Choose work here.');
+  }
+  function offerTrip(s,p,to,key,pilot){
+    if(!airSquare(to)||p.job||s!==S.season)return;
+    const me=s.sides[0],here=to===p.pos,from=p.pos;
+    const stop=msg=>{if(front)openMiner(p);toast(msg)};
+    if(!here&&p.hurtUntil>now())return stop('Recover before travelling.');
+    const why=groundStop(p,to);
+    if(why)return stop(why);
+    if(front)renderFront();
+    if(!here&&to===me.id&&!key)key='home';
+    const jobs=tripJobs(p,to);
+    const boxFor=body=>modal('<section class="hx workTrip" role="dialog" aria-modal="true" aria-label="Work order"><div class="tripHead"><i style="background-image:'+faceUrl(p)+'"></i><div><h3>'+first(p)+' → '+coords(to)+'</h3>'+(to===me.id?'Home':squareInfo(to).name)+'</div></div>'+body+'</section>');
+    const back='<button class="hx-quiet" data-m="close">Cancel</button>';
+    if(!key&&jobs.length===1)key=jobs[0];
+    if(!key){
+      if(!jobs.length)return stop('No work here for '+first(p)+'. Choose a highlighted site.');
+      const box=boxFor('<div class="tripActions">'+jobs.map(k=>{
+        const reason=canStart(p,k,to);
+        return '<button data-work-pick="'+k+'" '+(reason?'disabled':'')+'>'+JOBS[k].name+(reason?' · '+reason:'')+'</button>';
+      }).join('')+back+'</div>');
+      box.querySelectorAll('[data-work-pick]').forEach(b=>b.onclick=()=>{
+        box.classList.remove('o2-show');offerTrip(s,p,to,b.dataset.workPick);
+      });
+      return;
+    }
+    const home=key==='home',J=JOBS[key];
+    if(!home){
+      if(!jobs.includes(key))return stop('No such job here.');
+      const reason=canStart(p,key,to);if(reason)return stop(reason);
+    }
+    const linked=escortFor(s,p),unit=linked||freeHere(s,p);
+    const steps=workerRoutes(s,me,p).path(to).length,turns=Math.ceil(steps/2);
+    const risk=!home&&jobRisk(key,p,!!pilot,to);
+    const shift=home?'Return Home':J.name+' · '+fmt(H(J.hours*scale(to).time*(has(p,'scout')?.85:1)*(has(p,'slow')?1.2:1)));
+    const box=boxFor('<p><b>'+shift+'</b>'+(home?'': '<br>'+jobPreview(p,key,to,pilot||null))+
+      (pilot?'<br>'+first(pilot)+' · drone support at the site.':'')+
+      (risk?'<br>Job risk: '+Math.round(risk.hurt*100)+'% injury, '+Math.round(risk.die*100)+'% death.':'')+'</p>'+
+      (here?'':'<p>'+turns+' turn'+(turns===1?'':'s')+' to get there. '+(roundReady(s)?'Leaving uses this turn.':'Leaves on your next turn.')+'</p><p>'+
+      (unit?squadTitle(unit)+' can guard '+first(p)+' on the road.':'No free squad at '+coords(from)+'. Move one here to escort '+first(p)+'.')+
+      (risk?' Militia won’t change job risk.':'')+'</p>')+
+      '<div class="tripActions">'+(here?'<button data-here>Start here</button>':'<button data-escort-work '+(unit?'':'disabled')+'>Take an escort'+(unit?' · '+squadTitle(unit):'')+'</button><button class="hx-quiet" data-leg>Leg it</button>')+back+'</div>');
+    const commit=guard=>{
+      box.classList.remove('o2-show');
+      if(s!==S.season||!S.people.includes(p)||p.job||p.pos!==from)return;
+      if(here){startJob(p,key,to,pilot);if(p.job)openMiner(p);return}
+      if(crewOrder(s))return stop('Finish or cancel the existing move first.');
+      if(guard&&!linked&&!assignEscort(s,unit,p))return stop('That squad is unavailable.');
+      if(!guard&&linked)linked.workerId=null;
+      p.workRoute={to,key,unit:guard?unitKey(unit):null,pilot:pilot?.id??null};
+      usePilot=false;save();openMiner(p);
+      if(roundReady(s))advanceTrip(s,p);
+    };
+    if(here)box.querySelector('[data-here]').onclick=()=>commit(false);
+    else{
+      box.querySelector('[data-leg]').onclick=()=>commit(false);
+      box.querySelector('[data-escort-work]').onclick=()=>commit(true);
+    }
+  }
   function chosenWorker(s,p,to,replace=false){
+    if(valleyGeneral(p)&&!p.job&&airSquare(to)){offerTrip(s,p,to);return true}
     if(!p||p.job||p.hurtUntil>now()||!airSquare(to)||p.pos===to)return false;
     const path=workerPath(s,s.sides[0],p,to);
     if(!path.length||path.length>4||path.at(-1)!==to)return false;
@@ -39744,13 +39850,29 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     const report=(revisit?'<div class="missionTip">Hideout cleared. No hunters remain.</div>':'')+rushSlip(s)+(victory?'<div class="missionTip" role="status">'+victory+'</div>':'')+'<details class="fieldReport"><summary>Valley report</summary>'+guide+intel+
       (logRows?'<h4>Last turn</h4>'+logRows:'')+rollSummary(s,true)+'</details>';
     if(!p){
-      const cue=order?crewButton('focus','Review '+first(order.p)+' → '+coords(order.to),order.p.id):'';
+      const trip=groundCrew(s).find(w=>w.workRoute);
+      const cue=order?crewButton('focus','Review '+first(order.p)+' → '+coords(order.to),order.p.id):
+        trip?crewButton(readyNow&&tripPlan(s,trip)?'continueWork':'focus',first(trip)+' → '+coords(trip.workRoute.to)+(readyNow&&tripPlan(s,trip)?' · Continue':' · View route'),trip.id):'';
       sideEl.querySelectorAll('.patrolLog,.rollSheet').forEach(n=>n.remove());
       sideEl.insertAdjacentHTML('afterbegin',tabs+cue);
       sideEl.insertAdjacentHTML('beforeend',report);
       return;
     }
     const name=first(p),pos=coords(p.pos),protectedHere=p.pos===me.id||escortUnits(s).some(u=>u.pos===p.pos),linked=escortFor(s,p),available=freeHere(s,p);
+    if(valleyGeneral(p)){
+      const r=p.workRoute,plan=tripPlan(s,p),here=tripJobs(p,p.pos).length;
+      const route=r?(r.key==='home'?'Home':JOBS[r.key].name)+' · '+coords(r.to):'';
+      const line=r?(plan?'Next stop: '+coords(plan.to)+'. '+(r.key==='home'?'':'Work starts on arrival.'):'Route blocked. Clear the road or choose another route.'):
+        p.job?'':p.hurtUntil>now()?'Recover before travelling.':'Drag '+name+' to a highlighted work site, or tap the square.';
+      const controls=r?((readyNow&&plan?crewButton('continueWork','Continue to '+coords(r.to),p.id,true):'')+crewButton('cancelWork','Cancel route',p.id)):
+        (p.job?'':(here?crewButton('workHere','Work here',p.id,true):'')+(p.pos!==me.id?crewButton('workHome','Return Home',p.id):''))+
+        (linked?crewButton('detach','Detach '+squadTitle(linked),p.id):'');
+      sideEl.innerHTML=tabs+'<section class="minerSheet" style="--team:'+army(me.id).color+'">'+
+        (p.job?workCard(p):'<div class="workerIntro"><i style="background-image:'+faceUrl(p)+'"></i><div><h2>'+ (route||p.name)+'</h2><span>'+pos+' · '+workerThreat(s,p)+'</span></div></div>')+
+        '<p id="dropNote">'+line+'</p><div class="crewControls">'+controls+'</div>'+
+        (!readyNow&&!p.job?'<div class="workWait">Next move in <b data-time>'+roundTime(s)+'</b></div>':'')+'</section>'+report;
+      return;
+    }
     let controls='',info='',shift='',line='',pair='';
     if(p.job){
       shift=workCard(p);
@@ -39812,7 +39934,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   }
   function crewClick(e){
     const b=e.target.closest('[data-miner]');if(!front||!b)return;
-    const s=S.season,me=s.sides[0],p=engineers(s).find(v=>v.id===+b.dataset.person),a=b.dataset.miner;
+    const s=S.season,me=s.sides[0],p=groundCrew(s).find(v=>v.id===+b.dataset.person),a=b.dataset.miner;
     if(a==='duty'){
       const id=+b.dataset.person;dutyFocus=dutyFocus===id?null:id;renderFront();
       if(dutyFocus!=null)boardEl.scrollIntoView({block:'nearest'});
@@ -39827,6 +39949,10 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     if(a==='undo'){delete s.minerOrder;save();renderFront();return}
     if(!p)return;
     if(a==='focus'){openMiner(p);return}
+    if(a==='continueWork'&&p.workRoute){advanceTrip(s,p);return}
+    if(a==='cancelWork'){delete p.workRoute;save();renderFront();return}
+    if(a==='workHere'){offerTrip(s,p,p.pos);return}
+    if(a==='workHome'){offerTrip(s,p,me.id,'home');return}
     if(a==='returnHome'){chosenWorker(s,p,me.id);return}
     if(a==='truck'){const stop=Number(b.dataset.stop);if(truckRoutes(s,me,p).has(stop))chosenWorker(s,p,stop);return}
     if(a==='send'&&crewOrder(s)?.p===p&&roundReady(s)){resolveRound(me.pos,true);return}
@@ -39866,6 +39992,15 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     }
   }
   function crewReach(s,p){
+    if(valleyGeneral(p)){
+      const routes=workerRoutes(s,s.sides[0],p);
+      boardEl.querySelectorAll('.o2-sq').forEach((node,i)=>{
+        node.classList.toggle('walkHere',(!p.workRoute||crewDrag)&&!p.job&&i!==p.pos&&routes.steps.has(i)&&bridgePass(s,i)&&
+          (i===s.sides[0].id||ringOf(i)<=powerOf(p)&&tripJobs(p,i).length>0));
+        node.classList.remove('guideDrop','fogEdge');
+      });
+      return;
+    }
     const trucks=truckRoutes(s,s.sides[0],p);
     const map=!p.job&&p.hurtUntil<=now()?workerRoutes(s,s.sides[0],p).steps:new Map();
     boardEl.querySelectorAll('.o2-sq').forEach((node,i)=>{
@@ -39891,7 +40026,12 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       const i=pointToIndex(e.clientX,e.clientY);
       if(d.tile===i)return;d.tile=i;
       boardEl.querySelectorAll('.landing').forEach(n=>n.classList.remove('landing'));
-      if(i!=null&&workerPath(S.season,S.season.sides[0],p,i).length){
+      if(valleyGeneral(p)){
+        const cell=i!=null&&boardEl.querySelector('[data-sq="'+i+'"]');
+        if(cell&&cell.classList.contains('walkHere')){
+          cell.classList.add('landing');fieldMessage(first(p)+' → '+coords(i)+' · '+tripJobs(p,i).map(k=>JOBS[k].name).join(' / '));
+        }else fieldMessage('Choose a highlighted work site or Home.');
+      }else if(i!=null&&workerPath(S.season,S.season.sides[0],p,i).length){
         boardEl.querySelector('[data-sq="'+i+'"]').classList.add('landing');
         fieldMessage(first(p)+' → '+coords(i)+' · Release to plan');
       }else fieldMessage('Choose a highlighted square within two steps.');
@@ -39934,8 +40074,8 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       const ore=s.oreDrops?.[i];
       if(escortUnits(s).some(u=>u.pos===i)||s.sites.includes(i)||i===s.radio?.family||i===s.radio?.panels){if(!ore)continue}
       if(ore)mark(i,'+'+ore,'orePile','Recover '+oreText(ore)+' with a miner');
-      else if(p&&!p.ore&&!p.job&&seamWait(s,i))mark(i,seamWait(s,i)+'t','orePile','Mined out · '+seamWait(s,i)+' turns');
-      else if(p&&!p.ore&&!p.job&&workerMine(s,i)&&!s.camp.plots.some(q=>q.sq===i)&&s.hunt?.base!==i&&s.mission.yard!==i){
+      else if(localEngineer(p)&&!p.ore&&!p.job&&seamWait(s,i))mark(i,seamWait(s,i)+'t','orePile','Mined out · '+seamWait(s,i)+' turns');
+      else if(localEngineer(p)&&!p.ore&&!p.job&&workerMine(s,i)&&!s.camp.plots.some(q=>q.sq===i)&&s.hunt?.base!==i&&s.mission.yard!==i){
         const g=gradeAt(s,i);
         mark(i,'<svg viewBox="0 0 30 30"><path fill="currentColor" d="M2 6Q14 -1 28 14L18 11L6 26L3 23L15 9Z"/></svg><b>'+g.name+'</b>','oreMine grade'+g.name,
           g.name+' mine '+coords(i)+' · '+g.hours+'h · '+g.ore+' base ingots');
@@ -39944,13 +40084,15 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     if(p&&!aux){
       crewReach(s,p);
     }
-    if(order&&!aux){
-      const ride=truckRoutes(s,me,order.p).get(order.to);
-      if(ride){
+    if((order||p?.workRoute)&&!aux){
+      const trip=p?.workRoute,leader=trip?p:order.p;
+      const ride=trip?workerRoutes(s,me,p).path(trip.to):truckRoutes(s,me,order.p).get(order.to);
+      if(trip)mark(trip.to,coords(trip.to),'mineOrder','Destination: '+coords(trip.to));
+      if(ride?.length){
         const trail=document.createElementNS('http://www.w3.org/2000/svg','svg');
         trail.setAttribute('viewBox','0 0 110 110');trail.setAttribute('aria-hidden','true');
         trail.setAttribute('class','mineOrder truckTrail');
-        const points=[order.p.pos,...ride].map(i=>[BOARD[i].col*10+5,BOARD[i].row*10+5].join(',')).join(' ');
+        const points=[leader.pos,...ride].map(i=>[BOARD[i].col*10+5,BOARD[i].row*10+5].join(',')).join(' ');
         trail.innerHTML='<polyline fill="none" stroke="#0a151b" stroke-width="1.2" points="'+points+'"/><polyline fill="none" stroke="#ffe09c" stroke-width=".65" stroke-dasharray="1.4 1" points="'+points+'"/>';
         boardEl.append(trail);
       }
@@ -39969,7 +40111,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       const {t,w,mine}=selected,work=w.job,pc=work?Math.floor(workProgress(work)):0;
       if(aux&&mine||!mine&&w.pos===t.id&&!work&&!w.ore)continue;
       const tag=mine?(work?pc+'%':w.ore?w.ore+' ore':first(w)):initials[t.id-1]+(work?' '+pc+'%':w.ore?' '+w.ore:'');
-      const label=(mine?w.name:army(t.id).name+' miner')+' · '+coords(i)+' · '+(work?pc+'% mined':w.ore?oreText(w.ore):'Available');
+      const label=(mine?w.name:army(t.id).name+' miner')+' · '+coords(i)+' · '+(work?pc+'% '+(valleyGeneral(w)?workName(w):'mined'):w.workRoute?'Travelling to '+coords(w.workRoute.to):w.ore?oreText(w.ore):'Available');
       const n=el(mine?'button':'div','crewPiece '+(mine?'mineWorker':'otherWorker')+(shared?' together':'')+(p===w?' focused':'')+(work?' digging':''),'<i></i><b>'+tag+'</b>');
       if(mine)n.type='button';
       if(paired){
@@ -41954,10 +42096,10 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   }
 
   function planAI(s){missionPlan(s)}
-  function resolveRound(i,minerOnly=false,unit=null){
+  function resolveRound(i,minerOnly=false,unit=null,traveller=null){
     let s=S.season,t=s.sides[0];
     if(needFlight(s)||!roundReady(s))return;
-    const plan=crewOrder(s);
+    const plan=crewOrder(s)|| (traveller?tripPlan(s,traveller):groundCrew(s).map(p=>tripPlan(s,p)).find(Boolean));
     if(minerOnly&&!plan)return;
     if(plan&&!workerPath(s,t,plan.p,plan.to).length){delete s.minerOrder;save();renderFront();toast('Choose a new route for your miner.');return}
     const escort=s.mission.powered?planEscort(s,unit||t,i,minerOnly,plan):{main:i};
@@ -41967,6 +42109,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     workerPlan(s,plan?.p,plan?.to);
     delete s.minerOrder;
     let orders=s.sides.map((q,k)=>k?q.order:i),result=missionResolve(s,orders,minerOnly,escort);
+    if(plan?.p.workRoute)arriveTrip(s,plan.p);
     if(plan)crewChoice=plan.p.id;else if(escort.meet&&buddy(escort.meet.u))crewChoice=escort.meet.p.id;else crewChoice=null;
     resetSelection();
     s.mission.pause=!s.mission.powered&&!s.camp.parts;
@@ -42206,9 +42349,10 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     return Math.max(Math.abs(BOARD[a].row-BOARD[b].row),Math.abs(BOARD[a].col-BOARD[b].col));
   }
   function wing(p){return usePilot&&S.drones?S.people.find(q=>q!==p&&q.role==='pilot'&&!q.job&&q.hurtUntil<=now()):null}
-  function fare(p,i,pilot){return 10*(stepsFor(p,i)+(pilot?stepsFor(pilot,i):0))}
+  function fare(p,i,pilot){return 10*((valleyGeneral(p)?0:stepsFor(p,i))+(pilot?stepsFor(pilot,i):0))}
   function spendMove(n){if(fuel()<n)return false;if(S.moves===100&&n)S.moveStamp=now();S.moves-=n;return true}
   function travel(p,i){
+    if(valleyGeneral(p))return offerTrip(S.season,p,i);
     if(!p||groundStop(p,i)||p.job||i===p.pos||ringOf(i)>powerOf(p)||p.hurtUntil>now()||!spendMove(fare(p,i)))return;
     walk(p,i);usePilot=false;save();render();sfx('click');
   }
@@ -42332,6 +42476,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   }
 
   function crewState(p){
+    if(p.workRoute)return 'Travelling to '+coords(p.workRoute.to);
     if(p.job)return ready(p)?'Ready to collect':(JOBS[p.job.id]?.name||'Escort')+' · '+fmt(p.job.end-now())+' left';
     if(p.hurtUntil>now())return 'Injured · needs care';
     return p.pos===(S.season?.sides[0].id||0)?'At the outpost':squareInfo(p.pos).name+' · awaiting orders';
@@ -42347,7 +42492,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     return options[0]??null;
   }
   function nextDeskOrder(){
-    const s=S.season,crew=S.people,done=crew.find(q=>ready(q)&&!q.job.escortOf),free=crew.filter(q=>!q.job&&q.hurtUntil<=now());
+    const s=S.season,crew=S.people,done=crew.find(q=>ready(q)&&!q.job.escortOf),free=crew.filter(q=>!q.job&&!q.workRoute&&q.hurtUntil<=now());
     let tip=(title,copy,action,label,p)=>({title,copy,action,label,p});
     if(s.camp.parts)return tip('Generator parts ready','Fit the parts at the generator to restore power.','settlement','Go to outpost');
     if(!s.mission.powered&&!crew.length)return tip(patrolStatus(s),patrolNote(s),'front','Return to the valley');
@@ -42378,6 +42523,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     return tip('Your next turn is coming','Your crew can work while you’re away. Nobody takes a turn without you.','front','View valley');
   }
   function deskCrew(p,order){
+    if(p.workRoute)return '<div class="deskPerson"><i class="deskPhoto" style="background-image:'+faceUrl(p)+'"></i><div><strong>'+p.name+'</strong><span>'+crewState(p)+'</span></div>'+deskButton('locate','View route',p)+'</div>';
     if(p.job)return workCard(p)+(localEngineer(p)&&workerIsExposed(p)?deskButton('follow','View in valley',p):S.season?.mission?.powered&&!isYara(p)?deskButton('locate','Locate '+first(p)+' · '+dutyPlace(S.season,p),p):'');
     let role=ROLES[p.role].name,where=p.pos===S.season.sides[0].id?'At the outpost':localEngineer(p)&&gradeAt(S.season,p.pos)?gradeAt(S.season,p.pos).name+' mine '+coords(p.pos):squareInfo(p.pos).name;
     let job=p.hurtUntil>now()?'Injured · '+fmt(p.hurtUntil-now())+' to recover':where+' · Available';
@@ -42406,6 +42552,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   }
   function deskAction(a,b){
     const p=byId(+b.dataset.member);
+    if(a==='locate'&&valleyGeneral(p)){openMiner(p);return true}
     if(a==='locate'&&p){dutyFocus=p.id;flightPick=false;openFront();return true}
     if((a==='follow'||a==='inspect'||a==='mine')&&localEngineer(p)){openMiner(p);return true}
     if(a==='field'&&S.season?.mission.powered){
@@ -42473,7 +42620,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     if(front)return renderFront();
     if(S.season?.mission.powered)paintMiners(S.season,true);
     let pts=fuel();
-    root.querySelector('#mapDay').textContent='Crew travel · '+pts+' / 100';
+    root.querySelector('#mapDay').textContent=valleyGeneral(p)?'Valley · 2 steps per turn':'Crew travel · '+pts+' / 100';
     let allowed=i=>!groundStop(p,i)&&(!p||ringOf(i)<=powerOf(p));
     let at=i=>squareInfo(i).jobs, near=(key)=>BOARD.map((_,i)=>i).filter(i=>allowed(i)&&at(i).includes(key)&&(key!=='scrap'||scrapLeft(i)>0)).sort((a,b)=>p?distance(p.pos,a)-distance(p.pos,b):a-b);
     routes=filterJob==='near'?['scrap','search','dig'].map(k=>near(k)[0]).filter(i=>i!=null):near(filterJob).slice(0,4);
@@ -42558,7 +42705,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       let sq=dropSquare(e);
       if(d.over===sq)return;
       d.over?.classList.remove('crewHover');d.over=sq;sq?.classList.add('crewHover');
-      root.querySelector('#mapHint').textContent=sq?.classList.contains('unseen')?'Unscanned':sq?squareInfo(+sq.dataset.sq).name+' · '+fare(byId(d.id),+sq.dataset.sq)+' pts':'Release to cancel';
+      root.querySelector('#mapHint').textContent=sq?.classList.contains('unseen')?'Unscanned':sq?squareInfo(+sq.dataset.sq).name+' · '+(valleyGeneral(byId(d.id))?coords(+sq.dataset.sq):fare(byId(d.id),+sq.dataset.sq)+' pts'):'Release to cancel';
     });
     function endCrewDrag(e){
       let d=mapDrag;if(!d||d.pid!==e.pointerId)return;
@@ -42760,7 +42907,10 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   function squarePanel(){
     if(selSq==null) return '<div class="o2-card"><div class="o2-h">THE BOARD</div><div class="o2-jd">Tap a square to see its jobs. Once you have survivors, send them anywhere on the board. Like Phase 2 of the main game, each ring\u2019s colour is its power level: deeper rings pay more and are more dangerous. Striped rings are locked until a survivor is strong enough. Finished jobs wait for you.</div></div>';
     var info=squareInfo(selSq), p=byId(selPerson), L=ringOf(selSq), html='<div class="o2-card" id="o2SqCard"><button style="float:right" class="o2-b" data-a="clear">Close</button><div class="o2-sqtitle">'+info.name+' <small style="font-size:12px;color:#8c93a0">sq '+(selSq+1)+' \u00b7 '+RINGS[L].name+(L?' \u00b7 needs Power '+L:'')+'</small></div><div class="o2-sqsub">'+info.sub+(L>1?' Pay \u00d7'+scale(selSq).pay.toFixed(1)+', risk \u00d7'+scale(selSq).risk.toFixed(2)+'.':'')+'</div>';
-    if(p&&!p.job){
+    if(valleyGeneral(p)&&!p.job){
+      const n=Math.ceil(stepsFor(p,selSq)/2);
+      html+='<div class="fare">'+first(p)+' · '+coords(selSq)+' · '+(n?n+' turn'+(n===1?'':'s')+' away':'Already here')+'</div>';
+    }else if(p&&!p.job){
       var cost=fare(p,selSq),whyMove=p.hurtUntil>now()?'Injured':L>powerOf(p)?'Needs Power '+L:cost>fuel()?'Not enough points':'';
       html+='<div class="fare">'+first(p)+' · '+(cost?stepsFor(p,selSq)+' squares · '+cost+' pts'+(whyMove?' · '+whyMove:' · '+(fuel()-cost)+' left'):'Already here · no move cost')+'</div>';
       if(cost&&!whyMove)html+='<button class="o2-b" data-a="relocate">Move only · '+cost+' pts</button>';
@@ -42784,7 +42934,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
         (rsk?' <span class="o2-risk">Risk for '+p.name.split(" ")[0]+': '+Math.round(rsk.hurt*100)+'% injury, '+Math.round(rsk.die*100)+'% death.</span>':'')+
         (p?jobPreview(p,j,selSq):'')+(why?' <i style="color:#8c93a0">('+why+')</i>':'')+'</div>'+
         (J.risk&&S.drones>0&&S.people.some(function(x){return x.role==="pilot"&&!x.job&&x!==p;})?'<label class="o2-jd" data-a="pilot" style="cursor:pointer;display:block;margin-top:4px"><input type="checkbox" '+(usePilot?'checked':'')+' style="pointer-events:none"> Send a Drone Pilot with a drone (halves the risk)</label>':'')+
-        '</div><button class="o2-b'+(why?'':' o2-go')+'" data-a="job" data-job="'+j+'" '+(why?'disabled':'')+'>'+(charge?"Move &amp; work · "+charge+" pts":"Start here")+'</button></div>';
+        '</div><button class="o2-b'+(why?'':' o2-go')+'" data-a="job" data-job="'+j+'" '+(why?'disabled':'')+'>'+(valleyGeneral(p)&&p.pos!==selSq?'Choose route':charge?"Move &amp; work · "+charge+" pts":"Start here")+'</button></div>';
     });
     if(info.jobs.includes('dig')&&p?.role==='engineer'&&!drillFor())html+='<button class="o2-b" data-a="shop" data-tab="gear">Get tools from Mags</button>';
     if(!info.jobs.length && !info.shop && !info.mags) html+='<div class="o2-jd">No jobs here.</div>';
