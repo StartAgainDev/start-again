@@ -36020,6 +36020,9 @@ body:has(#saOp2.op2-open) :is(#sajSnd,#sajFx,#saTutFab,.sa-juice-controls,#sajCo
 .contractRoom header,.contractRoom footer,.contractOptions button{display:flex;align-items:center;justify-content:space-between;gap:14px}
 .contractRoom header>span{color:#ffd285;font-weight:700;white-space:nowrap}
 #campRoom .contractRoom p{color:#d5dedb;margin:12px 0 18px;font:17px/1.45 system-ui}
+#campRoom .contractRoom .patrolGrant{margin:15px 0 5px;font:750 12px/1.3 system-ui;letter-spacing:.12em;text-transform:uppercase;color:#ffd285}
+#campRoom .contractRoom .patrolGrant+p{margin:0 0 15px;color:#f4efe4}
+#campRoom .contractRoom .patrolGrant+p small{display:block;margin-top:6px;color:#c1cecb;font:14px/1.4 system-ui;letter-spacing:normal;text-transform:none}
 #saOp2 .contractRoom button{font:inherit;color:inherit;padding:9px 15px;border-radius:4px;border:1px solid #596463;background:#142024f5;cursor:pointer;text-align:left}
 #saOp2 .contractOptions button{width:100%;margin-bottom:8px;min-height:52px}
 #saOp2 .contractRoom button:is(:hover,:focus-visible){border-color:#fff1ba;background:#233238}
@@ -37072,7 +37075,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     let old=other.length?'<button data-camp="manageRuns">Other saved games ('+other.length+')<span>Resume or delete</span></button>':'';
     room.innerHTML='<section class="campHero threshold"><div><h1>Beyond the hatch</h1><p>Your shelter has gone dark. Race the other factions to the hidden scrapyard and bring the parts home.</p><nav>'+
       (s?'<button class="mainPath" data-camp="continue">Continue <span>'+label(S)+'</span></button>':'')+
-      '<button class="'+(s?'':'mainPath')+'" data-camp="season">'+(!s&&S.people.length?'Set up your valley':'New Game')+'</button>'+
+      '<button class="'+(s?'':'mainPath')+'" data-camp="season">'+(!s&&S.people.length?'Set up your valley':'New Game')+'<span>Includes 20 credits for your first patrol</span></button>'+
       '<button data-camp="race">'+sprintLabel()+'<span>Earn credits · Balance: '+S.credits+'</span></button>'+old+
       '<button data-camp="saves">Save &amp; restore</button></nav></div></section>';
   }
@@ -41723,7 +41726,8 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       const spec=contracts[key],p=castById(spec.id);
       return '<button type="button" data-camp="pickHelp" data-helper="'+key+'" aria-pressed="'+(key===m.choice)+'" '+(S.credits<20?'disabled':'')+'><img alt="" src="leaders/'+p.face+'.webp"><span><strong>'+p.name+'</strong><b>'+spec.job+'</b><span>'+spec.line+'</span></span><i></i></button>';
     }).join('');
-    room.innerHTML='<section class="contractRoom"><div class="contractList"><header><h1>Who’s coming?</h1><span>'+S.credits+' credits</span></header><p>Hire one helper for 20 credits, just for the generator run. Your spare bed stays free.</p>'+
+    room.innerHTML='<section class="contractRoom"><div class="contractList"><header><h1>Who’s coming?</h1><span>'+S.credits+' credits</span></header>'+
+    '<div class="patrolGrant">Quartermaster</div><p>“I’ve put 20 credits in your pack. That’ll pay for a helper on this run or a pickaxe when you get back.”<small>Helpers leave after the generator run. Your spare bed stays free.</small></p>'+
     '<div class="contractOptions" role="group" aria-label="Patrol helper">'+rows+'<button type="button" data-camp="pickHelp" data-helper="none" aria-pressed="'+(m.choice==='none')+'"><svg class="savePick" aria-hidden="true" viewBox="0 0 32 32"><path fill="currentColor" d="M2 6Q14 -1 29 15L19 12L6 28L3 25L15 10Z"/></svg><span><strong>'+(S.credits>=20?'Save 20 credits for a pickaxe.':'Save up for a pickaxe.')+'</strong><span>Go solo now. Buy the pickaxe later at Mags’ shop.</span></span><i></i></button></div>'+
     '<footer><button data-camp="meet">Back</button><button data-camp="depart">'+(m.choice==='none'?'Go solo · Keep '+S.credits+' credits':'Hire '+contractName(m.choice)+' · 20 credits')+'</button></footer></div></section>';
   }
