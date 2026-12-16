@@ -36623,6 +36623,10 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
 #saOp2Modal .savedRuns .eraseRun:hover,#saOp2Modal .savedRuns [data-confirm-wipe]{background:#a6322a;color:white}
 #saOp2Modal .savedRuns footer{border-top:1px solid #37423e;padding-top:15px;position:sticky;bottom:0;background:#101617}
 #saOp2Modal .savedRuns ul{padding-left:18px;max-height:30vh;overflow:auto;color:#fff1d5}
+#saOp2 .rivalNews{font:600 14px/1.45 system-ui;color:#f4d6a0;padding:10px 0;border-top:1px solid #40535b}
+#saOp2 .rivalOrders .intelRow{border-left:3px solid var(--team);margin:0 0 12px;padding-left:10px;font:14px/1.5 system-ui;color:#ccd8dd}
+#saOp2 .rivalOrders .intelRow b{display:block;color:#fff0d8}
+#saOp2 .rivalOrders .intelRow small{display:block;font-size:13px}
 </style>
 <script>
 (function(){
@@ -38847,8 +38851,8 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     let content='';
     if(r.phase==='choice'){
       content='<p>There’s time for one trip. '+who+' takes the other call as soon as you commit.</p>'+
-      '<div class="callChoices"><section><h2>'+taskIcon('family')+'Stranded family</h2><p>“We’re together. We just need a safe road out.”</p><p>Escort them home from '+coords(r.family)+'. Give them 10 food to welcome a new worker.</p><small>'+who+' gets +1 on its next clash.</small>'+deskButton('family','Rescue the family')+'</section>'+
-      '<section><h2>'+taskIcon('panels')+'Salvage convoy</h2><p>“We’ve got spare wall panels. Can you collect?”</p><p>Fetch the panels from '+coords(r.panels)+'. Protect one load of scrap if you lose a clash.</p><small>'+who+' earns 10 extra credits on turns when its miner delivers ore.</small>'+deskButton('panels','Collect the panels')+'</section></div>';
+      '<div class="callChoices"><section><h2>'+taskIcon('family')+'Stranded family</h2><p>“We’re together. We just need a safe road out.”</p><p>Escort them home from '+coords(r.family)+'. Give them 10 food to welcome a new worker.</p><small>If '+who+' brings the panels home, it gets +1 in its next clash.</small>'+deskButton('family','Rescue the family')+'</section>'+
+      '<section><h2>'+taskIcon('panels')+'Salvage convoy</h2><p>“We’ve got spare wall panels. Can you collect?”</p><p>Fetch the panels from '+coords(r.panels)+'. Protect one load of scrap if you lose a clash.</p><small>If '+who+' brings the family home, it earns 10 extra credits per ore delivery.</small>'+deskButton('panels','Collect the panels')+'</section></div>';
     }else{
       content='<p>'+callText(s)+'</p>';
       if(r.phase==='waiting')content+='<p>Food in storage: '+s.camp.food+'</p>'+(s.camp.food>=10?deskButton('welcome','Share 10 food',null,true):deskButton('garden','Visit the farm'));
@@ -38908,6 +38912,18 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   }
   function radioInit(s){
     if(!s?.mission?.powered)return null;
+    // Existing unfinished calls start the rival on the road, without
+    // reversing past income or issuing a second spent panel bonus.
+    const legacy=s.radio;
+    if(legacy&&!legacy.rivalTask&&['outbound','return'].includes(legacy.phase)&&
+       ['family','panels'].includes(legacy.choice)&&!legacy.rivalSpent){
+      const rival=s.sides.find(t=>t.id===legacy.rival);
+      if(rival&&rival!==s.sides[0]){
+        legacy.rivalTask=legacy.choice==='family'?'panels':'family';
+        legacy.rivalPhase='outbound';legacy.rivalBenefit=null;
+        if(s.flew)planRivalCall(s,rival);
+      }
+    }
     if(s.radio)return s.radio;
     const me=s.sides[0],home=me.id;
     const routes=patrolRoutes(s,me,home),seen=new Set(me.air.seen);
@@ -38939,9 +38955,53 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       return {ok:false,message:'That call is unavailable.'};
     if(canOpenHatch())return {ok:false,message:'Choose your first crew member at the hatch first.'};
     r.choice=key;r.phase='outbound';r.lastRound=s.round;
-    r.rivalBenefit=key==='family'?'panels':'family';
+    r.rivalTask=key==='family'?'panels':'family';
+    r.rivalPhase='outbound';r.rivalBenefit=null;
+    const rival=s.sides.find(t=>t.id===r.rival);
+    // A call can arrive after drone orders are locked. Replace only this
+    // faction's unplayed ground order, never give it a second move.
+    if(rival&&s.flew)planRivalCall(s,rival);
     return {ok:true,message:(key==='family'?'Escort the family':'Collect the wall panels')+' at '+coords(r[key])+'. '+
-      army(r.rival).name+(key==='family'?' gets +1 in its next clash.':' earns 10 extra credits on turns when its miner delivers ore.')};
+      army(r.rival).name+(key==='family'?' will collect the panels.':' will rescue the family.')};
+  }
+  function rivalCallGoal(s,t){
+    const r=s.radio;
+    if(!s.mission.powered||r?.rival!==t.id||!r.rivalTask)return null;
+    return r.rivalPhase==='outbound'?r[r.rivalTask]:r.rivalPhase==='return'?t.id:null;
+  }
+  function callDuty(r){
+    const returning=r.rivalPhase==='return';
+    return r.rivalTask==='family'?(returning?'Escorting the family home':'Rescuing the family'):
+      (returning?'Bringing panels home':'Meeting the convoy');
+  }
+  function planRivalCall(s,t){
+    const goal=rivalCallGoal(s,t);
+    if(!airSquare(goal))return false;
+    t.duty=callDuty(s.radio);
+    // The broadcast gives a bearing, not sight of the intervening tiles.
+    t.order=t.pos===goal?goal:squadPath(s,t,goal).length?goal:missionStep(s,t,goal);
+    return true;
+  }
+  function settleRivalCall(s){
+    const r=s.radio,t=s.sides.find(q=>q.id===r.rival);
+    if(!t)return;
+    const goal=rivalCallGoal(s,t),move=s.mission.moves.find(v=>v.id===t.id);
+    if(!airSquare(goal)||!move)return;
+    const who=army(t.id).name,family=r.rivalTask==='family';
+    let news='';
+    if(move.retreat!=null){
+      if(r.rivalPhase==='return')news=who+' lost the escort and must go back for the '+(family?'family.':'panels.');
+      r.rivalPhase='outbound';
+    }else if(t.pos===goal&&move.path.at(-1)===goal){
+      if(r.rivalPhase==='outbound'){
+        r.rivalPhase='return';
+        news=who+(family?' reached the family.':' collected the panels.');
+      }else{
+        r.rivalPhase='done';r.rivalBenefit=r.rivalTask;r.rivalDelivered=s.round;delete t.duty;
+        news=who+(family?' brought the family home. +10 credits per ore delivery.':' installed the panels. +1 in its next clash.');
+      }
+    }
+    if(news){r.news=news;r.newsRound=s.round;s.mission.events.push(news)}
   }
   function radioGoal(s){
     const r=s?.radio;
@@ -38968,6 +39028,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       r.rivalSpent=true;
       m.events.push(army(r.rival).name+' used the convoy panels for +1 in a clash.');
     }
+    settleRivalCall(s);
     if(r.phase!=='outbound'&&r.phase!=='return')return;
     const move=m.moves.find(q=>q.id===me.id);
     if(!move)return;
@@ -39913,20 +39974,56 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       if(tile){tile.title+=' · '+p.name+' · '+(p.job?workName(p):dutyPlace(s,p));tile.setAttribute('aria-label',tile.title)}
     }
   }
+  function rivalDuty(s,t){
+    if(rivalCallGoal(s,t)!=null)return callDuty(s.radio);
+    if(s.radio?.rival===t.id&&s.radio.rivalDelivered===s.round)return 'Delivery complete';
+    if(t.cargo)return 'Hauling '+t.cargo+' scrap home';
+    const mv=s.mission.moves?.find(v=>v.id===t.id);
+    if(mv?.retreat!=null)return 'Regrouping at home';
+    if(mv?.path.length>1&&t.pos===t.id&&t.duty==='Hauling scrap home')return 'Scrap delivered';
+    if(t.worker?.pos===t.pos&&t.worker?.job)return 'Guarding the mine';
+    if(needsSearch(findAt(s,t,t.pos)))return 'Searching for scrap';
+    if(t.duty)return t.duty;
+    return scavengeGoal(s,t)!=null?'Collecting scrap':'Scouting';
+  }
+  function rivalReport(s){
+    const r=s.radio,me=s.sides[0],rows=[];
+    let news='';
+    if(r?.rivalTask){
+      const who=army(r.rival).name;
+      if(r.newsRound===s.round)news=r.news;
+      else if(r.rivalPhase!=='done')news=who+' · '+callDuty(r).toLowerCase()+'.';
+    }
+    for(const t of s.sides.slice(1)){
+      const squad=airVisible(s,me,t),w=t.worker,miner=w&&minerVisible(s,t,w);
+      if(!squad&&!miner)continue;
+      const job=miner&&(w.job?('Mining · <span data-rivalpct="'+t.id+'">'+Math.floor(workProgress(w.job))+'%</span>'):
+        w.ore?'Carrying '+oreText(w.ore):w.pos===t.id?'At home':'Looking for ore');
+      rows.push('<div class="intelRow" style="--team:'+army(t.id).color+'"><b>'+army(t.id).name+'</b>'+
+        (squad?'<div data-rival-order="'+t.id+'">'+coords(t.pos)+' · <span></span></div>':'')+
+        (miner?'<small>Miner '+coords(w.pos)+' · '+job+'</small>':'')+'</div>');
+    }
+    const html=(news?'<div class="rivalNews"></div>':'')+(rows.length?
+      '<details class="fieldReport rivalOrders"><summary>Rivals in sight · '+rows.length+'</summary>'+rows.join('')+'</details>':'');
+    if(!html)return;
+    const panel=sideEl.querySelector('.fieldReport');
+    if(!panel)return;
+    panel.insertAdjacentHTML('beforebegin',html);
+    if(news)sideEl.querySelector('.rivalNews').textContent=news;
+    for(const t of s.sides.slice(1)){
+      const node=sideEl.querySelector('[data-rival-order="'+t.id+'"] span');
+      if(node)node.textContent=rivalDuty(s,t);
+    }
+  }
   function workerPanel(s){
     if(!s.mission.powered||needFlight(s))return;
     const me=s.sides[0],readyNow=roundReady(s),p=crewFocus(s),crew=engineers(s),order=crewOrder(s);
     const tabs=squadStrip(s,p);
-    const rivalRows=s.sides.slice(1).filter(t=>minerVisible(s,t,t.worker)).map(t=>{
-      const w=t.worker;
-      return '<div class="minerIntel" style="--team:'+army(t.id).color+'"><b>'+army(t.id).name+'</b><span>'+coords(w.pos)+' · '+(w.job?'<span data-rivalpct="'+t.id+'">'+Math.floor(workProgress(w.job))+'%</span> mined':w.ore?'Hauling '+oreText(w.ore):w.pos===t.id?'Home':'Exploring')+'</span></div>';
-    });
-    const intel=rivalRows.length?'<div class="crewIntel"><h4>Miners in sight</h4>'+rivalRows.join('')+'</div>':'';
     const logRows=(s.mission.events||[]).map(msg=>'<div class="oreReport">'+String(msg).replaceAll('&','&amp;').replaceAll('<','&lt;')+'</div>').join('');
     const victory=s.hunt?.clearedRound===s.round&&s.hunt.report;
     const guide='<h4>Base pickaxe yields</h4>'+mineGrades.map(g=>'<div class="mineQuote" style="--ore:'+g.color+'"><strong>'+g.name+'</strong><span>'+g.hours+'h · '+g.ore+' ingots</span></div>').join('');
     const revisit=s.hunt?.cleared&&!victory&&s.mission.moves?.[0]?.path.length>1&&me.pos===s.hunt.base;
-    const report=(revisit?'<div class="missionTip">Hideout cleared. No hunters remain.</div>':'')+rushSlip(s)+(victory?'<div class="missionTip" role="status">'+victory+'</div>':'')+'<details class="fieldReport"><summary>Valley report</summary>'+guide+intel+
+    const report=(revisit?'<div class="missionTip">Hideout cleared. No hunters remain.</div>':'')+rushSlip(s)+(victory?'<div class="missionTip" role="status">'+victory+'</div>':'')+'<details class="fieldReport"><summary>Valley report</summary>'+guide+
       (logRows?'<h4>Last turn</h4>'+logRows:'')+rollSummary(s,true)+'</details>';
     if(!p){
       const trip=groundCrew(s).find(w=>w.workRoute);
@@ -40813,6 +40910,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     return missionStep(s,t,goal);
   }
   function rivalSupport(s,t,path,take){
+    if(rivalCallGoal(s,t)!=null)return;
     // Keep deliveries, active searches and committed raids. All other
     // support is a regular two-step order, never a free ride or teleport.
     if(t.cargo||t.order===t.pos&&needsSearch(findAt(s,t,t.pos))||
@@ -40827,7 +40925,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       return missionStep(s,t,aim);
     };
     if(near&&(loaded||danger&&path.length)){
-      t.order=cover();return;
+      t.duty=loaded?'Escorting ore home':'Covering the miner';t.order=cover();return;
     }
     // Forecast a loaded runner's next landing using only public crossings
     // and its visible position. Don't consult worker orders or enemy fog.
@@ -40843,11 +40941,12 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
           break;
         }
       }
-      if(best){t.order=best.i;return}
+      if(best){t.duty='Intercepting an ore delivery';t.order=best.i;return}
     }
     if(scavengeGoal(s,t)!=null)return;
-    if(known&&(path.length||w.job||loaded))t.order=cover();
-    else if(loaded&&aim===t.id)t.order=missionStep(s,t,null);
+    if(known&&(path.length||w.job||loaded)){
+      t.duty=loaded?'Escorting ore home':w.job?'Guarding the mine':'Covering the miner';t.order=cover();
+    }else if(loaded&&aim===t.id){t.duty='Scouting';t.order=missionStep(s,t,null)}
   }
   function missionPlan(s){
     const m=s.mission;
@@ -40857,24 +40956,36 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
         continue;
       }
       let goal=missionObjective(s,t);
+      if(planRivalCall(s,t))continue;
       // Rival squads only commit to a raid they have scouted and can reach.
       const den=s.hunt?.base;
       if(defendedHideout(s,den)&&t.air.seen.includes(den)&&!t.cargo&&
          s.round-s.mission.start>=10&&(s.round+t.id)%3===0&&squadPath(s,t,den).length){
-        t.order=den;continue;
+        t.duty='Raiding the hideout';t.order=den;continue;
       }
-      const find=scavengeGoal(s,t);
+      // Stay on a known salvage run instead of swapping targets on each
+      // new scan. Reconsider if the site is taken or progress stalls.
+      const keep=m.powered&&!t.cargo&&t.salvageRun&&s.round<t.salvageRun.until&&
+        findAt(s,t,t.salvageRun.sq)&&!needsSearch(findAt(s,t,t.pos));
+      const find=keep?t.salvageRun.sq:scavengeGoal(s,t);
+      if(m.powered&&!keep){
+        if(find!=null&&!t.cargo)t.salvageRun={sq:find,until:s.round+4};
+        else delete t.salvageRun;
+      }
       if(find!=null){
+        t.duty=t.cargo?'Hauling scrap home':find===t.pos?'Searching for scrap':'Collecting scrap';
         t.order=find===t.pos?t.pos:missionStep(s,t,find);
         continue;
       }
       // Once the fog lifts, guard the miner instead of waiting on vacant ground.
       const w=t.worker;
       if(m.powered&&w&&w.pos!==t.id&&(w.job||w.ore)&&t.air.seen.includes(w.pos)){
+        t.duty=w.ore?'Escorting ore home':'Guarding the mine';
         t.order=t.pos===w.pos?t.pos:missionStep(s,t,w.pos);
         continue;
       }
       t.order=missionStep(s,t,goal);
+      t.duty=t.order===t.pos?'Standing guard':'Scouting';
     }
   }
 
@@ -42412,6 +42523,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       piece.style.backgroundImage='url('+unitPhoto(t.id)+')';
       piece.style.setProperty('--team',army(t.id).color);
       piece.title=k?army(t.id).name:'You · '+army(me.id).name;
+      if(k&&s.mission.powered&&!piece.hidden)piece.title+=' · '+rivalDuty(s,t);
       let b=BOARD[!k&&flight?t.id:t.pos],shift=k&&s.sides.slice(0,k).some(q=>q.pos===t.pos)?(b.col===10?-1:1)*3.5:0;
       piece.style.left=((b.col+.5)*100/11+shift)+'%';piece.style.top=((b.row+.5)*100/11)+'%';
       let friends=s.sides.filter(q=>q.pos===t.pos&&airVisible(s,me,q));
@@ -42453,6 +42565,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       const rows=s.sides.slice().sort((x,y)=>y.score-x.score).map(t=>'<div class="standing"><span style="color:'+army(t.id).color+'">'+army(t.id).name+(t===me?' · You':'')+'</span><b>'+t.score+' pts · '+(t===me?s.camp.scrap:t.scrap)+' scrap · '+(t===me?S.ingots:t.worker?.banked||0)+' ingots</b></div>').join('');
       (sideEl.querySelector('.fieldReport')||sideEl).insertAdjacentHTML('beforeend','<details class="standings"><summary>Faction standings</summary>'+rows+'</details>');
     }
+    if(s.mission.powered&&!needFlight(s))rivalReport(s);
     linkGrid(sideEl,s);
     if(gridPin)drawGridPin(s);
   }
