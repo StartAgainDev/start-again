@@ -36600,6 +36600,20 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
 #saOp2 .siteDie{display:grid;place-items:center;min-width:40px;height:40px;background:#f6d697;color:#211a11;border-radius:7px;font:800 22px system-ui}
 #saOp2.front #o2Board .valleyMark.lair.quietDen{color:#b9d0bb;background:#24332a;border-color:#9bb6a3}
 #saOp2.front #o2Board .valleyMark.lair.quietDen b{background:#b9d0bb;color:#122217}
+#saOp2.inField .o2-main .o2-boardwrap{box-sizing:border-box;--ruler:clamp(20px,2.6vw,27px);padding-left:var(--ruler)}
+#saOp2.inField .o2-main .o2-boardwrap .fieldTop{margin-left:calc(-1 * var(--ruler));margin-bottom:calc(var(--ruler) + 10px)}
+#saOp2.inField #o2Board{overflow:visible}
+#saOp2 .gridAxis,#saOp2 .gridTarget{position:absolute;pointer-events:none;user-select:none;z-index:29}
+#saOp2 .gridAxis{display:grid;align-items:center;justify-items:center;color:#ccd5d2;font:700 clamp(11px,2.4cqw,14px)/1 ui-monospace,monospace}
+#saOp2 .gridAxis.cols{bottom:calc(100% + 5px);left:0;width:100%;height:var(--ruler);grid-template-columns:repeat(11,1fr)}
+#saOp2 .gridAxis.rows{right:calc(100% + 5px);top:0;height:100%;width:var(--ruler);grid-template-rows:repeat(11,1fr)}
+#saOp2 .gridAxis span{display:grid;place-items:center;min-width:100%;height:100%;border-radius:3px}
+#saOp2 .gridAxis span.located{background:#bc332c;color:white;box-shadow:inset 0 0 0 1px #ff9980}
+#saOp2 #o2Board .gridTarget{width:calc(100% / 11);aspect-ratio:1;box-sizing:border-box;border:clamp(3px,.6cqw,5px) solid #ff3e33;border-radius:4px;box-shadow:0 0 0 1.5px #470803,inset 0 0 0 1.5px #fff3cc,0 0 12px #ff281bcc;background:#ff281b1c;animation:locateSquare .45s ease-out 2}
+@keyframes locateSquare{from{transform:scale(1.23);background:#ff483988}to{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){#saOp2 #o2Board .gridTarget{animation:none}}
+#saOp2 #o2Side button.gridLink,#saOp2 #campRoom button.gridLink{display:inline-block;width:auto;min-width:30px;min-height:26px;margin:1px 0;padding:2px 6px;border:1px solid #c9a560;border-radius:4px;background:#332b1e;color:#ffdd93;vertical-align:baseline;font:750 .98em/1.25 ui-monospace,monospace;letter-spacing:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+#saOp2 #o2Side button.gridLink:is(:hover,:focus-visible,[aria-pressed=true]),#saOp2 #campRoom button.gridLink:hover{background:#962a24;border-color:#ff9889;color:white}
 </style>
 <script>
 (function(){
@@ -38778,6 +38792,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       else content+=deskButton('front','Open valley map',null,true);
     }
     room.innerHTML='<section class="callRoom"><div class="callBody"><h1>'+callTitle(s)+'</h1>'+content+deskButton('radioBack',r.phase==='choice'?'Decide later':'Back to outpost')+'</div></section>';
+    linkGrid(room,s);
   }
   function handleRadio(a,s){
     if(!radioAllowed(s))return false;
@@ -41679,6 +41694,62 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     return '<button type="button" class="o2-b '+(primary?'o2-go':'')+'" data-a="'+action+'" '+(disabled?'disabled':'')+'>'+text+'</button>';
   }
   function coords(i){return String.fromCharCode(65+BOARD[i].col)+(BOARD[i].row+1)}
+  let gridPin=null;
+  function buildGrid(){
+    for(const axis of ['cols','rows']){
+      const rail=el('div','gridAxis '+axis);
+      rail.setAttribute('aria-hidden','true');
+      for(let k=0;k<11;k++){
+        const label=el('span');
+        label.textContent=axis==='cols'?String.fromCharCode(65+k):k+1;
+        rail.append(label);
+      }
+      boardEl.append(rail);
+    }
+  }
+  function drawGridPin(s){
+    boardEl.querySelector('.gridTarget')?.remove();
+    boardEl.querySelectorAll('.gridAxis .located').forEach(n=>n.classList.remove('located'));
+    const i=gridPin?.season===s?gridPin.i:null;
+    sideEl.querySelectorAll('.gridLink').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.grid===i)));
+    if(!airSquare(i))return;
+    const {row,col}=BOARD[i],pin=el('div','gridTarget');
+    pin.setAttribute('aria-hidden','true');
+    pin.style.left=col*100/11+'%';pin.style.top=row*100/11+'%';
+    boardEl.append(pin);
+    boardEl.querySelector('.gridAxis.cols').children[col].classList.add('located');
+    boardEl.querySelector('.gridAxis.rows').children[row].classList.add('located');
+  }
+  // Link only locations already printed for the player, never hidden objectives.
+  function linkGrid(scope,s){
+    const walker=document.createTreeWalker(scope,NodeFilter.SHOW_TEXT),nodes=[];
+    while(walker.nextNode()){
+      const node=walker.currentNode;
+      if(!node.parentElement.closest('button,a,summary,select,svg,textarea,[data-time]')&&
+        /\b(?:[A-K](?:1[01]|[1-9])|HOME)\b/.test(node.data))nodes.push(node);
+    }
+    for(const node of nodes){
+      const parts=node.data.split(/\b([A-K](?:1[01]|[1-9])|HOME)\b/g);
+      node.replaceWith(...parts.map((text,k)=>{
+        if(!(k%2))return text;
+        const i=text==='HOME'?s.sides[0].id:idxAt(+text.slice(1)-1,text.charCodeAt(0)-65);
+        if(!airSquare(i))return text;
+        const b=el('button','gridLink');
+        b.type='button';b.textContent=text;b.dataset.grid=i;
+        b.title='Locate '+text+' on the map';b.setAttribute('aria-label',b.title);
+        b.onclick=e=>{
+          e.stopPropagation();
+          if(S.season!==s)return;
+          const off=front&&gridPin?.season===s&&gridPin.i===i;
+          if(!front){radioOpen=false;openFront()}
+          gridPin=off?null:{season:s,i,round:s.round};
+          drawGridPin(s);
+          if(!off)revealPiece(i);
+        };
+        return b;
+      }));
+    }
+  }
   function patrolStatus(s){return fogStatus(s)}
   function patrolNote(s){return fogNote(s)}
   function patrolAction(a){
@@ -42137,7 +42208,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   function fieldMessage(msg){
     // A shorter hint can shrink the scroll range and slide the board under a finger.
     if((crewDrag||heldPiece)&&matchMedia('(max-width: 900px)').matches)return;
-    let d=root.querySelector('#dropNote');if(d)d.textContent=msg;
+    let d=root.querySelector('#dropNote');if(d){d.textContent=msg;if(!crewDrag&&!heldPiece&&!extraDrag)linkGrid(d,S.season)}
   }
   function pointToIndex(x,y){
     let r=boardEl.getBoundingClientRect(),row=Math.floor((y-r.top)*11/r.height),col=Math.floor((x-r.left)*11/r.width);
@@ -42242,6 +42313,8 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
   }
   function renderFront(){
     let s=S.season,me=s.sides[0],ready=roundReady(s),last=s.last?.[0];
+    if(gridPin&&(gridPin.season!==s||gridPin.round!==s.round))gridPin=null;
+    drawGridPin(s);
     aim=null;tapMode=false;boardEl.classList.remove('placing');
     root.querySelector('#mapDay').textContent='Turn '+(s.round+(ready?1:0))+(needFlight(s)?'  /  Drone': '  /  2 steps max');
     if(s.mission.powered&&crewFocus(s)?.pos===me.id&&truckRoutes(s,me,crewFocus(s)).size&&!needFlight(s))root.querySelector('#mapDay').textContent='Turn '+(s.round+(ready?1:0))+' / Walk 2 · Truck 4';
@@ -42316,9 +42389,12 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       const rows=s.sides.slice().sort((x,y)=>y.score-x.score).map(t=>'<div class="standing"><span style="color:'+army(t.id).color+'">'+army(t.id).name+(t===me?' · You':'')+'</span><b>'+t.score+' pts · '+(t===me?s.camp.scrap:t.scrap)+' scrap · '+(t===me?S.ingots:t.worker?.banked||0)+' ingots</b></div>').join('');
       (sideEl.querySelector('.fieldReport')||sideEl).insertAdjacentHTML('beforeend','<details class="standings"><summary>Faction standings</summary>'+rows+'</details>');
     }
+    linkGrid(sideEl,s);
+    if(gridPin)drawGridPin(s);
   }
   function leaveFront(){
     if(!front)return;
+    gridPin=null;drawGridPin(S.season);
     dutyFocus=null;
     boardEl.classList.remove('minerFocus','prizeBoard','sitePending');prizeMode='';prizeDrag=null;
     boardEl.querySelectorAll('.prizeTarget,.prizeFrom,.prizeHover').forEach(c=>c.classList.remove('prizeTarget','prizeFrom','prizeHover'));
@@ -42727,6 +42803,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     root.insertAdjacentHTML('beforeend','<div id="campRoom"></div>');
     document.body.appendChild(root);
     boardEl=root.querySelector("#o2Board"); sideEl=root.querySelector("#o2Side");
+    buildGrid();
     // squares
     for(var i=0;i<BOARD.length;i++){
       var r=sqRect(i), R=ringOf(i), d=el("button","o2-sq"+(CAPS[i]?" o2-cap":"")+(i===13?" o2-mags":""),""); d.style.cssText="left:"+r.l+"%;top:"+r.t+"%;width:"+r.w+"%;height:"+r.w+"%;--rc:"+RINGS[R].col; d.setAttribute("data-sq",i); d.setAttribute("data-ring",R); d.title=RINGS[R].name+(R?" \u00b7 needs Power "+R:"");
