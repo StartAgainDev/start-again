@@ -36614,6 +36614,15 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
 @media(prefers-reduced-motion:reduce){#saOp2 #o2Board .gridTarget{animation:none}}
 #saOp2 #o2Side button.gridLink,#saOp2 #campRoom button.gridLink{display:inline-block;width:auto;min-width:30px;min-height:26px;margin:1px 0;padding:2px 6px;border:1px solid #c9a560;border-radius:4px;background:#332b1e;color:#ffdd93;vertical-align:baseline;font:750 .98em/1.25 ui-monospace,monospace;letter-spacing:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 #saOp2 #o2Side button.gridLink:is(:hover,:focus-visible,[aria-pressed=true]),#saOp2 #campRoom button.gridLink:hover{background:#962a24;border-color:#ff9889;color:white}
+#saOp2Modal .o2-mbox:has(.savedRuns){width:min(480px,95vw);overflow:auto}
+#saOp2Modal .savedRuns h3{font-size:26px;margin:0 0 10px}
+#saOp2Modal .savedRuns .runRow{display:flex;align-items:center;gap:10px;border-top:1px solid #37423e;padding:12px 0}
+#saOp2Modal .savedRuns .runRow [data-resume]{flex:1;min-width:0;text-align:left;color:#fff1d5;background:transparent;border:none;padding:4px 0}
+#saOp2Modal .savedRuns .runRow small{display:block;font:13px/1.5 system-ui;color:#bdc5bf;margin-top:3px}
+#saOp2Modal .savedRuns .eraseRun{background:#2d1b1b;color:#ffb6aa;border:1px solid #944c43}
+#saOp2Modal .savedRuns .eraseRun:hover,#saOp2Modal .savedRuns [data-confirm-wipe]{background:#a6322a;color:white}
+#saOp2Modal .savedRuns footer{border-top:1px solid #37423e;padding-top:15px;position:sticky;bottom:0;background:#101617}
+#saOp2Modal .savedRuns ul{padding-left:18px;max-height:30vh;overflow:auto;color:#fff1d5}
 </style>
 <script>
 (function(){
@@ -36959,10 +36968,64 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     cover=false;S.seenBrief=true;
     beginSeason(c.team,c.rivals,c.pace);
   }
+  function runLabel(q){
+    return q.season?army(q.season.sides[0].id).name+' · '+Number(q.season.round)+' turns played':'Shelter · '+(q.people?.length||0)+' crew';
+  }
+  function oldRuns(){return slotList().filter(r=>slotKey(r.n)!==KEY).reverse()}
+  function manageRuns(){
+    const rows=oldRuns();
+    if(!rows.length){document.getElementById('saOp2Modal')?.classList.remove('o2-show');render();return}
+    const box=modal('<section class="hx savedRuns" role="dialog" aria-modal="true" aria-label="Other saved games"><h3>Other saved games</h3>'+
+      '<p>Choose a game to resume. Your current game is not listed.</p>'+
+      rows.map(({n,q})=>'<div class="runRow"><button data-resume="'+n+'">Game '+(n+1)+' · '+(q.season?army(q.season.sides[0].id).name:'Shelter')+'<small>'+(q.season?Number(q.season.round)+' turns':(q.people?.length||0)+' crew')+(q.lastSeen?' · '+when(q.lastSeen):'')+'</small></button>'+
+      '<button class="eraseRun" data-wipe="'+n+'" aria-label="Delete game '+(n+1)+'">Delete</button></div>').join('')+
+      '<footer>'+(rows.length>1?'<button class="eraseRun" data-wipe="all">Delete all old games</button>':'')+'<button data-m="close">Done</button></footer></section>');
+    box.querySelectorAll('[data-resume]').forEach(b=>b.onclick=()=>{
+      if(!oldRuns().some(r=>r.n===+b.dataset.resume))return manageRuns();
+      box.classList.remove('o2-show');openPage('slot',{dataset:{n:b.dataset.resume}});
+    });
+    box.querySelectorAll('[data-wipe]').forEach(b=>b.onclick=()=>{
+      const chosen=rows.filter(r=>b.dataset.wipe==='all'||r.n===+b.dataset.wipe);
+      confirmRunRemoval(chosen);
+    });
+    box.querySelector('[data-m="close"]').focus({preventScroll:true});
+  }
+  function confirmRunRemoval(rows){
+    const active=KEY,one=rows.length===1;
+    const title=one?'Delete game '+(rows[0].n+1)+'?':'Delete '+rows.length+' old games?';
+    const box=modal('<section class="hx savedRuns" role="alertdialog" aria-modal="true" aria-labelledby="wipeTitle"><h3 id="wipeTitle">'+title+'</h3>'+
+      '<ul>'+rows.map(({n,q})=>'<li>Game '+(n+1)+' · '+runLabel(q)+'</li>').join('')+'</ul>'+
+      '<p>This permanently removes '+(one?'this game and its':'these games and their')+' restore points from this browser. You can’t undo it.</p>'+
+      '<p><b>Your current game and downloaded files stay safe.</b></p><footer><button class="hx-quiet" data-back-runs>Cancel</button>'+
+      '<button class="eraseRun" data-confirm-wipe>Delete '+(one?'game':rows.length+' games')+'</button></footer></section>');
+    const cancel=box.querySelector('[data-back-runs]');
+    cancel.onclick=manageRuns;cancel.focus({preventScroll:true});
+    box.querySelector('[data-confirm-wipe]').onclick=()=>{
+      const keys=rows.map(r=>slotKey(r.n));
+      if(active!==KEY||keys.includes(KEY)||slotKey(Number(lsGet('saCampActive')||0))!==KEY){
+        box.classList.remove('o2-show');toast('The active game changed. Reload before deleting.');return;
+      }
+      let removed=0;
+      for(const key of keys){
+        const files=['_days','_cloud','_bak',''].map(suffix=>key+suffix);
+        try{
+          for(const file of files){
+            window.SA_LS.removeItem(file);
+            if(window.SA_LS.getItem(file)!=null)throw Error('Save still present');
+          }
+          removed++;
+        }catch(e){break}
+      }
+      // Never renumber retained saves or reuse a deleted slot's identity.
+      box.classList.remove('o2-show');render();
+      if(oldRuns().length)manageRuns();
+      toast(removed!==keys.length?'Could not finish deleting. Check browser storage.':one?'Game deleted.':removed+' old games deleted.');
+    };
+  }
   function entrance(room){
     let s=S.season,other=slotList().filter(r=>slotKey(r.n)!==KEY);
-    let label=q=>q.season?army(q.season.sides[0].id).name+' · '+q.season.round+' turns played':'Shelter · '+q.people.length+' crew';
-    let old=other.length?'<details><summary>Other saved games</summary>'+other.reverse().map(({n,q})=>'<button data-camp="slot" data-n="'+n+'">Game '+(n+1)+' · '+label(q)+'</button>').join('')+'</details>':'';
+    let label=runLabel;
+    let old=other.length?'<button data-camp="manageRuns">Other saved games ('+other.length+')<span>Resume or delete</span></button>':'';
     room.innerHTML='<section class="campHero threshold"><div><h1>Beyond the hatch</h1><p>Your shelter has gone dark. Race the other factions to the hidden scrapyard and bring the parts home.</p><nav>'+
       (s?'<button class="mainPath" data-camp="continue">Continue <span>'+label(S)+'</span></button>':'')+
       '<button class="'+(s?'':'mainPath')+'" data-camp="season">'+(!s&&S.people.length?'Set up your valley':'New Game')+'</button>'+old+
@@ -36979,6 +37042,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
      '<nav><button class="mainPath" data-camp="'+(pilot?'patrol':'meet')+'">'+(pilot?(!s.mission.hired?'Choose a helper':'Open the valley map'):'Meet '+airName())+'</button><button data-camp="'+(pilot?'orders':'menu')+'">'+(pilot?'Back to patrol briefing':'Main menu')+'</button></nav></div></section>';
   }
   function openPage(a,b){
+    if(a==='manageRuns'){manageRuns();return true}
     if(chooseContract(a,b)||handleRadio(a,S.season))return true;
     if(a==='patrol'&&!S.season.mission.hired){S.season.intro='hire';save();campSwitch(false);return true}
     if(a==='resumeCamp'){campDesk=false;campSpot='';S.season.mission.ack=true;save();campSwitch(false);return true}
