@@ -36636,6 +36636,30 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
 #saOp2 .worksNet{position:absolute;inset:0;pointer-events:none;z-index:2;width:100%;height:100%;overflow:visible}
 #saOp2.front #o2Board .worksPin{position:absolute;transform:translate(-50%,-50%);pointer-events:none;z-index:9;padding:2px 4px;border-radius:3px;color:#201707;background:#f6c573;border:1px solid #332513;font:800 clamp(8px,1.65cqw,13px)/1.15 system-ui}
 #saOp2.front #o2Board .worksPin.depot{background:#a1e2cd;color:#10261e}
+#saOp2 .settlementView{container-type:inline-size}
+#saOp2 .settlementView .campHeader{display:grid;grid-template-columns:auto 1fr auto auto auto;gap:clamp(10px,1.6cqw,24px)}
+#saOp2 .campHeader .campMenu{display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 12px}
+#saOp2 .campMenu svg{width:17px;height:17px}
+#saOp2 .campHeader .sprintDoor{background:#332918;border-color:#bb975c;color:#ffda92;padding:6px 14px;line-height:1.2;white-space:nowrap}
+#saOp2 .sprintDoor small{display:block;color:#f2e3c4;font:500 12px/1.3 system-ui}
+#saOp2 .campHeader .campStock{gap:clamp(9px,1.1cqw,18px)}
+#saOp2 .campHeader .campStock span:first-child b{color:#ffcf76}
+#saOp2 .campHeader .campNav button{white-space:nowrap}
+@container (max-width:1150px){
+ #saOp2 .settlementView .campHeader{grid-template-columns:auto 1fr auto auto;gap:9px 14px}
+ #saOp2 .campHeader .campStock{grid-column:1/-1;grid-row:2;justify-content:center;gap:clamp(12px,5cqw,52px);width:100%}
+}
+@container (max-width:780px){
+ #saOp2 .settlementView .campHeader{grid-template-columns:auto 1fr auto;gap:9px}
+ #saOp2 .campHeader .fortIdentity{grid-column:2;display:block}
+ #saOp2 .campHeader .fortIdentity span{font-size:10px;letter-spacing:.06em}
+ #saOp2 #campRoom .settlementView .fortIdentity h1{font-size:clamp(17px,4.6cqw,22px)}
+ #saOp2 .campHeader .campMenu{flex-direction:column;gap:3px;padding:5px 9px;font-size:12px}
+ #saOp2 .campHeader .campStock{gap:5px;justify-content:space-between;font-size:clamp(11px,3.4cqw,15px);flex-wrap:wrap}
+ #saOp2 .campHeader .campStock b{margin-left:1px;font-size:1.07em}
+ #saOp2 .campHeader .sprintDoor{padding:7px 9px;font-size:14px}
+ #saOp2 .campHeader .campNav{grid-row:3;grid-column:1/-1;display:grid;grid-template-columns:1.25fr .65fr 1fr;gap:6px}
+}
 </style>
 <script>
 (function(){
@@ -37048,7 +37072,8 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     let old=other.length?'<button data-camp="manageRuns">Other saved games ('+other.length+')<span>Resume or delete</span></button>':'';
     room.innerHTML='<section class="campHero threshold"><div><h1>Beyond the hatch</h1><p>Your shelter has gone dark. Race the other factions to the hidden scrapyard and bring the parts home.</p><nav>'+
       (s?'<button class="mainPath" data-camp="continue">Continue <span>'+label(S)+'</span></button>':'')+
-      '<button class="'+(s?'':'mainPath')+'" data-camp="season">'+(!s&&S.people.length?'Set up your valley':'New Game')+'</button>'+old+
+      '<button class="'+(s?'':'mainPath')+'" data-camp="season">'+(!s&&S.people.length?'Set up your valley':'New Game')+'</button>'+
+      '<button data-camp="race">'+sprintLabel()+'<span>Earn credits · Balance: '+S.credits+'</span></button>'+old+
       '<button data-camp="saves">Save &amp; restore</button></nav></div></section>';
   }
   function prologue(room){
@@ -37062,6 +37087,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
      '<nav><button class="mainPath" data-camp="'+(pilot?'patrol':'meet')+'">'+(pilot?(!s.mission.hired?'Choose a helper':'Open the valley map'):'Meet '+airName())+'</button><button data-camp="'+(pilot?'orders':'menu')+'">'+(pilot?'Back to patrol briefing':'Main menu')+'</button></nav></div></section>';
   }
   function openPage(a,b){
+    if(a==='race'){save();root.querySelector('#o2Race').click();return true}
     if(a==='manageRuns'){manageRuns();return true}
     if(chooseContract(a,b)||handleRadio(a,S.season))return true;
     if(a==='patrol'&&!S.season.mission.hired){S.season.intro='hire';save();campSwitch(false);return true}
@@ -38486,6 +38512,7 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     kitchen:['Kitchen',19,80],
     farm:['Farm',79,88]
   };
+  function sprintLabel(){return window.G?.started&&!G.gameOver?'Resume Sprint':'Play Sprint'}
   function yardView(s){
     const c=s.camp,me=s.sides[0],available=S.people.filter(p=>ready(p)&&!p.job.escortOf).length;
     const spot=campSpot||(c.parts?'generator':c.cargo?'lodge':!c.farm&&c.scrap>=10?'farm':c.food>=10&&!c.boost?'kitchen':!c.power?'generator':!c.farm?'farm':'lodge');
@@ -38540,7 +38567,10 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
       return '<button type="button" data-place="'+k+'" style="left:'+x+'%;top:'+y+'%" class="siteTag '+(done?'built':'')+'" aria-pressed="'+(spot===k)+'">'+name+'</button>';
     };
     const layer=(name,on)=>on?'<i class="campChange '+name+'"></i>':'';
-    return '<div class="settlementView" data-faction="'+me.id+'" style="'+baseStyle(me.id)+'"><header class="campHeader">'+fortDetails(s)+'<div class="campStock"><span>Scrap <b>'+c.scrap+'</b></span><span>Food <b>'+c.food+'</b></span><span>Cargo <b>'+c.cargo+'/'+c.capacity+'</b></span></div><div class="campNav">'+
+    return '<div class="settlementView" data-faction="'+me.id+'" style="'+baseStyle(me.id)+'"><header class="campHeader">'+
+      '<button type="button" class="campMenu" data-camp="menu" aria-label="Main menu"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 4h16M2 10h16M2 16h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Menu</button>'+
+      fortDetails(s)+'<div class="campStock"><span>Credits <b>'+S.credits+'</b></span><span>Scrap <b>'+c.scrap+'</b></span><span>Food <b>'+c.food+'</b></span><span>Cargo <b>'+c.cargo+'/'+c.capacity+'</b></span></div>'+
+      '<button type="button" class="sprintDoor" data-camp="race">'+sprintLabel()+'<small>Earn credits</small></button><div class="campNav">'+
       deskButton('desk',available?'Crew & shop ('+available+')':'Crew & shop')+deskButton('saveCamp','Save')+deskButton('front','To valley',null,true)+'</div></header>'+
       '<div class="vista"><div class="campPhoto '+(c.power?'lit':'')+'">'+
       layer('powerLines',c.power)+layer('cropRows',c.farm)+layer('extraRows',c.farm===2)+layer('cargoCart',c.workshop)+layer('cooking',c.boost)+
@@ -43183,7 +43213,6 @@ body:has(#valleyDuel[open]) #saOp2 .prizeSheet{display:none}
     if(a==='shop'||a==='medic'){openShop(a==='medic'?'supplies':'gear');if(p&&a==='shop'){shopSel='pick';shopSay='The pickaxe is first on the shelf. Buy it, then head back to the outpost.';renderShop()}return true}
     if(a==='rations'){claimDaily();return true}
     if(a==='rigcollect'){collectRigs();save();render();return true}
-    if(a==='race'){root.querySelector('#o2Race').click();return true}
     if(a==='talent'){openTalent(p);return true}
     if(a==='master'&&S.season&&!S.season.mission.powered){patrolHelp();return true}
     if(a==='master'&&S.season){
